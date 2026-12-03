@@ -93,8 +93,7 @@ export const settingsSave = (settings: Settings) => invoke<void>("settings_save"
 export const controllerCapture = () => invoke<ControllerButton | null>("controller_capture");
 export const controllerCaptureCancel = () => invoke<void>("controller_capture_cancel");
 
-// Boards the user adds. Development checkouts only until one has been
-// flown through the editor; the backend refuses these anywhere else.
+// Boards the user adds: DCS-BIOS sketch boards.
 /** The boards added. Opens nothing. */
 export const boardsList = () => invoke<SavedBoard[]>("boards_list");
 /** The profiles removing a board would change, by name. */

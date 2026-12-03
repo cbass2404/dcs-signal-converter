@@ -241,12 +241,12 @@ numbers move and the words do not.
       fonts are worth a per-part glyph height. Then mark `verified` in
       `winctrl.json`. [STATUS.md](STATUS.md), "Built 2026-09-24: the PFP-3N"
 
-- [ ] **Fly a DCS-BIOS sketch board before `dev_only` comes off.** The
-      Hornet Sim Shop UFC (COM3) is the board. Tracked in #170.
+- [ ] **Fly a DCS-BIOS sketch board added through the editor.** The
+      Hornet Sim Shop UFC (COM3) is the board. Tracked in #170. Open to
+      everyone since 2026-12-03, before this flight, at Cory's call.
       - [ ] Add it through Settings, Boards, and bind its backlight.
       - [ ] Fly the Hornet with `dcs-signal run`: it follows the console
             dimmer with the other backlights.
-      - [ ] Then take `dev_only` out of `editor/src-tauri/src/boards.rs`.
 
 ## Deferred, not scheduled
 

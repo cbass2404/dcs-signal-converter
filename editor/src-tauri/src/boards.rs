@@ -2,11 +2,6 @@
 //! Arduino sketch, which cannot say what they have, so the user declares
 //! them light by light. Each is kept in the user's own devices folder.
 //!
-//! **Development only for now.** Every command refuses outside a
-//! development checkout, and the window shows the section only there.
-//! Opening it to everyone is taking the gate out of [`dev_only`] once a
-//! board has been flown through it.
-//!
 //! Nothing here opens a port: a sketch has nothing to ask, and opening a
 //! serial port can reset the board.
 
@@ -15,14 +10,6 @@ use dsc_config::user_devices;
 use dsc_device::sketch::{self as sketch, UsbPort};
 
 use crate::{fail, Reply};
-
-fn dev_only(paths: &Paths) -> Reply<()> {
-    if paths.is_dev() {
-        Ok(())
-    } else {
-        Err("Adding boards is not available in this release yet.".into())
-    }
-}
 
 /// A board the user added.
 #[derive(serde::Serialize)]
@@ -56,7 +43,6 @@ fn saved(spec: &dsc_config::DeviceSpec, usb: &[UsbPort]) -> SavedBoard {
 #[tauri::command]
 pub fn boards_list() -> Reply<Vec<SavedBoard>> {
     let paths = Paths::resolve();
-    dev_only(&paths)?;
     let usb = sketch::usb_ports();
     Ok(user_devices::read(&paths.user_devices)
         .map_err(|e| fail("reading the added boards", e))?
@@ -81,7 +67,6 @@ pub struct SketchPort {
 #[tauri::command]
 pub fn sketch_ports() -> Reply<Vec<SketchPort>> {
     let paths = Paths::resolve();
-    dev_only(&paths)?;
     let usb = sketch::usb_ports();
     let added =
         user_devices::read(&paths.user_devices).map_err(|e| fail("reading the added boards", e))?;
@@ -109,7 +94,6 @@ pub fn sketch_ports() -> Reply<Vec<SketchPort>> {
 #[tauri::command]
 pub fn bios_target(module: String, signal: String) -> Reply<dsc_config::BiosTarget> {
     let paths = Paths::resolve();
-    dev_only(&paths)?;
     let m = dsc_config::Module::load(&paths.catalogue.join(format!("{module}.json")))
         .map_err(|e| fail(&format!("reading {module}"), e))?;
     let out = m
@@ -145,7 +129,6 @@ pub struct SketchOutput {
 #[tauri::command]
 pub fn sketch_add(name: String, place: String, outputs: Vec<SketchOutput>) -> Reply<SavedBoard> {
     let paths = Paths::resolve();
-    dev_only(&paths)?;
     let usb = sketch::usb_ports();
     let port = usb
         .iter()
@@ -219,7 +202,6 @@ fn binding(paths: &Paths, key: &str) -> Vec<(std::path::PathBuf, dsc_config::Pro
 #[tauri::command]
 pub fn board_remove_plan(key: String) -> Reply<Vec<String>> {
     let paths = Paths::resolve();
-    dev_only(&paths)?;
     Ok(binding(&paths, &key)
         .into_iter()
         .map(|(_, p)| p.name)
@@ -232,7 +214,6 @@ pub fn board_remove_plan(key: String) -> Reply<Vec<String>> {
 #[tauri::command]
 pub fn board_remove(key: String) -> Reply<Vec<String>> {
     let paths = Paths::resolve();
-    dev_only(&paths)?;
     let keys = std::collections::BTreeSet::from([key.clone()]);
     let mut changed = Vec::new();
     for (file, profile) in binding(&paths, &key) {

@@ -257,15 +257,12 @@ function open(
   another.addEventListener("click", () => void capture());
   dialog.append(modifierField, missing, modifierNote, anotherRow);
 
-  // Development checkouts only, until a board has been flown.
   let boardsChanged = false;
-  if (current.dev) {
-    dialog.append(
-      boardsSection(() => {
-        boardsChanged = true;
-      }),
-    );
-  }
+  dialog.append(
+    boardsSection(() => {
+      boardsChanged = true;
+    }),
+  );
 
   const importButton = document.createElement("button");
   importButton.textContent = "Import profile...";
@@ -430,7 +427,7 @@ function sketchForm(
   added: () => void,
 ): { node: HTMLDivElement; show: () => void } {
   const node = document.createElement("div");
-  const [portField, port] = choice<string>("DCS-BIOS sketch board (development): port", [], "");
+  const [portField, port] = choice<string>("Add a DCS-BIOS sketch board: port", [], "");
   const [nameField, name] = textField("Name", "as the profile page will list it");
   const lights = document.createElement("div");
   const more = document.createElement("button");
@@ -438,7 +435,12 @@ function sketchForm(
   more.textContent = "+ light";
   const add = document.createElement("button");
   add.textContent = "Add board";
-  node.append(portField, nameField, note(SKETCH_NOTE), lights, more, add);
+  // Said under the port when a board already added is on it, since an
+  // option that cannot be chosen cannot say why.
+  const taken = note("");
+  taken.classList.add("bad");
+  taken.hidden = true;
+  node.append(portField, taken, nameField, note(SKETCH_NOTE), lights, more, add);
 
   let ports: SketchPort[] = [];
   let modules: ModuleChoice[] | null = null;
@@ -459,6 +461,16 @@ function sketchForm(
     return got;
   };
 
+  /** Add waits for a free port and at least one light. */
+  const sync = (): void => {
+    const chosen = ports.find((p) => p.place === port.value);
+    taken.hidden = !chosen?.taken_by;
+    taken.textContent = chosen?.taken_by
+      ? `${chosen.taken_by} is already added on ${chosen.place}. Remove it below to add this board again.`
+      : "";
+    add.disabled = !chosen || !!chosen.taken_by || rows.length === 0;
+  };
+
   const drawPorts = (): void => {
     const was = port.value;
     port.replaceChildren();
@@ -466,15 +478,15 @@ function sketchForm(
       const option = document.createElement("option");
       option.value = p.place;
       option.textContent = `${p.place}${p.what ? ` ${p.what}` : ""}${
-        p.taken_by ? ` (${p.taken_by})` : ""
+        p.taken_by ? ` (added as ${p.taken_by})` : ""
       }`;
-      option.disabled = p.taken_by !== null;
       port.append(option);
     }
-    const free = ports.filter((p) => !p.taken_by);
-    port.value = free.some((p) => p.place === was) ? was : (free[0]?.place ?? "");
+    // The port picked before, else the first free one, else the first.
+    const free = ports.find((p) => !p.taken_by);
+    port.value = ports.some((p) => p.place === was) ? was : ((free ?? ports[0])?.place ?? "");
     if (!named) name.value = ports.find((p) => p.place === port.value)?.what ?? "";
-    add.disabled = !port.value || rows.length === 0;
+    sync();
   };
 
   const newRow = (): LightRow => {
@@ -575,7 +587,7 @@ function sketchForm(
     drop.addEventListener("click", () => {
       rows.splice(rows.indexOf(row), 1);
       box.remove();
-      add.disabled = !port.value || rows.length === 0;
+      sync();
     });
     return row;
   };
@@ -592,7 +604,7 @@ function sketchForm(
     const row = newRow();
     rows.push(row);
     lights.append(row.node);
-    add.disabled = !port.value;
+    sync();
   };
 
   const loadPorts = async (): Promise<void> => {
@@ -633,7 +645,7 @@ function sketchForm(
       },
       (e: unknown) => {
         say(String(e), true);
-        add.disabled = false;
+        sync();
       },
     );
   });

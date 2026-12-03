@@ -78,14 +78,16 @@ as its own enhancement.
     Devices, Inactive Devices, Devices not found, and a user board's header
     says "added by you". The not-found lead drops "Supported" once a user
     board is in it.
-  - Settings, Boards (development): the sketch form: USB serial port (a port
+  - Settings, Boards: the sketch form: USB serial port (a port
     an added board is on is disabled), name (prefilled from USB), then
     "+ light" rows: name, aircraft (or Raw address), signal search (Learn
     off: it watches only the open profile's module), address, mask, shift
     (prefilled from `bios_target`, editable; edited away from the pick, it
     saves with no module or signal), and Backlight. Commands
-    `sketch_ports`, `bios_target`, `sketch_add`, all dev-only. The port is never opened. The busy-port warning is a line in the
-    form's note.
+    `sketch_ports`, `bios_target`, `sketch_add`. The port is never opened.
+    The busy-port warning is a line in the form's note.
+  - **Open to everyone (no dev gate) since 2026-12-03**, at Cory's call,
+    before a board was flown through the form.
   - `tools/shipped_devices.py` refuses a `dcs-bios-sketch` (or `dsc`)
     device in `data/devices`.
 - **Set up locally (gitignored):** `data/user-devices/boards.json` holds

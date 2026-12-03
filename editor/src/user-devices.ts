@@ -456,7 +456,10 @@ function sketchForm(
             signalPicker({
               signals: list.filter((s) => !s.text),
               value: picked?.module === m ? (picked.signal ?? "") : "",
-              learn: false,
+              learnFrom: {
+                module: m,
+                aircraft: modules?.find((x) => x.key === m)?.aircraft ?? [],
+              },
               onPick: (id) => {
                 void biosTarget(m, id).then(
                   (t) => {

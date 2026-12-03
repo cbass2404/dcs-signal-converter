@@ -79,7 +79,9 @@ A-10C II):**
   `dsc_device::sketch::usb_ports`; port beside it; one already added as
   another board is not listed, Cory 2026-12-03), Name (prefilled from that,
   blank when there is none), then "+ light" rows: name, aircraft or Raw
-  address, signal search (Learn off), address / mask / shift prefilled by
+  address, signal search with Learn on the row's aircraft (`learnFrom`,
+  Cory 2026-12-03; a Learn panel off the page stops polling), address /
+  mask / shift prefilled by
   `bios_target` and editable (edited away from the pick, it saves with no
   module or signal), Backlight. Save shows a confirm first (`sketch_check`:
   same checks, writes nothing). New: board, each light and what it reads.

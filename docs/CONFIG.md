@@ -505,8 +505,10 @@ A board running a stock DCS-BIOS Arduino sketch cannot say what it has, so the
 user declares it once in the editor's **User Devices**: the board, picked by
 the name it reports over USB, and each light with the DCS-BIOS output its
 sketch listens to (an aircraft and signal, which fill in the address, mask
-and shift, or the address typed by hand). The converter then sends the board
-DCS-BIOS frames holding only those outputs, never the rest of the stream.
+and shift, or the address typed by hand). Learn beside the signal search
+watches the aircraft chosen for that light, not the open profile's. The
+converter then sends the board DCS-BIOS frames holding only those outputs,
+never the rest of the stream.
 
 They are kept apart from profiles, in the user's data folder:
 

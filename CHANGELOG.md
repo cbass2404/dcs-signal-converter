@@ -23,8 +23,11 @@ unless this says what moved.
   board, which comes named as it calls itself over USB when it does (change it
   if you like), and add each light it has, either by choosing the aircraft and
   signal its sketch was built for, which fills in the address, or by typing
-  the address. Its lights are then bound in each profile like any panel's, so
-  a board built for one aircraft lights in all of them. A light chosen from an
+  the address. Learn sits beside the signal search, as in a profile, and
+  watches the aircraft you chose for that light: with DCS running, move the
+  control or trigger the lamp in the cockpit and pick it from the list. Its
+  lights are then bound in each profile like any panel's, so a board built
+  for one aircraft lights in all of them. A light chosen from an
   aircraft's signal starts out reading that signal in that aircraft's
   profiles, so a board built for the Hornet works in the Hornet as soon as it
   is added. In every other profile, a light marked Backlight starts out

@@ -39,7 +39,13 @@ function el<K extends keyof HTMLElementTagNameMap>(
  * display editor to reach a button would touch a lot of code that has no
  * interest in it.
  */
-let context: { module: string; aircraft: string[] } | null = null;
+/** A module to learn against, and the aircraft that fly as it. */
+export interface LearnContext {
+  module: string;
+  aircraft: string[];
+}
+
+let context: LearnContext | null = null;
 
 export function setLearnContext(module: string, aircraft: string[]): void {
   context = { module, aircraft };
@@ -95,6 +101,11 @@ interface PanelOptions {
   /** What this picker can actually take, already filtered by its caller. */
   signals: SignalView[];
   onPick: (id: string) => void;
+  /**
+   * The module to learn against, where it is not the open profile's: a
+   * light on a board being added names its own aircraft.
+   */
+  from?: LearnContext;
 }
 
 /**
@@ -106,6 +117,7 @@ interface PanelOptions {
  */
 export function learnPanel(opts: PanelOptions): { node: HTMLElement; close: () => void } {
   const byId = new Map(opts.signals.map((s) => [s.id, s]));
+  const ctx = opts.from ?? context;
 
   const status = el("div", { class: "learn-status meta" }, "Starting.");
   const rows = el("div", { class: "results open learn-rows" });
@@ -194,6 +206,12 @@ export function learnPanel(opts: PanelOptions): { node: HTMLElement; close: () =
 
   async function tick(): Promise<void> {
     if (stopped) return;
+    // Taken off the page with what held it, a dialog closed or its row
+    // redrawn, it stops rather than polling for nobody.
+    if (!node.isConnected) {
+      close();
+      return;
+    }
     try {
       const report = await learnPoll();
       if (stopped) return;
@@ -210,13 +228,16 @@ export function learnPanel(opts: PanelOptions): { node: HTMLElement; close: () =
           "No DCS-BIOS stream. Check DCS is running with a mission loaded, that " +
             "DCS-BIOS is installed in Saved Games, and that multicast is not blocked.",
         );
-      } else if (context && report.aircraft && !context.aircraft.includes(report.aircraft)) {
+      } else if (ctx && report.aircraft && !ctx.aircraft.includes(report.aircraft)) {
         // Nothing they flip will ever appear, and without this the panel just
         // sits there looking broken.
         draw(
           report.changes,
-          `DCS is flying ${report.aircraft}, which this profile does not cover. ` +
-            `Signals below are read against ${report.module}.`,
+          opts.from
+            ? `DCS is flying ${report.aircraft}, and this light's aircraft is ` +
+                `${report.module}. Choose the aircraft DCS is flying to learn from it.`
+            : `DCS is flying ${report.aircraft}, which this profile does not cover. ` +
+                `Signals below are read against ${report.module}.`,
           true,
         );
       } else if (!report.ready) {
@@ -244,12 +265,12 @@ export function learnPanel(opts: PanelOptions): { node: HTMLElement; close: () =
   wanted = true;
 
   void (async () => {
-    if (!context) {
+    if (!ctx) {
       draw([], "No profile open, so there is no module to read signals against.", true);
       return;
     }
     try {
-      await learnStart(context.module);
+      await learnStart(ctx.module);
     } catch (e) {
       draw([], e instanceof Error ? e.message : String(e), true);
       return;

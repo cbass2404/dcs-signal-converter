@@ -225,8 +225,19 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+/* :where keeps it as weak as plain button:hover, so a styled button's own
+   border (Primary's accent) still wins on hover. */
+button:hover:where(:not(:disabled)) {
   border-color: var(--muted);
+}
+
+/* A disabled button looked exactly like one that works, so New device with
+   nothing to add, or Save waiting for a light, read as clickable. Faded as
+   Revert is, and no hover. A locked dropdown the same. */
+button:disabled,
+select:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 button.primary {
@@ -1746,4 +1757,54 @@ button.small {
 .learn-hidden {
   padding: 6px 9px;
   border-top: 1px solid var(--line);
+}
+
+/* User devices. The list takes the profile list's rows; Cancel and Save
+   ride along the dialog's foot, in reach under a long list of lights. */
+dialog.user-devices ul.profiles {
+  margin: 10px 0 12px;
+}
+
+/* Why New device is disabled, tucked under it. */
+dialog.user-devices button + p.bad {
+  margin: 6px 0 0;
+}
+
+dialog.user-devices .actions.bar {
+  position: sticky;
+  bottom: -18px;
+  margin: 12px -18px -18px;
+  padding: 12px 18px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+/* A light being declared on a DCS-BIOS sketch board, boxed like a device
+   section so one light's fields read as one. */
+dialog.user-devices .sketch-light {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 0 10px 10px;
+  margin: 8px 0;
+}
+
+dialog.user-devices .sketch-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+dialog.user-devices .sketch-head label.field {
+  flex: 1;
+}
+
+dialog.user-devices .sketch-where {
+  display: flex;
+  gap: 8px;
+}
+
+dialog.user-devices .sketch-where label.field {
+  flex: 1;
+  margin: 8px 0;
 }

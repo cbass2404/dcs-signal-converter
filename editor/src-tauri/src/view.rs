@@ -77,6 +77,10 @@ pub struct DeviceView {
     /// What each page key is called, in slot order: one slot per key. Empty
     /// for a device with none, which has one slot that never swaps.
     pub page_keys: Vec<String>,
+    /// A board the user added rather than one this release ships. The window
+    /// lists these in a group of their own.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub user: bool,
     /// A web device's page, as a file for OpenKneeboard's Single file tab or
     /// a browser. Absent for a panel, or where the file could not be written.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -295,6 +299,7 @@ impl DeviceView {
                     })
                 })
                 .collect(),
+            user: spec.user,
             web_file: None,
             web_file_problem: None,
         }

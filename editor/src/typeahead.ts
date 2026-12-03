@@ -8,7 +8,7 @@
 // signals share a description with another signal in the same module, and
 // `Call Button Light (Yellow)` occurs six times, separated only by category.
 
-import { canLearn, learnPanel } from "./learn";
+import { canLearn, learnPanel, type LearnContext } from "./learn";
 import type { SignalView } from "./types";
 
 const MIN_CHARS = 3;
@@ -234,6 +234,13 @@ export interface PickerOptions {
   /** Currently bound signal id, or the empty string. */
   value: string;
   onPick: (id: string) => void;
+  /**
+   * Offer Learn beside the box. Off where the signals are not the open
+   * profile's module and no `learnFrom` names theirs.
+   */
+  learn?: boolean;
+  /** The module these signals are, for Learn, where it is not the open profile's. */
+  learnFrom?: LearnContext;
 }
 
 /**
@@ -288,7 +295,7 @@ export function signalPicker(opts: PickerOptions): HTMLElement {
   // to find that out.
   const problem = el("div", { class: "detail" });
   const wrap = el("div", { class: "picker-field" }, row, results, problem);
-  if (canLearn()) row.append(learn);
+  if (opts.learn !== false && (opts.learnFrom || canLearn())) row.append(learn);
 
   learn.addEventListener("click", () => {
     if (panel) {
@@ -299,6 +306,7 @@ export function signalPicker(opts: PickerOptions): HTMLElement {
     close();
     panel = learnPanel({
       signals: opts.signals,
+      from: opts.learnFrom,
       onPick: (id) => {
         input.value = id;
         showDetail(id);

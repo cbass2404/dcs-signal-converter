@@ -499,6 +499,48 @@ is a separate, writable one, and it starts as a copy of `data/defaults`.
 There is exactly one folder in use, so what a user sees in it is what runs.
 Nothing is shadowed at load time and `--profiles` keeps pointing at one place.
 
+## User devices
+
+A board running a stock DCS-BIOS Arduino sketch cannot say what it has, so the
+user declares it once in the editor's **User Devices**: the board, picked by
+the name it reports over USB, and each light with the DCS-BIOS output its
+sketch listens to (an aircraft and signal, which fill in the address, mask
+and shift, or the address typed by hand). Learn beside the signal search
+watches the aircraft chosen for that light, not the open profile's. The
+converter then sends the board DCS-BIOS frames holding only those outputs,
+never the rest of the stream.
+
+They are kept apart from profiles, in the user's data folder:
+
+- `user-devices/boards.json` holds the boards, each found again by its USB
+  identity (serial number first, then the only board of its kind, then the
+  port it was last on).
+- `user-devices/bindings/<profile file name>.json` holds each profile's rows
+  for those boards, joined to the profile by file name, as a `.base` is.
+
+So a shipped profile never names a user's board, and an update never sees
+one. Inside the editor the rows are bound like any panel's.
+
+- **Adding** binds lights in every profile that exists then, as picking a
+  signal in the editor would. A light declared from an aircraft's signal
+  reads that signal in each profile whose module is that aircraft's:
+  `equals: 1` for a one-bit field, `scale` across its range for a wider
+  one. Elsewhere, a light marked Backlight matches that profile's backlight
+  source, the row most of its backlights follow in the end. Anything else,
+  and a light typed as a raw address, starts unbound. A row already there
+  is kept unless it is a placeholder. A profile made later starts with the
+  lights unbound.
+- **Editing** keeps each light's name underneath when its label changes, so
+  every profile's rows stay bound. A light added, or newly marked Backlight,
+  is bound as adding binds it. A light pointed at another signal has its
+  row moved to the new one wherever the row is still exactly what its old
+  signal gave; a row the user changed is theirs and stays. A light taken off
+  loses its rows everywhere, and any row matching it is cleared. A board can
+  be edited unplugged.
+- **Removing** asks first and names the profiles that lose rows.
+- Adding, editing or removing one restarts a running converter, since the
+  device list is read at start.
+
 ## Correcting a display field an update changed
 
 Never rewriting anything has a cost that took a while to become visible: a fix
@@ -549,15 +591,14 @@ shipped profile writes its base at the same time; a profile the user made has
 no shipped default and no base. Reset restores the shipped default and leaves
 the base alone, and deleting a profile deletes its base.
 
-**Changeover.** A file with no base yet is judged against
-`data/defaults-previous` once and has a base from then on. That folder is
-deprecated and frozen at v1.0.0-beta.012, never refreshed: any file with no
-base was last merged by beta.012 or earlier, so a later snapshot could match
-none of them, and beta.012 is exact for the most likely of them. It ships
-from beta.013 to beta.017, giving users five releases to install one, and
-goes in beta.018 with `data/default-pages-previous` and their
-`bundle.resources` entries. A missing base and a missing snapshot both mean
-"correct nothing", the safe direction.
+**A file with no base** was last merged by beta.012 or earlier, before
+base copies. It has nothing to tell an untouched row from an edited one, so
+it only gains what is new: no field, lamp, setting, slot or aircraft is
+corrected or removed, the safe direction. It has a base from then on. Until
+beta.018 such a file was judged once against `data/defaults-previous`, the
+defaults frozen at beta.012, shipped from beta.013 to beta.017 so users had
+five releases to pick up a base; beta.018 removed it and
+`data/default-pages-previous`.
 
 In a development checkout the defaults and the active profiles are one folder,
 so the whole thing is skipped: there is nothing to reconcile against and the
@@ -2000,7 +2041,9 @@ display field an update changed", each against a base of its own.
 
 **Pages**, each module against its base in `.base` in the pages folder, the
 shipped page file as it was last seeded or merged in. A module with no base
-yet uses `data/default-pages-previous` once, as profiles do.
+is brought up as a renamed file is: every shipped page and stored signal it
+lacks comes in, matched by id, so one the user deleted comes back once, and
+nothing is doubled or rewritten. It has a base from then on.
 
 - **New and deleted.** A shipped page the base lacks is new in this
   release and is copied in. One the base has but the library does not
@@ -2039,9 +2082,8 @@ version.
 **In a release**, `tools/release.cmd` step 0 lists the shipped pages that
 moved since the last tag beside the profiles, since a fix to a page reaches
 somebody who edited it only if CHANGELOG.md names it. Nothing in a release
-checks or refreshes the `-previous` folders any more: they are frozen (see
-the changeover above), and the per-file bases are written on the user's
-machine, not in the repo.
+keeps a snapshot: the per-file bases are written on the user's machine, not
+in the repo.
 
 ### Sharing pages
 

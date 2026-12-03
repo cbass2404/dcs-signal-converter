@@ -624,36 +624,58 @@ export interface SettingsView extends Settings {
   dev: boolean;
 }
 
-/** Somewhere a self-describing board could be. */
-export interface BoardPlace {
-  /** A COM port's name, or a HID path. */
-  place: string;
-  serial: boolean;
-  /** What USB says is there, when it says. */
-  what: string;
-  /** A serial port the converter may open. */
-  allowed: boolean;
-}
-
 /** A board the user added. */
 export interface SavedBoard {
   key: string;
   display_name: string;
   lamps: number;
-  /** The serial port it was added on; null for a HID board. */
+  /** The serial port it is on now, or was added on when it is not there. */
   port: string | null;
-  /** That port is not there now. */
+  /** It is not plugged in now. */
   missing: boolean;
 }
 
-export interface AddedBoard extends SavedBoard {
-  /** One by the same key was there already: this board again, or a second with the same identity. */
-  replaced: boolean;
+/** A USB serial port a DCS-BIOS sketch board could be on. */
+export interface SketchPort {
+  /** The port's name, such as COM3. */
+  place: string;
+  /** What USB says is there, when it says. */
+  what: string;
+  /** The added board found on this port, by name, if one is. */
+  taken_by: string | null;
+  /** That board's key. */
+  taken_key: string | null;
 }
 
-export interface BoardsView {
-  places: BoardPlace[];
-  saved: SavedBoard[];
+/** Where a DCS-BIOS sketch reads an output: a field of one word of the export stream. */
+export interface BiosTarget {
+  /** Catalogue module it came from; empty for a raw address. */
+  module?: string;
+  /** Signal id in that module; empty for a raw address. */
+  signal?: string;
+  address: number;
+  mask: number;
+  shift: number;
+}
+
+/** One light of a sketch board, as it is declared. */
+export interface SketchOutput {
+  label: string;
+  backlight: boolean;
+  target: BiosTarget;
+  /** Its lamp name, for a light the board already had; held through a new label. */
+  name?: string;
+}
+
+/** A board as it was added, for editing. */
+export interface BoardSetup {
+  key: string;
+  display_name: string;
+  /** The port it is on now; null when it is not plugged in. */
+  port: string | null;
+  /** The port it was last seen on. */
+  last_port: string;
+  lights: (SketchOutput & { name: string })[];
 }
 
 export interface ConverterState {
@@ -853,6 +875,8 @@ export interface Device {
    * has one slot per key, or one that never swaps when there are none.
    */
   page_keys: string[];
+  /** A board the user added rather than one this release ships. */
+  user?: boolean;
   /** A web device's page, as a file for OpenKneeboard. Absent for a panel. */
   web_file?: string;
   /** Why a web device's page could not be written, when it could not. */

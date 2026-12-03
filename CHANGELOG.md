@@ -13,62 +13,39 @@ shipped to you is brought up to the new one for you. A fix to something
 you have touched only reaches you if you reset it, and you cannot decide to
 unless this says what moved.
 
-## 1.0.0-beta.017
+## 1.0.0-beta.018
+
+### Updating
+
+- **Updating from 1.0.0-beta.012 or earlier.** Your profiles and pages are
+  kept as you have them, and gain what is new in this release, but a shipped
+  row you never changed is not brought up to date this once, and a shipped
+  page you deleted comes back. From the next release on, updates work as
+  they always have. To take a shipped profile exactly as it ships now, reset
+  it in the editor. Anyone on 1.0.0-beta.013 or later is not affected.
 
 ### Panels
 
-- **Total Controls Apache MPDs.** The left, right and center MPD frames'
-  backlights follow the cockpit's lighting, like every other panel's
-  backlight. The frame has four steps, off, dim, medium and full, so the
-  light changes in steps, about half a second after the knob stops. Every
-  shipped profile lights them from the same source as its other backlights,
-  and points the center and right MPDs at the left, so a setup with two
-  needs only the left one bound. They go dark when the converter stops, as
-  the other panels do.
-
-### Editor
-
-- **"is not" test.** A condition can light its lamp on every value but one,
-  such as a station light that is on but not green.
-
-### Profiles
-
-- **New profile: Mirage F1.** Covers the F1BE, F1CE and F1EE. LEFT, RIGHT
-  and NOSE light while each wheel is on the ground. JETT lights with the
-  jettison selector cover open and the armament master on, and CTR, LI and
-  RI show the jettison selector position while its cover is open. Either
-  master failure light is master caution, and FAIL on the MCDU and each
-  PFP. Backlights follow whichever seat's instrument lighting knob moved
-  last.
-- **F-4E: the Takeoff panel and throttle follow the aircraft.** LEFT, RIGHT
-  and NOSE follow the gear position indicators, and the gear handle light
-  comes on with the light in the gear lever. FLAPS lights while the flaps
-  are out, and HALF and FULL follow the flaps and slats switch at half and
-  at full. CTR, LI, LO, RI and RO show the selected stations, CTR also
-  with the gun selected. JETT lights with the jettison selector off its safe position,
-  and HOOK while the hook is down. On the Orion throttle, A/A and A/G light
-  with Master Arm on and the HUD in its air-to-air or air-to-ground mode.
-  Backlights follow whichever seat's instrument panel lights knob moved
-  last, in place of holding at a fixed level. If you have changed a
-  TAKEOFF_PLANEL_2 row, the Orion_Throttle_Base_II A/A or A/G row, or the
-  CarrierAce_MFD_C INST_PNL_Backlight row, reset it to pick this up.
-- **L-39: the Takeoff panel follows the aircraft.** LEFT, RIGHT and NOSE
-  light while each wheel is on the ground, and the gear handle light comes
-  on with either seat's gear transit lamp. FULL and HALF follow either
-  seat's flaps down and takeoff lamps. JETT lights with either seat's
-  emergency jettison cover open. Backlights follow whichever seat's
-  instrument lighting knob moved last, in place of holding at a fixed
-  level. If you have changed a TAKEOFF_PLANEL_2 row or the CarrierAce_MFD_C
-  INST_PNL_Backlight row, reset it to pick this up.
-- **MB-339: the Takeoff panel follows the aircraft.** LEFT, RIGHT and NOSE
-  follow the gear lights, and the gear handle light comes on with the light
-  in the gear handle. FLAPS lights while the flaps are out, and FULL and
-  HALF follow either seat's flap lever. LO, LI, RI and RO light while their
-  station's light is on but not green, and CTR with station 3 or 4. HOOK
-  lights with Master Arm on, and JETT stays on. Backlights follow
-  whichever seat's instrument lighting knob moved last, in place of holding
-  at a fixed level. If you have changed a TAKEOFF_PLANEL_2 row or the
-  CarrierAce_MFD_C INST_PNL_Backlight row, reset it to pick this up.
-- **F-14: the F-14A-95-GR flies the F-14 profile.** It shares every signal
-  with the F-14A and F-14B. If you flew it before this release, it already
-  has a starter profile of its own, and that one keeps flying it.
+- **Boards running a DCS-BIOS Arduino sketch.** A board already flashed with a
+  DCS-BIOS sketch, such as a Hornet Sim Shop panel, can be added without
+  reflashing it: User Devices, beside New profile, then New device. Pick the
+  board, which comes named as it calls itself over USB when it does (change it
+  if you like), and add each light it has, either by choosing the aircraft and
+  signal its sketch was built for, which fills in the address, or by typing
+  the address. Learn sits beside the signal search, as in a profile, and
+  watches the aircraft you chose for that light: with DCS running, move the
+  control or trigger the lamp in the cockpit and pick it from the list. Its
+  lights are then bound in each profile like any panel's, so a board built
+  for one aircraft lights in all of them. A light chosen from an
+  aircraft's signal starts out reading that signal in that aircraft's
+  profiles, so a board built for the Hornet works in the Hornet as soon as it
+  is added. In every other profile, a light marked Backlight starts out
+  following whatever most of that profile's backlights follow, so the board
+  dims with the rest of the pit from the start. Boards you add are listed in User Devices, where the
+  pencil edits one (its name, and lights added, removed or changed, with
+  every profile's bindings kept; a light pointed at another signal moves its
+  row along with it, unless you have changed that row) and the trash can removes it, and on each
+  profile under Active User Devices. Adding, editing or removing one restarts
+  the converter if it is running, so the panels blink once. The converter
+  takes DCSBIOSBridge's place on the port, so close DCSBIOSBridge, or take the
+  board out of it, first. Switches on the board are not passed to DCS yet.

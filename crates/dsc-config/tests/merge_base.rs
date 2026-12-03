@@ -35,14 +35,7 @@ fn scratch(name: &str) -> Scratch {
             .unwrap()
             .as_nanos()
     ));
-    for sub in [
-        "defaults",
-        "defaults-previous",
-        "active/.base",
-        "default-pages",
-        "default-pages-previous",
-        "pages/.base",
-    ] {
+    for sub in ["defaults", "active/.base", "default-pages", "pages/.base"] {
         std::fs::create_dir_all(dir.join(sub)).unwrap();
     }
     Scratch(dir)
@@ -113,7 +106,6 @@ fn base(dir: &Path) -> Option<String> {
 fn a_user_several_releases_behind_takes_a_change_they_skipped() {
     let dir = scratch("behind");
     put(&dir, "active/.base", &profile(ICP_OFF, &lamp(200)));
-    put(&dir, "defaults-previous", &profile("", &lamp(200)));
     put(&dir, "defaults", &profile("", &lamp(200)));
     put(&dir, "active", &profile(ICP_OFF, &lamp(200)));
 
@@ -151,19 +143,23 @@ fn a_row_the_user_edited_survives_two_updates_in_a_row() {
     );
 }
 
-/// The changeover: a file from before base copies is judged against the last
-/// release once, as it always was, and has a base from then on.
+/// A file last merged by beta.012 or earlier, from before base copies, has
+/// nothing to tell an untouched row from an edited one, so none is moved.
+/// It has a base from then on, and follows every release after.
 #[test]
-fn with_no_base_the_previous_release_is_the_judge_once() {
+fn with_no_base_nothing_moves_and_a_base_is_kept() {
     let dir = scratch("changeover");
     std::fs::remove_dir_all(dir.join("active/.base")).unwrap();
-    put(&dir, "defaults-previous", &profile("", &lamp(200)));
     put(&dir, "defaults", &profile("", &lamp(150)));
     put(&dir, "active", &profile("", &lamp(200)));
 
-    merge(&dir, "beta.013");
+    merge(&dir, "beta.018");
 
-    assert_eq!(on(&mine(&dir)), Some(150), "untouched, so it followed");
+    assert_eq!(
+        on(&mine(&dir)),
+        Some(200),
+        "nothing to judge by, so it stays"
+    );
     assert_eq!(
         base(&dir),
         std::fs::read_to_string(dir.join("defaults/a-10c.json")).ok(),
@@ -290,7 +286,6 @@ fn a_page_retired_in_a_skipped_release_goes() {
     let radios = page("aaaaaa", "Radios", "A");
     let old = page("bbbbbb", "Old", "B");
     pages_in(&dir, "pages/.base", vec![radios.clone(), old.clone()]);
-    pages_in(&dir, "default-pages-previous", vec![radios.clone()]);
     pages_in(&dir, "default-pages", vec![radios.clone()]);
     pages_in(&dir, "pages", vec![radios, old]);
 
@@ -299,24 +294,22 @@ fn a_page_retired_in_a_skipped_release_goes() {
     assert_eq!(page_ids(&dir), ["aaaaaa"]);
 }
 
+/// A module last merged by beta.012 or earlier has no base, so a shipped
+/// page it lacks cannot be told from one the user deleted: it comes in,
+/// once, matched by id so nothing is doubled. It has a base from then on.
 #[test]
-fn pages_fall_back_to_the_previous_release_and_then_have_a_base() {
+fn pages_with_no_base_take_what_they_lack_and_then_have_a_base() {
     let dir = scratch("pages-changeover");
     std::fs::remove_dir_all(dir.join("pages/.base")).unwrap();
     let radios = page("aaaaaa", "Radios", "A");
     let fuel = page("bbbbbb", "Fuel", "B");
-    pages_in(
-        &dir,
-        "default-pages-previous",
-        vec![radios.clone(), fuel.clone()],
-    );
     pages_in(&dir, "default-pages", vec![radios.clone(), fuel]);
     // The user deleted Fuel.
     pages_in(&dir, "pages", vec![radios]);
 
-    page_store(&dir).merge_new("beta.013").unwrap();
+    page_store(&dir).merge_new("beta.018").unwrap();
 
-    assert_eq!(page_ids(&dir), ["aaaaaa"], "Fuel stays deleted");
+    assert_eq!(page_ids(&dir), ["aaaaaa", "bbbbbb"], "Fuel is back, once");
     assert_eq!(
         std::fs::read_to_string(dir.join("pages/.base/a-10c.json")).ok(),
         std::fs::read_to_string(dir.join("default-pages/a-10c.json")).ok(),

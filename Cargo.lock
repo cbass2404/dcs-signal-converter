@@ -833,6 +833,7 @@ dependencies = [
  "dsc-input",
  "hidapi",
  "serde_json",
+ "serialport",
  "tiny_http",
  "wctrl-hid",
  "windows-sys 0.59.0",
@@ -853,9 +854,9 @@ name = "dsc-device"
 version = "1.0.0-beta.18"
 dependencies = [
  "dsc-config",
- "hidapi",
  "serialport",
  "thiserror 1.0.69",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -885,14 +886,6 @@ dependencies = [
  "dsc-bios",
  "dsc-config",
  "serde_json",
-]
-
-[[package]]
-name = "dsc-firmware"
-version = "1.0.0-beta.18"
-dependencies = [
- "cc",
- "dsc-device",
 ]
 
 [[package]]

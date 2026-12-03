@@ -615,27 +615,15 @@ const RENAMED: &str = ".renamed";
 /// [`Profiles`](crate::Profiles), one file per module in each.
 pub struct Pages {
     pub defaults: PathBuf,
-    /// The shipped pages as v1.0.0-beta.012 shipped them, or empty for none.
-    /// Only read for a module with no base copy yet. Deprecated and frozen,
-    /// as [`Profiles::previous`](crate::Profiles::previous) is.
-    pub previous: PathBuf,
     pub active: PathBuf,
 }
 
 impl Pages {
     pub fn new(defaults: impl Into<PathBuf>, active: impl Into<PathBuf>) -> Self {
-        let defaults = defaults.into();
         Pages {
-            previous: crate::snapshot_beside(&defaults),
-            defaults,
+            defaults: defaults.into(),
             active: active.into(),
         }
-    }
-
-    /// Point somewhere else for the snapshot. Only tests need this.
-    pub fn with_previous(mut self, previous: impl Into<PathBuf>) -> Self {
-        self.previous = previous.into();
-        self
     }
 
     /// The library in use.
@@ -730,9 +718,11 @@ impl Pages {
     /// change the user made. Returns a line for each module it touched.
     ///
     /// Each module against its base, the shipped file as it was last seeded or
-    /// merged in (see [`BASE`](crate::BASE)), or against
-    /// [`previous`](Self::previous) for one with no base yet. The snapshot
-    /// below means whichever of the two it is. Apart from the profiles, which
+    /// merged in (see [`BASE`](crate::BASE)), called the snapshot below. A
+    /// module with no base, last merged by beta.012 or earlier, has no
+    /// snapshot and is brought up as a renamed file is: every shipped page and
+    /// signal it lacks comes in, matched by id, so nothing is doubled and
+    /// nothing of the user's is rewritten. Apart from the profiles, which
     /// reconcile their slots against their own. Neither reads the other's
     /// files, and each leaves the other valid whatever it decides, since a
     /// slot only names an id. See docs/CONFIG.md "Updates: pages and profiles
@@ -770,15 +760,8 @@ impl Pages {
             return Ok(Vec::new());
         }
         let shipped = PageLibrary::load_dir(&self.defaults);
-        // Each module against its own base where it has one, and the last
-        // release's pages for a module that has none yet.
-        let mut was = if self.previous.as_os_str().is_empty() {
-            PageLibrary::default()
-        } else {
-            PageLibrary::load_dir(&self.previous)
-        };
-        was.files
-            .extend(PageLibrary::load_dir(&self.active.join(crate::BASE)).files);
+        // Each module against its own base; one with none has no snapshot.
+        let was = PageLibrary::load_dir(&self.active.join(crate::BASE));
         let renamed = std::fs::read_to_string(self.active.join(RENAMED)).unwrap_or_default();
         let fresh: BTreeSet<&str> = renamed
             .lines()

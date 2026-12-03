@@ -40,7 +40,7 @@ fn scratch(name: &str) -> Scratch {
             .unwrap()
             .as_nanos()
     ));
-    for sub in ["defaults", "defaults-previous", "active/.base"] {
+    for sub in ["defaults", "active/.base"] {
         std::fs::create_dir_all(dir.join(sub)).unwrap();
     }
     Scratch(dir)
@@ -538,7 +538,6 @@ fn the_version_is_recorded_even_when_there_was_nothing_to_do() {
 fn a_checkout_is_left_alone() {
     let dir = scratch("checkout");
     std::fs::write(dir.join("defaults/a-10c.json"), profile_with(OLD)).unwrap();
-    std::fs::write(dir.join("defaults-previous/a-10c.json"), profile_with(NEW)).unwrap();
 
     Profiles::new(dir.join("defaults"), dir.join("defaults"))
         .merge_new(&inventory(), "alpha.004")
@@ -552,15 +551,6 @@ fn a_checkout_is_left_alone() {
     assert_eq!(
         after.readouts[0].colour.map(|c| format!("{c:?}")),
         Some("Green".to_string()),
-        "and the tracked default was not rewritten from the snapshot"
+        "and the tracked default was not rewritten"
     );
-}
-
-/// The snapshot names the folder beside the defaults, so pointing `--defaults`
-/// somewhere else takes its snapshot with it rather than reading the install's.
-#[test]
-fn the_snapshot_follows_the_defaults_folder() {
-    let dir = scratch("sibling");
-    let profiles = Profiles::new(dir.join("defaults"), dir.join("active"));
-    assert_eq!(profiles.previous, dir.join("defaults-previous"));
 }

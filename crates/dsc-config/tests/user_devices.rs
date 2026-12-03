@@ -33,7 +33,7 @@ fn board(key: &str, lamps: &[&str]) -> DeviceSpec {
         .map(|(i, n)| format!(r#"{{"index": {i}, "name": "{n}", "kind": "indicator", "max": 1}}"#))
         .collect();
     serde_json::from_str(&format!(
-        r#"{{"key": "{key}", "display_name": "{key}", "protocol": "dsc", "usb_pid": 0,
+        r#"{{"key": "{key}", "display_name": "{key}", "protocol": "dcs-bios-sketch", "usb_pid": 0,
             "parts": [{{"part_id": 0, "leds": [{}]}}]}}"#,
         leds.join(",")
     ))
@@ -85,7 +85,7 @@ fn a_board_with_a_shipped_key_is_left_out_saying_so() {
     assert!(notes[0].contains("left out"));
     assert_ne!(
         inv.device("TAKEOFF_PLANEL_2").unwrap().protocol,
-        "dsc",
+        dsc_config::SKETCH_PROTOCOL,
         "the shipped one stands"
     );
 }
@@ -144,4 +144,42 @@ fn a_shared_profile_carries_nothing_of_a_board_this_pc_added() {
     assert_eq!(shared.disabled_devices, ["CarrierAce_UFC"]);
     assert_eq!(shared.follows.len(), 1, "{:?}", shared.follows);
     assert!(shared.screens.is_empty());
+}
+
+/// The leak this exists to stop: a development checkout flies the shipped
+/// defaults, and adding rows for every lamp used to write a user's board
+/// into every tracked profile at the next start.
+#[test]
+fn adding_missing_rows_never_writes_a_users_board_into_a_profile() {
+    let dir = Dir::new("no-rows");
+    let boards = dir.0.join("user-devices");
+    let profiles = dir.0.join("defaults");
+    std::fs::create_dir_all(&profiles).unwrap();
+    user_devices::save(&boards, &board("Arduino_Panel", &["FIRE"])).unwrap();
+    let (inv, _) = DeviceInventory::load_with_user(&shipped(), &boards).unwrap();
+    assert!(inv.device("Arduino_Panel").unwrap().user);
+
+    let stub = dsc_config::Profile::stub("T", "TEST", "TEST", &inv);
+    assert!(stub.bindings.iter().all(|b| b.device != "Arduino_Panel"));
+    assert!(
+        !stub.bindings.is_empty(),
+        "shipped lamps still get their rows"
+    );
+    stub.save(&profiles.join("t.json")).unwrap();
+
+    // Defaults and active one folder, as a development checkout has them.
+    dsc_config::Profiles::new(&profiles, &profiles)
+        .merge_new(&inv, "dev")
+        .unwrap();
+    let after = std::fs::read_to_string(profiles.join("t.json")).unwrap();
+    assert!(!after.contains("Arduino_Panel"), "{after}");
+}
+
+#[test]
+fn a_board_cannot_say_it_is_shipped_or_not() {
+    let spec: DeviceSpec = serde_json::from_str(
+        r#"{"key": "X", "display_name": "X", "usb_pid": 0, "parts": [], "user": true}"#,
+    )
+    .unwrap();
+    assert!(!spec.user, "only the loader decides");
 }

@@ -6,8 +6,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { ruleFromDivider } from "./content";
 
 import type {
-  AddedBoard,
-  BoardsView,
+  BiosTarget,
+  BoardSetup,
   CatalogueStatus,
   CellDraw,
   CellInk,
@@ -30,9 +30,12 @@ import type {
   Profile,
   ProfileSummary,
   RuleCell,
+  SavedBoard,
   Settings,
   SettingsView,
   SignalView,
+  SketchOutput,
+  SketchPort,
   StoredSignal,
   Update,
 } from "./types";
@@ -91,18 +94,36 @@ export const settingsSave = (settings: Settings) => invoke<void>("settings_save"
 export const controllerCapture = () => invoke<ControllerButton | null>("controller_capture");
 export const controllerCaptureCancel = () => invoke<void>("controller_capture_cancel");
 
-// Self-describing boards. Development checkouts only until one has been
-// flown; the backend refuses these anywhere else.
-/** Where boards could be, and those added. Opens nothing. */
-export const boardsList = () => invoke<BoardsView>("boards_list");
-/** Ask the board at `place` what it has and keep it. A serial board takes up to 3 s. */
-export const boardAdd = (place: string) => invoke<AddedBoard>("board_add", { place });
+// Boards the user adds: DCS-BIOS sketch boards.
+/** The boards added. Opens nothing. */
+export const boardsList = () => invoke<SavedBoard[]>("boards_list");
 /** The profiles removing a board would change, by name. */
 export const boardRemovePlan = (key: string) => invoke<string[]>("board_remove_plan", { key });
 /** Take a board out of every profile that names it, then out of the list. Returns those changed. */
 export const boardRemove = (key: string) => invoke<string[]>("board_remove", { key });
-/** Stop the converter opening a serial port. */
-export const boardPortForget = (port: string) => invoke<void>("board_port_forget", { port });
+/** Every USB serial port there now, for a DCS-BIOS sketch board. Opens nothing. */
+export const sketchPorts = () => invoke<SketchPort[]>("sketch_ports");
+/** Where a sketch reads one catalogue signal. */
+export const biosTarget = (module: string, signal: string) =>
+  invoke<BiosTarget>("bios_target", { module, signal });
+/** A board as it was added, for editing. Opens nothing. */
+export const boardSetup = (key: string) => invoke<BoardSetup>("board_setup", { key });
+/**
+ * Check a board as adding it, or editing the one `key` names, checks it,
+ * refused the same way. Writes nothing.
+ */
+export const sketchCheck = (
+  key: string | null,
+  name: string,
+  place: string,
+  outputs: SketchOutput[],
+) => invoke<void>("sketch_check", { key, name, place, outputs });
+/** Keep a DCS-BIOS sketch board on `place` with these lights. Opens nothing. */
+export const sketchAdd = (name: string, place: string, outputs: SketchOutput[]) =>
+  invoke<SavedBoard>("sketch_add", { name, place, outputs });
+/** Keep the board `key` as now declared; `place` empty leaves it where it is. */
+export const sketchEdit = (key: string, name: string, place: string, outputs: SketchOutput[]) =>
+  invoke<SavedBoard>("sketch_edit", { key, name, place, outputs });
 
 export const openProfile = (file: string) => invoke<Profile>("open_profile", { file });
 export const defaultProfile = (file: string) => invoke<Profile | null>("default_profile", { file });

@@ -4,10 +4,12 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "The DSC device protocol: boards that describe their own lamps"
+description = "Boards the user adds: DCS-BIOS sketch boards on USB serial"
 
 [dependencies]
 dsc-config = { path = "../dsc-config" }
 thiserror.workspace = true
-hidapi = { version = "2.6", default-features = false, features = ["windows-native"] }
 serialport = { version = "4", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Properties", "Win32_Foundation"] }

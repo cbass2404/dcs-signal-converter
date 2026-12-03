@@ -34,7 +34,7 @@ fn scratch(name: &str) -> Scratch {
             .unwrap()
             .as_nanos()
     ));
-    for sub in ["defaults", "defaults-previous", "active/.base"] {
+    for sub in ["defaults", "active/.base"] {
         std::fs::create_dir_all(dir.join(sub)).unwrap();
     }
     Scratch(dir)

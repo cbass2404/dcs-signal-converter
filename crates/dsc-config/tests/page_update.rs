@@ -33,14 +33,7 @@ fn scratch(name: &str) -> Scratch {
             .unwrap()
             .as_nanos()
     ));
-    for sub in [
-        "default-pages",
-        "default-pages-previous",
-        "pages/.base",
-        "defaults",
-        "defaults-previous",
-        "active/.base",
-    ] {
+    for sub in ["default-pages", "pages/.base", "defaults", "active/.base"] {
         std::fs::create_dir_all(dir.join(sub)).unwrap();
     }
     Scratch(dir)
@@ -172,12 +165,11 @@ fn a_file_named_by_its_module_key_is_renamed_before_seeding() {
 }
 
 #[test]
-fn a_renamed_file_takes_the_pages_the_snapshot_already_had() {
+fn a_renamed_file_takes_every_shipped_page_it_lacks() {
     let dir = scratch("legacy-merge");
     let radios = page("aaaaaa", "Radios", vec![field("0-1", "A")]);
     let fuel = page("bbbbbb", "Fuel", vec![field("24-25", "B")]);
-    write(&dir, "default-pages", vec![radios.clone(), fuel.clone()]);
-    write(&dir, "default-pages-previous", vec![radios.clone(), fuel]);
+    write(&dir, "default-pages", vec![radios.clone(), fuel]);
     PageFile {
         module: "A-10C".into(),
         pages: vec![radios],
@@ -185,8 +177,7 @@ fn a_renamed_file_takes_the_pages_the_snapshot_already_had() {
     }
     .save(&dir.join("pages").join("A-10C.json"))
     .unwrap();
-    let pages = Pages::new(dir.join("default-pages"), dir.join("pages"))
-        .with_previous(dir.join("default-pages-previous"));
+    let pages = Pages::new(dir.join("default-pages"), dir.join("pages"));
 
     pages.seed().unwrap();
     assert!(!pages.merge_new("2").unwrap().is_empty());

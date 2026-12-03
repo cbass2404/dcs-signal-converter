@@ -8,9 +8,9 @@
 # The daemon and the editor build this from the DCS-BIOS installed on the local
 # machine, on startup, whenever the installed version differs from the one it
 # was built from. It must not be shared, because:
-#   * DCS-BIOS allocates addresses sequentially as controls are defined, so a
-#     catalogue built against a different release reads the wrong addresses,
-#     silently and with no runtime error
+#   * it must hold exactly the outputs the installed DCS-BIOS has: an address
+#     never changes between releases (DCS-BIOS tests that before a merge), but
+#     each release adds outputs an older catalogue does not know
 #   * index.json records the absolute path it was generated from
 #   * it is ~11 MB and regenerates in about a second
 #

@@ -1,6 +1,6 @@
 # Project status
 
-Written 2026-09-16, last updated 2026-10-11. Enough context to resume cold.
+Written 2026-09-16, last updated 2026-12-03. Enough context to resume cold.
 
 ## Resume here
 
@@ -11,19 +11,139 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 620 passing
+cargo test --workspace            # expect 694 passing
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
 
 `data/catalogue/` is **not in git**. It is generated from the DCS-BIOS installed
-on this machine, and a catalogue from a different DCS-BIOS release reads the
-wrong addresses silently, because addresses are allocated sequentially as
-controls are defined. Nothing needs doing after a clone: every command that
+on this machine, so it holds exactly the outputs the installed release has.
+An address never changes between DCS-BIOS releases (Cory works on DCS-BIOS:
+its CI refuses a PR that moves one), and new outputs only ever get new
+addresses. Nothing needs doing after a clone: every command that
 reads the catalogue builds it first if it is missing or out of date (see below).
 
-**Built 2026-10-11, not yet released: updates judge each file against its
-own base (#137).** An update used to tell an untouched row from an edited one
+**Ready to ship in beta.018: DCS-BIOS sketch boards as user devices
+(#170). Lights, adding and editing are done and flown; next is switches, on
+the next feature branch.**
+
+Hornet Sim Shop panels are game controllers plus a stock DCS-BIOS Arduino
+sketch on a COM port (VID 2355 PID 8071, serial `HIDND`, COM3 here, USB name
+`HSS ButtonBox`). Its backlight reads FA-18C `INST_PNL_DIMMER` (0x7546), not
+`CONSOLES_DIMMER` as the maker said. We take DCSBIOSBridge's place on the
+port and send DCS-BIOS frames holding only the outputs the user declared.
+Decided with Cory: no vendor presets; every such board is a user device the
+user adds and declares. DCS-BIOS addresses never move between releases
+(Cory works on DCS-BIOS; its CI refuses a PR that moves one).
+
+**Dropped 2026-12-03: our own board protocol (DSC, `firmware/DscDevice`).**
+A stock DCS-BIOS sketch, declared through User Devices, covers what DSC was
+for, and boards already flashed for DCS-BIOS work without reflashing, which
+is most hobbyist hardware. DSC's one real advantage, a board saying what it
+has, saved typing only. Never flown, library never published. Removed: the
+spec, the library and its PC build (`dsc-firmware`), `tools/dsc_probe.py`,
+the `dsc` backend, the editor's DSC half, and the `dsc_ports` settings (old
+files still load). `dsc-device` now holds only the sketch code. All of it is
+in git history.
+
+**How it works now (all committed, flown 2026-12-03 in the Hornet and the
+A-10C II):**
+
+- **Storage.** Boards in `user-devices/boards.json`
+  (`dsc_config::user_devices`), each an inventory entry with protocol
+  `dcs-bios-sketch`, `serial: SerialPlace` (vid, pid, serial number, last
+  port, baud, dtr) and per lamp `bios: BiosTarget` (address, mask, shift,
+  plus module and signal as labels). `DeviceSpec.user` is set only by
+  `load_with_user`. Each profile's rows for user boards live in
+  `user-devices/bindings/<profile file>.json`; `load_joined` / `save_split`
+  are the only way an active profile is read and written, so a tracked
+  default never names a user board. `merge_new` and `Profile::stub` skip
+  user boards (a dry run once wrote a placeholder into all 53 defaults;
+  `adding_missing_rows_never_writes_a_users_board_into_a_profile` pins it).
+- **Daemon.** `crates/dsc-cli/src/panels/sketch.rs`: board found by USB
+  identity through `dsc_device::sketch::find` (serial number decides; else
+  the only one of its kind; else the last port), one frame per batch, all
+  again once a second. Reads the device list only at start; a known board
+  is hot-plugged like any panel. `user-devices/bindings` is in the reload
+  fingerprint.
+- **Editor, User Devices** (Profiles header, beside New profile;
+  `editor/src/user-devices.ts`, built 2026-12-03 at Cory's direction): one
+  dialog listing the boards added, each with a pencil (edit) and a trash can
+  (remove, always confirmed, naming the profiles that lose rows), and New
+  device under the list, disabled with a red line under it when no board is
+  plugged in that is not already added. New and edit share one form in the
+  dialog, with Cancel (back to the list; Escape too) and Save in a sticky
+  bar at its foot. The form: Type (only DCS-BIOS Arduino sketch; not shown
+  when editing), Board (by the name it reports over USB, Windows'
+  bus-reported description read through SetupAPI in
+  `dsc_device::sketch::usb_ports`; port beside it; one already added as
+  another board is not listed, Cory 2026-12-03), Name (prefilled from that,
+  blank when there is none), then "+ light" rows: name, aircraft or Raw
+  address, signal search with Learn on the row's aircraft (`learnFrom`,
+  Cory 2026-12-03; a Learn panel off the page stops polling), address /
+  mask / shift prefilled by
+  `bios_target` and editable (edited away from the pick, it saves with no
+  module or signal), Backlight. Save shows a confirm first (`sketch_check`:
+  same checks, writes nothing). New: board, each light and what it reads.
+  Edit: only what changed (name, lights changed, added, removed; the
+  removed ones in red). Cory dropped the per-profile backlight lines from
+  both: the confirm is about the device's setup only.
+- **Editing** (`sketch_edit`, `board_setup`). The device key and the lamp
+  name of each light it already had hold (the form sends each light's `name`;
+  `sketch::Output.name` keeps it through a new label), so every profile's
+  rows stay bound. Only `display_name` and labels change. A light taken off
+  comes out of every profile (`drop_lamps`: its rows, and a `same_as` on it
+  cleared). One newly ticked Backlight gets the follow rows adding gives.
+  A new light that takes a removed light's name starts unbound. The
+  Board picker is locked to the board (Cory, 2026-12-03) and sends no port,
+  so a board can be edited unplugged. `sketch_edit` still takes a port and
+  would move the board to it; nothing in the window offers that.
+- **Lights bound on add** (`boards.rs` `bind_in`, Cory 2026-12-03). A light
+  declared from a module's signal gets a row reading that signal in every
+  profile whose `module` is the same (`own_signal_row`, mirroring
+  `defaultTest` in binding.ts: `equals: 1` for one bit, `scale [0, max]`
+  wider). That wins over following the pit for a Backlight light in its own
+  aircraft, since it is what the sketch was built to show there. Elsewhere a
+  Backlight light gets a `same_as` row on `Profile::backlight_source` (each
+  backlight row traced through `same_as` to its end; most common end wins;
+  disabled, following and user devices not counted). A row already there is
+  kept unless it is a placeholder. A profile made later gets no row. On
+  edit, a light whose `bios` changed loses a row only if it equals (as
+  saved) the row its old signal gave, then is bound afresh; a changed row
+  is the user's, as an update never rewrites a changed row.
+- **After add, edit or remove** (`devicesChanged` in `editor/src/main.ts`):
+  a running converter is restarted, then the window reloads (a remove, once
+  the dialog closes). The confirm says the panels blink once.
+- **Settings** no longer lists boards: User Devices replaced its "Devices you
+  added" section.
+- **Profile page** groups Active Devices, Active User Devices, Inactive
+  Devices, Devices not found; a user board's header says "added by you".
+  `same_hardware` now requires one protocol (a one-backlight board was
+  offered to follow the Total Controls MPD frames).
+- Open to everyone (no dev gate). `tools/shipped_devices.py` refuses a
+  `dcs-bios-sketch` or `dsc` device in `data/devices`. CHANGELOG has the
+  beta.018 entry.
+
+**User Devices flown 2026-12-03:** Cory added and edited a board while
+flying, with every change above. Next is switches.
+
+**Switches (next feature branch).** A sketch's switches come up
+the same port as text commands (`UFC_1 1`). Pass them through verbatim to
+DCS-BIOS on 127.0.0.1:7778, as DCSBIOSBridge does: a reader thread on a
+clone of the open port, lines shape-checked only. Order: line splitter and
+tests, `dcs-signal bios-serial --listen` to capture a real board first (Cory
+has none with a serial switch yet), then forwarding. Open: whether a profile
+that leaves the board off still forwards its switches (leaning yes).
+Translating switches per aircraft, as lights are, is a separate enhancement;
+its issue text was drafted 2026-12-03 for Cory to file (`gh` was not logged
+in here).
+
+**Also open:** text outputs on sketch boards (7-segment, LCD) wait for the
+next release. Profiles `claims::write_new` deletes when emptied keep their
+rows file (harmless, joined only by file name).
+
+**Built 2026-10-11, released in beta.013: updates judge each file against
+its own base (#137).** An update used to tell an untouched row from an edited one
 by `data/defaults-previous`, the previous release only, so a user who skipped
 releases kept every default changed in one they skipped as their own edit. A
 tester on beta.012 still had the FA-18 ICP disabled as beta.002 shipped it.
@@ -35,8 +155,12 @@ field turned out to be a bug report, not a safe default. The design is in
 "Correcting a display field an update changed" in [CONFIG.md](CONFIG.md);
 the tests are `crates/dsc-config/tests/merge_base.rs`.
 
-- **Changeover.** A file with no base is judged against `-previous` once and
-  then has one. The `-previous` folders are deprecated and frozen at
+- **Changeover, done in beta.018.** The `-previous` folders, their
+  `bundle.resources` entries and the fallback in `Profiles::merged_from` and
+  `Pages::merge_new` are gone. A file with no base now only gains what is
+  new (pages: what it lacks, by id) and then has one. What follows is the
+  history. Until then a file with no base was judged against `-previous`
+  once and then had one. The `-previous` folders are deprecated and frozen at
   v1.0.0-beta.012 (Cory, 2026-10-11): a file with no base was last merged by
   beta.012 or earlier, so refreshing them each release could only move them
   further from every user who needs them. `tools/snapshot.py` and the
@@ -2179,8 +2303,9 @@ Protocol and hardware detail is in `PROTOCOL-WINCTRL.md`; the config model is in
   to 1 and stayed dark; raising SL to 255 with no further write to `CAUTION`
   brought it up at full brightness. The governor is applied downstream of the
   latched value, so changing it never requires re-sweeping the LEDs it governs.
-- DCS-BIOS allocates addresses sequentially, so a catalogue must be built from
-  the _installed_ DCS-BIOS. Catalogues are stamped with its version.
+- A catalogue is built from the _installed_ DCS-BIOS, so it holds the outputs
+  that release has. Addresses never move between releases; new outputs get
+  new ones. Catalogues are stamped with its version.
 
 ## Where the code is
 

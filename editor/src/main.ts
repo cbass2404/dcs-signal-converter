@@ -27,6 +27,8 @@ import {
   importPick,
   importProfile,
   connectedDevices,
+  converterRestart,
+  converterState,
   mergeParts,
   mergeProfile,
   saveProfile,
@@ -35,6 +37,7 @@ import {
 import { bindingEditor, iconButton } from "./binding";
 import { confirmAction } from "./confirm";
 import { manageConverter } from "./converter";
+import { showUserDevices } from "./user-devices";
 import { loadTheme, showSettings } from "./settings";
 import { showFieldCautions, showFlags } from "./flags";
 import {
@@ -465,6 +468,27 @@ function clearError(key: string): void {
   }
 }
 
+/**
+ * A board was added, edited or removed. The window and the converter both
+ * read the device list once, at startup, so the converter is restarted if it
+ * is running and the window reloads. Nothing is open to lose: User Devices
+ * opens only from the Profiles page.
+ */
+async function devicesChanged(): Promise<void> {
+  try {
+    if ((await converterState()).running) {
+      showBanner("Restarting the converter so it drives the board...");
+      await converterRestart();
+    }
+  } catch (e) {
+    // The board is saved either way; the converter picks it up at its next
+    // start, which Manage Converter can do.
+    showError("Restarting the converter", e);
+    return;
+  }
+  location.reload();
+}
+
 // ------------------------------------------------------------------- library
 
 /** Kept across views, so opening a profile and coming back keeps the list narrowed. */
@@ -525,6 +549,7 @@ async function showLibrary(): Promise<void> {
     filter,
     el("div", { class: "spacer" }),
     el("button", { class: "primary", id: "new" }, "New profile"),
+    el("button", { id: "user-devices" }, "User Devices"),
     guideButton(),
     el(
       "button",
@@ -563,9 +588,6 @@ async function showLibrary(): Promise<void> {
   // once it has closed, so two dialogs are never open at once.
   header.querySelector("#settings")?.addEventListener("click", () => {
     void showSettings().then((next) => {
-      // Boards added or removed: the inventory is read once, at startup, and
-      // Settings opens only here, with no profile open to lose.
-      if (next === "boards") location.reload();
       if (next === "import") void showImport();
       if (next === "converter") {
         void manageConverter().then((said) => {
@@ -575,6 +597,13 @@ async function showLibrary(): Promise<void> {
     });
   });
   header.querySelector("#new")?.addEventListener("click", () => void showNewProfile());
+  // The inventory is read once, at startup, and User Devices opens only
+  // here, with no profile open to lose.
+  header.querySelector("#user-devices")?.addEventListener("click", () => {
+    void showUserDevices().then((changed) => {
+      if (changed) void devicesChanged();
+    });
+  });
 
   if (rows.length === 0) {
     app.append(
@@ -2020,6 +2049,10 @@ async function showProfile(file: string): Promise<void> {
     };
   };
   const active = group("Active Devices", "");
+  const userActive = group(
+    "Active User Devices",
+    "Boards you added. This profile drives them as it does the rest.",
+  );
   const inactive = group(
     "Inactive Devices",
     "Plugged in, but this profile leaves them alone. Open one to see how it is set up.",
@@ -2030,7 +2063,7 @@ async function showProfile(file: string): Promise<void> {
   );
   // Stored signals first, above every panel: pages draw from them, and
   // below the panels they would be easy to miss.
-  app.append(results.box, conditions.box, active.box, inactive.box, missing.box);
+  app.append(results.box, conditions.box, active.box, userActive.box, inactive.box, missing.box);
 
   const sections = devices.map((device) =>
     deviceSection(device, devices, byLamp, session, () => regroup()),
@@ -2044,14 +2077,16 @@ async function showProfile(file: string): Promise<void> {
           ? missing
           : off.includes(key)
             ? inactive
-            : active;
+            : devices[i]?.user
+              ? userActive
+              : active;
       // Moved only when it changes group, so a panel being edited is not
       // pulled out from under the cursor by a poll that changed nothing.
       if (section.parentElement !== into.list) into.list.append(section);
     });
     // A section moved in is appended at the end; putting each list back in
     // inventory order keeps them alphabetical without touching the rest.
-    for (const g of [active, inactive, missing]) {
+    for (const g of [active, userActive, inactive, missing]) {
       const inOrder = sections.filter((s) => s.parentElement === g.list);
       if (inOrder.some((s, i) => g.list.children[i] !== s)) g.list.append(...inOrder);
     }
@@ -2061,8 +2096,16 @@ async function showProfile(file: string): Promise<void> {
       typeof found === "string"
         ? `Could not tell which panels are plugged in (${found}), so every panel is listed here.`
         : "No panel this profile drives is plugged in.";
+    userActive.box.hidden = userActive.list.children.length === 0;
     inactive.box.hidden = inactive.list.children.length === 0;
     missing.box.hidden = missing.list.children.length === 0;
+    // A board the user added is not one this release supports, so the lead
+    // stops saying so once one is in the list.
+    missing.lead.textContent = sections.some(
+      (s, i) => s.parentElement === missing.list && devices[i]?.user,
+    )
+      ? "Not plugged in. They can still be opened and set up."
+      : "Supported, but not plugged in. They can still be opened and set up.";
   };
   regroup();
 
@@ -2312,6 +2355,7 @@ function deviceSection(
   // Enter and Space. The drive label is let through, since it is how the panel
   // is turned back on.
   const summary = el("summary", {}, el("span", { class: "name" }, device.display_name), count);
+  if (device.user) summary.append(el("span", { class: "meta" }, "added by you"));
   if (device.variants.length > 0)
     summary.append(
       followChooser(device, session, nameOf, () => {

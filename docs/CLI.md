@@ -26,7 +26,7 @@ installed program and the profiles folder chosen at install.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--dry-run` | off | Prints every write and writes to no device. Nothing touches the hardware; it only reads the panels' page keys, which sends them nothing, and asks DSC boards who they are, which sets no lamp. Opening a serial port resets most boards, so a serial DSC board starts dark. Worth one pass to confirm the aircraft is detected and the right profile is picked. |
+| `--dry-run` | off | Prints every write and writes to no device. Nothing touches the hardware; it only reads the panels' page keys, which sends them nothing. Worth one pass to confirm the aircraft is detected and the right profile is picked. |
 | `--verbose` | off | Puts every action on the console as it happens. See below. The session log holds it either way, so this is only for watching a run live. |
 | `--seconds <N>` | runs until Ctrl-C | Stops after N seconds. Useful for a quick check without having to interrupt it. |
 | `--exit-when-idle <N>` | off | Clears the panels and exits once there has been no export stream for N seconds and DCS is no longer running, once it has seen the stream at least once. Used by the DCS hook. |
@@ -391,6 +391,19 @@ collection 0: usage page 0x0001 usage 0x0004, input report 64 bytes, report 1 bu
 ```
 
 `--raw` also prints reports that change without a button moving.
+
+`bios-serial` drives one light on a board running a DCS-BIOS Arduino
+sketch, to find which signal it listens to before adding it in the editor. It
+steps the signal through `--values` (0 to 65535 in quarters by default),
+holding each for `--hold` seconds, then sets it to 0. Only that signal's word
+is sent, never the rest of the stream. `--signal` takes a name in `--module`
+or a raw `address:mask:shift` in hex. One program can hold a COM port, so
+close DCSBIOSBridge, or take the board out of it, first. `--dtr` raises DTR
+on open, which some boards need and others reset on.
+
+```powershell
+dcs-signal bios-serial --port COM3 --module FA-18C_hornet --signal INST_PNL_DIMMER
+```
 
 `controllers` lists every game controller DirectInput sees, panels included,
 then prints each button as it goes down and comes up. The numbers are the ones

@@ -418,7 +418,7 @@ mod tests {
         assert_eq!(sent.superseded, 1);
     }
 
-    /// A DSC board sends its lamps in one message at the flush, so a batch
+    /// A sketch board sends its lamps in one frame at the flush, so a batch
     /// with no screen in it is flushed too.
     #[test]
     fn a_batch_of_lamps_alone_is_flushed() {

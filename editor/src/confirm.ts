@@ -20,12 +20,16 @@
  * `blocked` asks the same question with only Close, for an action that
  * cannot be taken until what is flagged is dealt with. The user sees what
  * stands in the way where they would have confirmed. It always answers no.
+ *
+ * `safe` draws the button as the dialog's ordinary action rather than a
+ * warning, for a check before something that adds rather than discards.
  */
 export function confirmAction(
   message: string,
   ok: string,
   flagged: string[] = [],
   blocked = false,
+  safe = false,
 ): Promise<boolean> {
   return new Promise((resolve) => {
     // Laid out like the editor's other dialogs: the question as the heading,
@@ -57,7 +61,7 @@ export function confirmAction(
     const cancel = document.createElement("button");
     cancel.textContent = blocked ? "Close" : "Cancel";
     const go = document.createElement("button");
-    go.className = "danger";
+    go.className = safe ? "primary" : "danger";
     go.textContent = ok;
     const actions = document.createElement("div");
     actions.className = "actions";

@@ -17,14 +17,13 @@
 //! they call [`wctrl_hid`] directly and a second brand gets its own commands
 //! rather than a shared vocabulary that fits neither.
 
-use std::path::Path;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use dsc_config::{DeviceSpec, DisplayCatalogue};
 use dsc_engine::{LcdWrite, LedWrite};
 
-mod dsc;
+mod sketch;
 mod tc;
 mod wctrl;
 mod web;
@@ -35,15 +34,13 @@ pub use writer::Writer;
 /// Every protocol this build can drive.
 ///
 /// Built once per run, because a protocol may hold an open bus: the WinCtrl
-/// one keeps the HID API it enumerates and opens through, and the DSC one the
-/// boards it has found. `settings` is where the DSC one reads which serial
-/// ports it may open.
-pub fn all(settings: &Path) -> Result<Vec<Box<dyn Protocol>>> {
+/// one keeps the HID API it enumerates and opens through.
+pub fn all() -> Result<Vec<Box<dyn Protocol>>> {
     Ok(vec![
         Box::new(wctrl::Wctrl::new()?),
         Box::new(web::Web::new()),
-        Box::new(dsc::Dsc::new(settings.to_path_buf())?),
         Box::new(tc::Tc::new()?),
+        Box::new(sketch::Sketch::new()),
     ])
 }
 
@@ -184,7 +181,7 @@ mod tests {
     fn every_shipped_device_asks_for_a_protocol_this_build_can_drive() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/devices");
         let inventory = DeviceInventory::load_dir(&path).expect("data/devices parses");
-        let protocols = all(Path::new("settings.json")).expect("the protocols start");
+        let protocols = all().expect("the protocols start");
         let names: Vec<&str> = protocols.iter().map(|p| p.name()).collect();
         assert!(
             !inventory.devices.is_empty(),

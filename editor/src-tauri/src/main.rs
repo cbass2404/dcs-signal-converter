@@ -20,6 +20,7 @@ mod update;
 mod view;
 
 use dsc_config::paths::Paths;
+use dsc_config::user_devices;
 use dsc_config::{divider_rule as rule_for, DeviceInventory, Module, Page, Profile, RuleCell};
 use view::{DeviceView, ModuleChoice, ProfileSummary, SignalView};
 
@@ -92,9 +93,8 @@ fn devices() -> Reply<Vec<DeviceView>> {
 ///
 /// Only devices on a protocol this build can list are ever reported; any other
 /// reads as not found, which is true as far as the editor can tell. A web
-/// device is not plugged in at all, so it is always there, and a DSC board
-/// counts as there too: which board is which is only known by asking it,
-/// which opens it, and on serial resets it.
+/// device is not plugged in at all, so it is always there. A DCS-BIOS sketch
+/// board is found by its USB identity, as the converter finds it.
 #[tauri::command]
 fn connected_devices() -> Reply<Vec<String>> {
     let paths = Paths::resolve();
@@ -112,14 +112,20 @@ fn connected_devices() -> Reply<Vec<String>> {
         })
         .map(|d| d.product_id())
         .collect();
+    // Found as the converter finds them, so the window and the converter
+    // agree on whether one is plugged in. Listing ports opens none.
+    let usb_ports = dsc_device::sketch::usb_ports();
     Ok(inv
         .devices
         .iter()
         .filter(|d| {
             d.protocol == dsc_config::WEB_PROTOCOL
-                || d.protocol == dsc_config::DSC_PROTOCOL
                 || (d.protocol == dsc_config::DEFAULT_PROTOCOL && pids.contains(&d.usb_pid))
                 || (d.protocol == dsc_config::TC_PROTOCOL && tc_pids.contains(&d.usb_pid))
+                || (d.protocol == dsc_config::SKETCH_PROTOCOL
+                    && d.serial
+                        .as_ref()
+                        .is_some_and(|p| dsc_device::sketch::find(p, &usb_ports).is_some()))
         })
         .map(|d| d.key.clone())
         .collect())
@@ -241,7 +247,9 @@ fn cell_ink(display: String, cells: Vec<view::CellDraw>) -> Reply<Vec<view::Cell
 fn open_profile(file: String) -> Reply<Profile> {
     let paths = Paths::resolve();
     let path = paths.profiles.active.join(&file);
-    Profile::load(&path)
+    // With the rows for the user's boards joined in from their own folder:
+    // `save_profile` splits them out again.
+    user_devices::load_joined(&paths.user_devices, &path)
         .and_then(current)
         .map_err(|e| fail(&format!("reading {file}"), e))
 }
@@ -332,7 +340,11 @@ fn create_profile(
     };
     profile.name = name;
     profile.aircraft = aircraft;
-    claims::write_new(&paths.profiles.active, profile)
+    let made = claims::write_new(&paths.profiles.active, profile)?;
+    if let Some(file) = &from {
+        copy_rows(&paths, file, &made)?;
+    }
+    Ok(made)
 }
 
 /// Copy an existing profile to a new aircraft.
@@ -359,7 +371,9 @@ fn clone_profile(file: String, name: String, aircraft: Vec<String>) -> Reply<Str
         .map_err(|e| fail(&format!("reading {file}"), e))?;
     profile.name = name;
     profile.aircraft = aircraft;
-    claims::write_new(&paths.profiles.active, profile)
+    let made = claims::write_new(&paths.profiles.active, profile)?;
+    copy_rows(&paths, &file, &made)?;
+    Ok(made)
 }
 
 /// Start watching the export stream for one module.
@@ -507,9 +521,24 @@ fn save_profile(file: String, profile: Profile, cache: tauri::State<check::Cache
             )
         ));
     }
-    profile
-        .save(&paths.profiles.active.join(&file))
-        .map_err(|e| fail(&format!("writing {file}"), e))
+    // Every row naming one of the user's boards goes to their own folder, so
+    // the profile file never names one: in a development checkout it is a
+    // tracked default.
+    user_devices::save_split(
+        &paths.user_devices,
+        &paths.profiles.active.join(&file),
+        &profile,
+    )
+    .map_err(|e| fail(&format!("writing {file}"), e))
+}
+
+/// A new profile copied from `from` takes its rows for the user's boards
+/// too. The copy itself was read from the file alone, so it has none inside.
+fn copy_rows(paths: &Paths, from: &str, to: &str) -> Reply<()> {
+    let rows = user_devices::read_rows(&paths.user_devices, from)
+        .map_err(|e| fail(&format!("reading your boards' rows in {from}"), e))?;
+    user_devices::save_rows(&paths.user_devices, to, &rows)
+        .map_err(|e| fail(&format!("writing your boards' rows for {to}"), e))
 }
 
 /// Replace one profile with its shipped default. The only call that discards
@@ -539,7 +568,11 @@ fn reset_profile(file: String) -> Reply<()> {
 #[tauri::command]
 fn delete_profile(file: String, give_to: Option<String>) -> Reply<()> {
     let paths = Paths::resolve();
-    claims::delete_giving(&paths.profiles, &file, give_to.as_deref())
+    claims::delete_giving(&paths.profiles, &file, give_to.as_deref())?;
+    // Its rows for the user's boards go with it, so a profile later made
+    // under the same file name starts with none, as its base does.
+    user_devices::remove_rows(&paths.user_devices, &file)
+        .map_err(|e| fail(&format!("removing your boards' rows for {file}"), e))
 }
 
 /// What the startup check on the catalogue found, for the profiles page.
@@ -655,10 +688,14 @@ fn main() {
             settings::controller_capture,
             settings::controller_capture_cancel,
             boards::boards_list,
-            boards::board_add,
             boards::board_remove_plan,
             boards::board_remove,
-            boards::board_port_forget,
+            boards::sketch_ports,
+            boards::bios_target,
+            boards::board_setup,
+            boards::sketch_add,
+            boards::sketch_edit,
+            boards::sketch_check,
             open_profile,
             default_profile,
             create_profile,

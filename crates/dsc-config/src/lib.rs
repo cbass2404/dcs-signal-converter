@@ -919,7 +919,13 @@ impl DeviceSpec {
     /// profile can point one at another rather than setting both up, and this
     /// is what decides it may. Worked out from the hardware rather than listed,
     /// so a variant added to the inventory is one without anything else said.
+    ///
+    /// Only within one protocol: a board the user added with one backlight
+    /// is shaped like a Total Controls MPD frame, and is nothing like it.
     pub fn same_hardware(&self, other: &DeviceSpec) -> bool {
+        if self.protocol != other.protocol {
+            return false;
+        }
         let shape = |d: &DeviceSpec| {
             let parts = d
                 .parts
@@ -5139,6 +5145,21 @@ mod tests {
         assert_eq!(t.field_value(1), 1);
         assert_eq!(t.field_value(255), 1, "anything over the field is full");
         assert_eq!(t.field_value(0), 0);
+    }
+
+    #[test]
+    fn devices_of_one_shape_on_two_protocols_are_not_the_same_hardware() {
+        let spec = |key: &str, protocol: &str| -> DeviceSpec {
+            serde_json::from_str(&format!(
+                r#"{{"key": "{key}", "display_name": "{key}", "protocol": "{protocol}", "usb_pid": 0,
+                    "parts": [{{"part_id": 0, "leds": [{{"index": 0, "name": "Backlight",
+                    "kind": "dimmer", "max": 255}}]}}]}}"#
+            ))
+            .unwrap()
+        };
+        let frame = spec("MPD_L", TC_PROTOCOL);
+        assert!(frame.same_hardware(&spec("MPD_R", TC_PROTOCOL)));
+        assert!(!frame.same_hardware(&spec("HSS", SKETCH_PROTOCOL)));
     }
 
     #[test]

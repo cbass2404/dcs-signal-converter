@@ -693,6 +693,7 @@ fn main() {
             boards::sketch_ports,
             boards::bios_target,
             boards::sketch_add,
+            boards::sketch_add_plan,
             open_profile,
             default_profile,
             create_profile,

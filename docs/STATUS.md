@@ -101,6 +101,10 @@ as its own enhancement.
     `same_as` to the row that reads something, the most common end wins,
     first on a tie; disabled, following and user devices not counted.
     `boards.rs` `follow_backlights`. Profiles made later get no row.
+  - Add device confirms first (Cory): `sketch_add_plan` runs the same
+    checks and `follow_backlights` without writing, and the window lists
+    board, name, each light with what it reads, and which profiles' backlight
+    it follows. `confirmAction` takes `safe` for a non-destructive button.
   - **Open to everyone (no dev gate) since 2026-12-03**, at Cory's call,
     before a board was flown through the form.
   - `tools/shipped_devices.py` refuses a `dcs-bios-sketch` (or `dsc`)

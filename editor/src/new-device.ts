@@ -5,7 +5,8 @@
 // it has, so its lights are declared here one by one. Boards added are
 // managed (removed) in Settings.
 
-import { biosTarget, listModules, listSignals, sketchAdd, sketchPorts } from "./api";
+import { biosTarget, listModules, listSignals, sketchAdd, sketchAddPlan, sketchPorts } from "./api";
+import { confirmAction } from "./confirm";
 import { choice, note } from "./settings";
 import { signalPicker } from "./typeahead";
 import type {
@@ -186,7 +187,7 @@ function sketchForm(
       from,
     );
     const pickerSlot = document.createElement("div");
-    const [addressField, address] = textField("Address", "0x7546");
+    const [addressField, address] = textField("Address", "0x0000");
     const [maskField, mask] = textField("Mask", "0xFFFF");
     const [shiftField, shift] = textField("Shift", "0");
     mask.value = "0xFFFF";
@@ -198,7 +199,10 @@ function sketchForm(
     backlightBox.type = "checkbox";
     const backlight = document.createElement("label");
     backlight.className = "meta";
-    backlight.append(backlightBox, " Backlight: dims with the panel's other backlights");
+    backlight.append(
+      backlightBox,
+      " Backlight: in every profile, follows what its other backlights follow",
+    );
     const drop = document.createElement("button");
     drop.className = "icon danger";
     drop.title = "Remove this light";
@@ -319,14 +323,48 @@ function sketchForm(
       outputs.push(out);
     }
     add.disabled = true;
-    void sketchAdd(name.value, port.value, outputs).then(
-      (b) => added(b),
-      (e: unknown) => {
-        say(String(e), true);
-        sync();
-      },
-    );
+    void confirmAndAdd(outputs).finally(sync);
   });
+
+  /** One line per light: its name, what it reads, and whether it is a backlight. */
+  const lightLine = (o: SketchOutput): string => {
+    const t = o.target;
+    const where = `${hex(t.address)}, mask ${hex(t.mask)}, shift ${t.shift}`;
+    const reads = t.signal ? `${t.signal} in ${t.module} (${where})` : `raw address ${where}`;
+    return `- ${o.label.trim()}: ${reads}${o.backlight ? ", backlight" : ""}`;
+  };
+
+  // Checked as adding checks it first, so a refusal comes before the
+  // summary rather than after it, then summed up for the user to confirm.
+  const confirmAndAdd = async (outputs: SketchOutput[]): Promise<void> => {
+    try {
+      const plan = await sketchAddPlan(name.value, port.value, outputs);
+      const chosen = ports.find((p) => p.place === port.value);
+      const board = `${chosen?.what || "Unnamed board"} on ${port.value}`;
+      const paras = [
+        `Add ${name.value.trim()}?`,
+        `Board: ${board}`,
+        `Lights:\n${outputs.map(lightLine).join("\n")}`,
+      ];
+      if (outputs.some((o) => o.backlight)) {
+        paras.push(
+          plan.length > 0
+            ? `Its backlight follows, in each profile:\n${plan
+                .map((p) => `- ${p.profile}: ${p.follows}`)
+                .join("\n")}`
+            : "No profile has a backlight set up, so its backlight starts unbound.",
+        );
+      }
+      if (outputs.some((o) => !o.backlight)) {
+        paras.push("Its other lights start unbound: bind them in each profile.");
+      }
+      const ok = await confirmAction(paras.join("\n\n"), "Add device", [], false, true);
+      if (!ok) return;
+      added(await sketchAdd(name.value, port.value, outputs));
+    } catch (e) {
+      say(String(e), true);
+    }
+  };
 
   add.disabled = true;
   return {

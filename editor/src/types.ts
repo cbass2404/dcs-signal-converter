@@ -656,6 +656,13 @@ export interface BiosTarget {
   shift: number;
 }
 
+/** A profile a new board's backlights will follow something in. */
+export interface BacklightPlan {
+  profile: string;
+  /** The panel and lamp they follow. */
+  follows: string;
+}
+
 /** One light of a sketch board, as it is declared. */
 export interface SketchOutput {
   label: string;

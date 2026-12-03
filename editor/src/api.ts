@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { ruleFromDivider } from "./content";
 
 import type {
+  BacklightPlan,
   BiosTarget,
   CatalogueStatus,
   CellDraw,
@@ -105,6 +106,9 @@ export const sketchPorts = () => invoke<SketchPort[]>("sketch_ports");
 /** Where a sketch reads one catalogue signal. */
 export const biosTarget = (module: string, signal: string) =>
   invoke<BiosTarget>("bios_target", { module, signal });
+/** What adding the board would do, checked as adding checks it. Writes nothing. */
+export const sketchAddPlan = (name: string, place: string, outputs: SketchOutput[]) =>
+  invoke<BacklightPlan[]>("sketch_add_plan", { name, place, outputs });
 /** Keep a DCS-BIOS sketch board on `place` with these lights. Opens nothing. */
 export const sketchAdd = (name: string, place: string, outputs: SketchOutput[]) =>
   invoke<SavedBoard>("sketch_add", { name, place, outputs });

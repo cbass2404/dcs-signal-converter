@@ -123,16 +123,18 @@ pub struct SketchOutput {
     pub target: dsc_config::BiosTarget,
 }
 
-/// Keep a DCS-BIOS sketch board on `place` with the lights declared. The
-/// port is not opened: a sketch cannot say what it is, so there is nothing
-/// to ask, and opening it could reset the board.
-#[tauri::command]
-pub fn sketch_add(name: String, place: String, outputs: Vec<SketchOutput>) -> Reply<SavedBoard> {
-    let paths = Paths::resolve();
+/// The board `sketch_add` would keep, checked as it checks it, and the USB
+/// ports there now.
+fn sketch_board(
+    paths: &Paths,
+    name: &str,
+    place: &str,
+    outputs: Vec<SketchOutput>,
+) -> Reply<(dsc_config::DeviceSpec, Vec<UsbPort>)> {
     let usb = sketch::usb_ports();
     let port = usb
         .iter()
-        .find(|p| p.name.eq_ignore_ascii_case(&place))
+        .find(|p| p.name.eq_ignore_ascii_case(place))
         .ok_or_else(|| format!("{place} is not plugged in now."))?;
     let outputs: Vec<sketch::Output> = outputs
         .into_iter()
@@ -142,7 +144,7 @@ pub fn sketch_add(name: String, place: String, outputs: Vec<SketchOutput>) -> Re
             backlight: o.backlight,
         })
         .collect();
-    let spec = sketch::spec(&name, sketch::place_of(port), &outputs).map_err(|e| e.to_string())?;
+    let spec = sketch::spec(name, sketch::place_of(port), &outputs).map_err(|e| e.to_string())?;
     let (shipped, _) = paths
         .inventory()
         .map_err(|e| fail("reading the inventory", e))?;
@@ -171,8 +173,40 @@ pub fn sketch_add(name: String, place: String, outputs: Vec<SketchOutput>) -> Re
             same.display_name, port.name
         ));
     }
+    Ok((spec, usb))
+}
+
+/// One profile a new board's backlights will follow something in.
+#[derive(serde::Serialize)]
+pub struct BacklightPlan {
+    pub profile: String,
+    /// The panel and lamp they follow, as the window names them.
+    pub follows: String,
+}
+
+/// What adding the board would do, for the window to show before it does:
+/// the same checks as `sketch_add`, refused the same way, and the profiles
+/// whose backlights it would follow. Writes nothing.
+#[tauri::command]
+pub fn sketch_add_plan(
+    name: String,
+    place: String,
+    outputs: Vec<SketchOutput>,
+) -> Reply<Vec<BacklightPlan>> {
+    let paths = Paths::resolve();
+    let (spec, _) = sketch_board(&paths, &name, &place, outputs)?;
+    follow_backlights(&paths, &spec, false)
+}
+
+/// Keep a DCS-BIOS sketch board on `place` with the lights declared. The
+/// port is not opened: a sketch cannot say what it is, so there is nothing
+/// to ask, and opening it could reset the board.
+#[tauri::command]
+pub fn sketch_add(name: String, place: String, outputs: Vec<SketchOutput>) -> Reply<SavedBoard> {
+    let paths = Paths::resolve();
+    let (spec, usb) = sketch_board(&paths, &name, &place, outputs)?;
     user_devices::save(&paths.user_devices, &spec).map_err(|e| fail("saving the board", e))?;
-    follow_backlights(&paths, &spec)?;
+    follow_backlights(&paths, &spec, true)?;
     Ok(saved(&spec, &usb))
 }
 
@@ -180,27 +214,35 @@ pub fn sketch_add(name: String, place: String, outputs: Vec<SketchOutput>) -> Re
 /// of that profile's backlights follow, so the board dims with the rest
 /// without being bound by hand. A profile with no backlight set up, or with
 /// a row for the lamp already, is left alone. The rows go to the user's own
-/// folder, as every row for their boards does.
-fn follow_backlights(paths: &Paths, spec: &dsc_config::DeviceSpec) -> Reply<()> {
+/// folder, as every row for their boards does. With `write` false nothing is
+/// saved: it only says what it would do.
+fn follow_backlights(
+    paths: &Paths,
+    spec: &dsc_config::DeviceSpec,
+    write: bool,
+) -> Reply<Vec<BacklightPlan>> {
+    let mut plan = Vec::new();
     let backlights: Vec<&dsc_config::Led> = spec
         .leds()
         .map(|(_, led)| led)
         .filter(|led| led.backlight)
         .collect();
     if backlights.is_empty() {
-        return Ok(());
+        return Ok(plan);
     }
     let (inventory, _) = paths
         .inventory()
         .map_err(|e| fail("reading the inventory", e))?;
     let Ok(dir) = std::fs::read_dir(&paths.profiles.active) else {
-        return Ok(());
+        return Ok(plan);
     };
-    for file in dir
+    let mut files: Vec<_> = dir
         .flatten()
         .map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|x| x == "json"))
-    {
+        .collect();
+    files.sort();
+    for file in files {
         // One that will not read is skipped: it is reported where it is opened.
         let Ok(mut profile) = user_devices::load_joined(&paths.user_devices, &file) else {
             continue;
@@ -224,12 +266,33 @@ fn follow_backlights(paths: &Paths, spec: &dsc_config::DeviceSpec) -> Reply<()> 
             profile.bindings.push(row);
             changed = true;
         }
-        if changed {
+        if !changed {
+            continue;
+        }
+        let source = inventory.device(&device);
+        let lamp = source
+            .and_then(|d| d.led(&led))
+            .map_or(led.clone(), |(_, l)| {
+                if l.label.is_empty() {
+                    l.name.clone()
+                } else {
+                    l.label.clone()
+                }
+            });
+        plan.push(BacklightPlan {
+            profile: profile.name.clone(),
+            follows: format!(
+                "{} {}",
+                source.map_or(device.as_str(), |d| d.display_name.as_str()),
+                lamp
+            ),
+        });
+        if write {
             user_devices::save_split(&paths.user_devices, &file, &profile)
                 .map_err(|e| fail(&format!("binding the backlight in {}", profile.name), e))?;
         }
     }
-    Ok(())
+    Ok(plan)
 }
 
 /// Every profile in the active folder that names `key`, as its file and the

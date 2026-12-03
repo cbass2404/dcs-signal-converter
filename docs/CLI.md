@@ -392,6 +392,19 @@ collection 0: usage page 0x0001 usage 0x0004, input report 64 bytes, report 1 bu
 
 `--raw` also prints reports that change without a button moving.
 
+`bios-serial` drives one light on a board running a DCS-BIOS Arduino
+sketch, to find which signal it listens to before adding it in the editor. It
+steps the signal through `--values` (0 to 65535 in quarters by default),
+holding each for `--hold` seconds, then sets it to 0. Only that signal's word
+is sent, never the rest of the stream. `--signal` takes a name in `--module`
+or a raw `address:mask:shift` in hex. One program can hold a COM port, so
+close DCSBIOSBridge, or take the board out of it, first. `--dtr` raises DTR
+on open, which some boards need and others reset on.
+
+```powershell
+dcs-signal bios-serial --port COM3 --module FA-18C_hornet --signal INST_PNL_DIMMER
+```
+
 `controllers` lists every game controller DirectInput sees, panels included,
 then prints each button as it goes down and comes up. The numbers are the ones
 DCS's controls show, JOY_BTN12 being 12, and the GUIDs are the ones a

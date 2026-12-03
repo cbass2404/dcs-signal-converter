@@ -5,6 +5,8 @@
 //! Nothing here opens a port: a sketch has nothing to ask, and opening a
 //! serial port can reset the board.
 
+use std::collections::BTreeMap;
+
 use dsc_config::paths::Paths;
 use dsc_config::user_devices;
 use dsc_device::sketch::{self as sketch, UsbPort};
@@ -304,20 +306,19 @@ pub fn sketch_add(name: String, place: String, outputs: Vec<SketchOutput>) -> Re
     let paths = Paths::resolve();
     let (spec, usb, _) = sketch_board(&paths, None, &name, &place, outputs)?;
     user_devices::save(&paths.user_devices, &spec).map_err(|e| fail("saving the board", e))?;
-    let backlights: Vec<&dsc_config::Led> = spec
-        .leds()
-        .map(|(_, led)| led)
-        .filter(|led| led.backlight)
-        .collect();
-    follow_backlights(&paths, &spec.key, &backlights)?;
+    let lamps: Vec<&dsc_config::Led> = spec.leds().map(|(_, led)| led).collect();
+    bind_lights(&paths, &spec.key, &lamps, &[])?;
     Ok(saved(&spec, &usb))
 }
 
 /// Keep the board `key` as now declared. Its key and the lamp names of the
 /// lights it already had hold, so every profile's rows stay bound. A light
-/// taken off comes out of every profile; one newly made a backlight follows
-/// the pit as an added one does. Another light given the name of one taken
-/// off starts unbound: it is not the light those rows were for.
+/// taken off comes out of every profile. A light added, or newly made a
+/// backlight, is bound as an added board's are. A light pointed at another
+/// signal takes the row its new signal gives wherever its row is still the
+/// one its old signal gave; a row the user changed stays theirs. Another
+/// light given the name of one taken off starts unbound: it is not the
+/// light those rows were for.
 #[tauri::command]
 pub fn sketch_edit(
     key: String,
@@ -337,18 +338,26 @@ pub fn sketch_edit(
         .collect();
     drop_lamps(&paths, &key, &gone)?;
     user_devices::save(&paths.user_devices, &spec).map_err(|e| fail("saving the board", e))?;
-    let was_backlight: std::collections::BTreeSet<&str> = old
+    let before: BTreeMap<&str, &dsc_config::Led> = old
         .leds()
-        .map(|(_, led)| led)
-        .filter(|led| led.backlight && kept.contains(&led.name))
-        .map(|led| led.name.as_str())
+        .map(|(_, led)| (led.name.as_str(), led))
+        .filter(|(name, _)| kept.contains(*name))
         .collect();
-    let newly: Vec<&dsc_config::Led> = spec
-        .leds()
-        .map(|(_, led)| led)
-        .filter(|led| led.backlight && !was_backlight.contains(led.name.as_str()))
-        .collect();
-    follow_backlights(&paths, &spec.key, &newly)?;
+    let mut fresh = Vec::new();
+    let mut repointed = Vec::new();
+    for (_, led) in spec.leds() {
+        match before.get(led.name.as_str()) {
+            None => fresh.push(led),
+            Some(was) => {
+                if was.bios != led.bios {
+                    repointed.push((*was, led));
+                } else if led.backlight && !was.backlight {
+                    fresh.push(led);
+                }
+            }
+        }
+    }
+    bind_lights(&paths, &spec.key, &fresh, &repointed)?;
     Ok(saved(&spec, &usb))
 }
 
@@ -406,44 +415,119 @@ fn drop_lamps(paths: &Paths, key: &str, gone: &std::collections::BTreeSet<String
     Ok(())
 }
 
-/// Start the board `key`'s `lamps` following, in each profile, the lamp
-/// most of that profile's backlights follow, so the board dims with the rest
-/// without being bound by hand. A profile with no backlight set up, or with
-/// a row for the lamp already, is left alone. The rows go to the user's own
-/// folder, as every row for their boards does.
-fn follow_backlights(paths: &Paths, key: &str, lamps: &[&dsc_config::Led]) -> Reply<()> {
-    if lamps.is_empty() {
+/// Bind the board `key`'s `lamps` in every profile, and move the rows of
+/// the lights in `repointed`, each as it was and as it is now, onto their
+/// new signal. See [`bind_in`]. The rows go to the user's own folder, as
+/// every row for their boards does.
+fn bind_lights(
+    paths: &Paths,
+    key: &str,
+    lamps: &[&dsc_config::Led],
+    repointed: &[(&dsc_config::Led, &dsc_config::Led)],
+) -> Reply<()> {
+    if lamps.is_empty() && repointed.is_empty() {
         return Ok(());
     }
     let (inventory, _) = paths
         .inventory()
         .map_err(|e| fail("reading the inventory", e))?;
     for (file, mut profile) in active_profiles(paths) {
-        let Some((device, led)) = profile.backlight_source(&inventory) else {
-            continue;
-        };
-        let mut changed = false;
-        for lamp in lamps {
-            if profile
-                .bindings
-                .iter()
-                .any(|b| b.device == key && b.led == lamp.name)
-            {
-                continue;
-            }
-            let mut row = dsc_config::Binding::fresh(key, lamp);
-            row.always = false;
-            row.same_as = Some(led.clone());
-            row.same_as_device = Some(device.clone());
-            profile.bindings.push(row);
-            changed = true;
-        }
-        if changed {
+        let follow = profile.backlight_source(&inventory);
+        if bind_in(&mut profile, key, lamps, repointed, follow) {
             user_devices::save_split(&paths.user_devices, &file, &profile)
-                .map_err(|e| fail(&format!("binding the backlight in {}", profile.name), e))?;
+                .map_err(|e| fail(&format!("binding {} in {}", key, profile.name), e))?;
         }
     }
     Ok(())
+}
+
+/// Bind the board `key`'s `lamps` in one profile, the way picking a signal
+/// in the editor would, so the board works without binding it by hand:
+///
+/// - A light declared from this profile's own module reads that signal.
+/// - Any other light marked Backlight follows `follow`, the lamp most of the
+///   profile's backlights follow, so the board dims with the rest of the pit.
+/// - Anything else is left unbound.
+///
+/// A lamp with a row already is left alone, unless the row is only a
+/// placeholder. Before that, each light in `repointed`, as it was and as it
+/// is now, whose row is still exactly what its old signal gave loses that
+/// row and is bound afresh. Returns whether the profile changed.
+fn bind_in<'a>(
+    profile: &mut dsc_config::Profile,
+    key: &str,
+    lamps: &[&'a dsc_config::Led],
+    repointed: &[(&dsc_config::Led, &'a dsc_config::Led)],
+    follow: Option<(String, String)>,
+) -> bool {
+    let mut changed = false;
+    let mut todo: Vec<&dsc_config::Led> = lamps.to_vec();
+    for &(was, lamp) in repointed {
+        if let Some(gave) = own_signal_row(key, was, &profile.module) {
+            let before = profile.bindings.len();
+            profile
+                .bindings
+                .retain(|b| !(b.device == key && b.led == lamp.name && same_row(b, &gave)));
+            changed |= profile.bindings.len() != before;
+        }
+        todo.push(lamp);
+    }
+    for lamp in todo {
+        let held = profile
+            .bindings
+            .iter()
+            .any(|b| b.device == key && b.led == lamp.name && !b.is_placeholder());
+        if held {
+            continue;
+        }
+        let row = own_signal_row(key, lamp, &profile.module).or_else(|| {
+            let (device, led) = follow.clone().filter(|_| lamp.backlight)?;
+            let mut row = dsc_config::Binding::fresh(key, lamp);
+            row.always = false;
+            row.same_as = Some(led);
+            row.same_as_device = Some(device);
+            Some(row)
+        });
+        let Some(row) = row else {
+            continue;
+        };
+        profile
+            .bindings
+            .retain(|b| !(b.device == key && b.led == lamp.name));
+        profile.bindings.push(row);
+        changed = true;
+    }
+    changed
+}
+
+/// The row a light declared from `module`'s own signal gets in a profile
+/// flying `module`: that signal, read as the editor reads a signal just
+/// picked (`defaultTest` in binding.ts), on or off for a one-bit field and
+/// followed across its range for a wider one. None for a light typed as a
+/// raw address or declared from another module.
+fn own_signal_row(key: &str, lamp: &dsc_config::Led, module: &str) -> Option<dsc_config::Binding> {
+    let target = lamp.bios.as_ref()?;
+    if target.signal.is_empty() || target.module.is_empty() || target.module != module {
+        return None;
+    }
+    let max = u32::from(target.field_max());
+    let on_when = if max <= 1 {
+        dsc_config::OnWhen::Equals(1)
+    } else {
+        dsc_config::OnWhen::Scale([0, max].into())
+    };
+    let mut row = dsc_config::Binding::fresh(key, lamp);
+    row.always = false;
+    row.conditions = vec![dsc_config::Condition {
+        source: target.signal.clone(),
+        on_when,
+    }];
+    Some(row)
+}
+
+/// Two rows that say the same thing, as they would be saved.
+fn same_row(a: &dsc_config::Binding, b: &dsc_config::Binding) -> bool {
+    serde_json::to_value(a).ok() == serde_json::to_value(b).ok()
 }
 
 /// Every profile in the active folder that names `key`, as its file and the
@@ -484,4 +568,165 @@ pub fn board_remove(key: String) -> Reply<Vec<String>> {
     }
     user_devices::remove(&paths.user_devices, &key).map_err(|e| fail("removing the board", e))?;
     Ok(changed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dsc_config::{BiosTarget, OnWhen, Profile, SerialPlace};
+
+    fn target(module: &str, signal: &str, mask: u16) -> BiosTarget {
+        BiosTarget {
+            module: module.to_string(),
+            signal: signal.to_string(),
+            address: 0x7408,
+            mask,
+            shift: mask.trailing_zeros() as u8,
+        }
+    }
+
+    /// A board of one light per output, as `(label, target, backlight)`.
+    fn board(outputs: &[(&str, BiosTarget, bool)]) -> dsc_config::DeviceSpec {
+        let place = SerialPlace {
+            vid: 0x2355,
+            pid: 0x8071,
+            serial_number: String::new(),
+            port: "COM3".to_string(),
+            baud: 250_000,
+            dtr: false,
+        };
+        let outputs: Vec<sketch::Output> = outputs
+            .iter()
+            .map(|(label, target, backlight)| sketch::Output {
+                label: label.to_string(),
+                target: target.clone(),
+                backlight: *backlight,
+                name: None,
+            })
+            .collect();
+        sketch::spec("Box", place, &outputs).unwrap()
+    }
+
+    fn profile(module: &str) -> Profile {
+        serde_json::from_value(serde_json::json!({
+            "name": module,
+            "aircraft": [module],
+            "module": module,
+        }))
+        .unwrap()
+    }
+
+    fn follow() -> Option<(String, String)> {
+        Some(("PTO2".to_string(), "Backlight".to_string()))
+    }
+
+    fn row<'a>(p: &'a Profile, led: &str) -> Option<&'a dsc_config::Binding> {
+        p.bindings.iter().find(|b| b.led.eq_ignore_ascii_case(led))
+    }
+
+    #[test]
+    fn a_light_reads_its_own_signal_in_its_own_aircraft() {
+        let spec = board(&[
+            ("Caution", target("FA-18C_hornet", "MASTER_CAUTION_LT", 0x0200), false),
+            ("Dimmer", target("FA-18C_hornet", "INST_PNL_DIMMER", 0xffff), true),
+        ]);
+        let lamps: Vec<_> = spec.leds().map(|(_, l)| l).collect();
+        let mut hornet = profile("FA-18C_hornet");
+        assert!(bind_in(&mut hornet, &spec.key, &lamps, &[], follow()));
+        let caution = row(&hornet, "caution").unwrap();
+        assert_eq!(caution.conditions[0].source, "MASTER_CAUTION_LT");
+        assert!(matches!(caution.conditions[0].on_when, OnWhen::Equals(1)));
+        // A backlight reads its own signal here rather than following the pit.
+        let dimmer = row(&hornet, "dimmer").unwrap();
+        assert_eq!(dimmer.conditions[0].source, "INST_PNL_DIMMER");
+        assert!(matches!(dimmer.conditions[0].on_when, OnWhen::Scale(s) if s.full == 65535));
+        assert!(dimmer.same_as.is_none());
+    }
+
+    #[test]
+    fn elsewhere_only_a_backlight_is_bound_and_it_follows_the_pit() {
+        let spec = board(&[
+            ("Caution", target("FA-18C_hornet", "MASTER_CAUTION_LT", 0x0200), false),
+            ("Dimmer", target("FA-18C_hornet", "INST_PNL_DIMMER", 0xffff), true),
+            ("Raw", target("", "", 0x0001), false),
+        ]);
+        let lamps: Vec<_> = spec.leds().map(|(_, l)| l).collect();
+        let mut hog = profile("A-10C_2");
+        assert!(bind_in(&mut hog, &spec.key, &lamps, &[], follow()));
+        assert!(row(&hog, "caution").is_none());
+        assert!(row(&hog, "raw").is_none());
+        let dimmer = row(&hog, "dimmer").unwrap();
+        assert_eq!(dimmer.same_as.as_deref(), Some("Backlight"));
+        assert_eq!(dimmer.same_as_device.as_deref(), Some("PTO2"));
+        // Nothing to follow: the backlight is left unbound too.
+        let mut dark = profile("A-10C_2");
+        assert!(!bind_in(&mut dark, &spec.key, &lamps, &[], None));
+        assert!(dark.bindings.is_empty());
+    }
+
+    #[test]
+    fn a_row_already_there_is_kept_unless_it_is_a_placeholder() {
+        let spec = board(&[(
+            "Caution",
+            target("FA-18C_hornet", "MASTER_CAUTION_LT", 0x0200),
+            false,
+        )]);
+        let lamps: Vec<_> = spec.leds().map(|(_, l)| l).collect();
+        let mut hornet = profile("FA-18C_hornet");
+        let mut mine = dsc_config::Binding::fresh(&spec.key, lamps[0]);
+        mine.always = true;
+        hornet.bindings.push(mine);
+        assert!(!bind_in(&mut hornet, &spec.key, &lamps, &[], follow()));
+        assert!(row(&hornet, "caution").unwrap().always);
+
+        let mut placeholder = profile("FA-18C_hornet");
+        placeholder
+            .bindings
+            .push(dsc_config::Binding::fresh(&spec.key, lamps[0]));
+        assert!(bind_in(&mut placeholder, &spec.key, &lamps, &[], follow()));
+        assert_eq!(placeholder.bindings.len(), 1);
+        assert_eq!(
+            row(&placeholder, "caution").unwrap().conditions[0].source,
+            "MASTER_CAUTION_LT"
+        );
+    }
+
+    #[test]
+    fn a_repointed_light_moves_only_a_row_it_was_given() {
+        let was = board(&[(
+            "Caution",
+            target("FA-18C_hornet", "MASTER_CAUTION_LT", 0x0200),
+            false,
+        )]);
+        let now = board(&[(
+            "Caution",
+            target("FA-18C_hornet", "FIRE_LEFT_LT", 0x0040),
+            false,
+        )]);
+        let was_led = was.leds().next().unwrap().1;
+        let now_led = now.leds().next().unwrap().1;
+
+        let mut given = profile("FA-18C_hornet");
+        bind_in(&mut given, &was.key, &[was_led], &[], None);
+        assert!(bind_in(&mut given, &now.key, &[], &[(was_led, now_led)], None));
+        assert_eq!(given.bindings.len(), 1);
+        assert_eq!(row(&given, "caution").unwrap().conditions[0].source, "FIRE_LEFT_LT");
+
+        let mut changed = profile("FA-18C_hornet");
+        bind_in(&mut changed, &was.key, &[was_led], &[], None);
+        changed.bindings[0].on = Some(0);
+        bind_in(&mut changed, &now.key, &[], &[(was_led, now_led)], None);
+        assert_eq!(
+            row(&changed, "caution").unwrap().conditions[0].source,
+            "MASTER_CAUTION_LT"
+        );
+
+        // Pointed at another aircraft: its old row in the Hornet goes.
+        let elsewhere = board(&[("Caution", target("A-10C_2", "MASTER_CAUTION", 0x0800), false)]);
+        let away = elsewhere.leds().next().unwrap().1;
+        let mut left = profile("FA-18C_hornet");
+        bind_in(&mut left, &was.key, &[was_led], &[], None);
+        assert!(bind_in(&mut left, &was.key, &[], &[(was_led, away)], None));
+        assert!(left.bindings.is_empty());
+    }
 }

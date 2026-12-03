@@ -11,7 +11,7 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 729 passing
+cargo test --workspace            # expect 691 passing
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
@@ -23,8 +23,9 @@ its CI refuses a PR that moves one), and new outputs only ever get new
 addresses. Nothing needs doing after a clone: every command that
 reads the catalogue builds it first if it is missing or out of date (see below).
 
-**In progress: DCS-BIOS sketch boards as user devices (#170). Lights are
-done and flown; next is editing a board after it is added.**
+**Ready to ship in beta.018: DCS-BIOS sketch boards as user devices
+(#170). Lights, adding and editing are done and flown; next is switches, on
+the next feature branch.**
 
 Hornet Sim Shop panels are game controllers plus a stock DCS-BIOS Arduino
 sketch on a COM port (VID 2355 PID 8071, serial `HIDND`, COM3 here, USB name
@@ -95,11 +96,19 @@ A-10C II):**
   Board picker is locked to the board (Cory, 2026-12-03) and sends no port,
   so a board can be edited unplugged. `sketch_edit` still takes a port and
   would move the board to it; nothing in the window offers that.
-- **Backlights follow the pit.** Adding gives each Backlight light, in every
-  profile, a `same_as` row on `Profile::backlight_source` (each backlight row
-  traced through `same_as` to its end; most common end wins; disabled,
-  following and user devices not counted). `boards.rs` `follow_backlights`.
-  A profile made later gets no row.
+- **Lights bound on add** (`boards.rs` `bind_in`, Cory 2026-12-03). A light
+  declared from a module's signal gets a row reading that signal in every
+  profile whose `module` is the same (`own_signal_row`, mirroring
+  `defaultTest` in binding.ts: `equals: 1` for one bit, `scale [0, max]`
+  wider). That wins over following the pit for a Backlight light in its own
+  aircraft, since it is what the sketch was built to show there. Elsewhere a
+  Backlight light gets a `same_as` row on `Profile::backlight_source` (each
+  backlight row traced through `same_as` to its end; most common end wins;
+  disabled, following and user devices not counted). A row already there is
+  kept unless it is a placeholder. A profile made later gets no row. On
+  edit, a light whose `bios` changed loses a row only if it equals (as
+  saved) the row its old signal gave, then is bound afresh; a changed row
+  is the user's, as an update never rewrites a changed row.
 - **After add, edit or remove** (`devicesChanged` in `editor/src/main.ts`):
   a running converter is restarted, then the window reloads (a remove, once
   the dialog closes). The confirm says the panels blink once.

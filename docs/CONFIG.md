@@ -499,6 +499,46 @@ is a separate, writable one, and it starts as a copy of `data/defaults`.
 There is exactly one folder in use, so what a user sees in it is what runs.
 Nothing is shadowed at load time and `--profiles` keeps pointing at one place.
 
+## User devices
+
+A board running a stock DCS-BIOS Arduino sketch cannot say what it has, so the
+user declares it once in the editor's **User Devices**: the board, picked by
+the name it reports over USB, and each light with the DCS-BIOS output its
+sketch listens to (an aircraft and signal, which fill in the address, mask
+and shift, or the address typed by hand). The converter then sends the board
+DCS-BIOS frames holding only those outputs, never the rest of the stream.
+
+They are kept apart from profiles, in the user's data folder:
+
+- `user-devices/boards.json` holds the boards, each found again by its USB
+  identity (serial number first, then the only board of its kind, then the
+  port it was last on).
+- `user-devices/bindings/<profile file name>.json` holds each profile's rows
+  for those boards, joined to the profile by file name, as a `.base` is.
+
+So a shipped profile never names a user's board, and an update never sees
+one. Inside the editor the rows are bound like any panel's.
+
+- **Adding** binds lights in every profile that exists then, as picking a
+  signal in the editor would. A light declared from an aircraft's signal
+  reads that signal in each profile whose module is that aircraft's:
+  `equals: 1` for a one-bit field, `scale` across its range for a wider
+  one. Elsewhere, a light marked Backlight matches that profile's backlight
+  source, the row most of its backlights follow in the end. Anything else,
+  and a light typed as a raw address, starts unbound. A row already there
+  is kept unless it is a placeholder. A profile made later starts with the
+  lights unbound.
+- **Editing** keeps each light's name underneath when its label changes, so
+  every profile's rows stay bound. A light added, or newly marked Backlight,
+  is bound as adding binds it. A light pointed at another signal has its
+  row moved to the new one wherever the row is still exactly what its old
+  signal gave; a row the user changed is theirs and stays. A light taken off
+  loses its rows everywhere, and any row matching it is cleared. A board can
+  be edited unplugged.
+- **Removing** asks first and names the profiles that lose rows.
+- Adding, editing or removing one restarts a running converter, since the
+  device list is read at start.
+
 ## Correcting a display field an update changed
 
 Never rewriting anything has a cost that took a while to become visible: a fix

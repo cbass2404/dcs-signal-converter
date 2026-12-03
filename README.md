@@ -80,6 +80,14 @@ has four steps, off, dim, medium and full, so a dimmer moves it in steps,
 about half a second after the knob stops. More in
 [docs/PROTOCOL-TC.md](docs/PROTOCOL-TC.md).
 
+**Boards running a DCS-BIOS Arduino sketch.** A board already flashed with a
+DCS-BIOS sketch, such as a Hornet Sim Shop panel, works without reflashing.
+Add it in the editor under **User Devices**, beside New profile, and say which
+signal each of its lights listens to; it is then bound in every profile like
+any panel. The converter takes DCSBIOSBridge's place on the board's port, so
+close DCSBIOSBridge, or take the board out of it, first. Its switches are not
+passed to DCS yet. More in [docs/CONFIG.md](docs/CONFIG.md#user-devices).
+
 **Kneeboard CDU.** No CDU of your own? The converter draws the MCDU's screen
 in [OpenKneeboard](https://openkneeboard.com) (1.10 or later), or in a
 browser on the same PC, with its own six page slots. Turn it on in a profile
@@ -399,6 +407,14 @@ both programs also draw the UFC and the DED; to leave those to SimAppPro, untick
 **drive this panel** for that panel in the profile, or set its page slots to
 Disabled.
 
+**A DCS-BIOS sketch board stays dark.**
+Only one program can hold a COM port. If DCSBIOSBridge, or anything else, has
+the board's port, the session log says so on an `opening ... on COMn` line.
+Close DCSBIOSBridge, or take that board out of it. If the board lights but a
+light follows the wrong control, the sketch reads a different signal than the
+one you picked: edit the board in **User Devices** and point that light at
+the right one.
+
 **Reporting a bug.** Include the version (`dcs-signal --version`, or the bar at the
 foot of the editor), the aircraft, and this file:
 
@@ -428,8 +444,8 @@ own software sends.
 The cockpit side comes from DCS-BIOS, which is already broadcasting on your
 machine, so nothing in DCS is patched.
 
-Its list of cockpit signals is built from the DCS-BIOS you have installed, because
-signal addresses change between DCS-BIOS releases, and it is rebuilt on its own
+Its list of cockpit signals is built from the DCS-BIOS you have installed, so it
+holds exactly the signals that release has, and it is rebuilt on its own
 whenever DCS-BIOS changes.
 
 The DCS hook only ever starts the converter. The converter clears the panels

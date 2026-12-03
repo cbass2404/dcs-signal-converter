@@ -24,12 +24,15 @@ unless this says what moved.
   if you like), and add each light it has, either by choosing the aircraft and
   signal its sketch was built for, which fills in the address, or by typing
   the address. Its lights are then bound in each profile like any panel's, so
-  a board built for one aircraft lights in all of them. A light marked
-  Backlight starts out following whatever most of a profile's backlights
-  follow, in every profile that has one, so the board dims with the rest of
-  the pit from the start. Boards you add are listed in User Devices, where the
+  a board built for one aircraft lights in all of them. A light chosen from an
+  aircraft's signal starts out reading that signal in that aircraft's
+  profiles, so a board built for the Hornet works in the Hornet as soon as it
+  is added. In every other profile, a light marked Backlight starts out
+  following whatever most of that profile's backlights follow, so the board
+  dims with the rest of the pit from the start. Boards you add are listed in User Devices, where the
   pencil edits one (its name, and lights added, removed or changed, with
-  every profile's bindings kept) and the trash can removes it, and on each
+  every profile's bindings kept; a light pointed at another signal moves its
+  row along with it, unless you have changed that row) and the trash can removes it, and on each
   profile under Active User Devices. Adding, editing or removing one restarts
   the converter if it is running, so the panels blink once. The converter
   takes DCSBIOSBridge's place on the port, so close DCSBIOSBridge, or take the

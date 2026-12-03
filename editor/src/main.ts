@@ -2020,6 +2020,10 @@ async function showProfile(file: string): Promise<void> {
     };
   };
   const active = group("Active Devices", "");
+  const userActive = group(
+    "Active User Devices",
+    "Boards you added. This profile drives them as it does the rest.",
+  );
   const inactive = group(
     "Inactive Devices",
     "Plugged in, but this profile leaves them alone. Open one to see how it is set up.",
@@ -2030,7 +2034,7 @@ async function showProfile(file: string): Promise<void> {
   );
   // Stored signals first, above every panel: pages draw from them, and
   // below the panels they would be easy to miss.
-  app.append(results.box, conditions.box, active.box, inactive.box, missing.box);
+  app.append(results.box, conditions.box, active.box, userActive.box, inactive.box, missing.box);
 
   const sections = devices.map((device) =>
     deviceSection(device, devices, byLamp, session, () => regroup()),
@@ -2044,14 +2048,16 @@ async function showProfile(file: string): Promise<void> {
           ? missing
           : off.includes(key)
             ? inactive
-            : active;
+            : devices[i]?.user
+              ? userActive
+              : active;
       // Moved only when it changes group, so a panel being edited is not
       // pulled out from under the cursor by a poll that changed nothing.
       if (section.parentElement !== into.list) into.list.append(section);
     });
     // A section moved in is appended at the end; putting each list back in
     // inventory order keeps them alphabetical without touching the rest.
-    for (const g of [active, inactive, missing]) {
+    for (const g of [active, userActive, inactive, missing]) {
       const inOrder = sections.filter((s) => s.parentElement === g.list);
       if (inOrder.some((s, i) => g.list.children[i] !== s)) g.list.append(...inOrder);
     }
@@ -2061,8 +2067,16 @@ async function showProfile(file: string): Promise<void> {
       typeof found === "string"
         ? `Could not tell which panels are plugged in (${found}), so every panel is listed here.`
         : "No panel this profile drives is plugged in.";
+    userActive.box.hidden = userActive.list.children.length === 0;
     inactive.box.hidden = inactive.list.children.length === 0;
     missing.box.hidden = missing.list.children.length === 0;
+    // A board the user added is not one this release supports, so the lead
+    // stops saying so once one is in the list.
+    missing.lead.textContent = sections.some(
+      (s, i) => s.parentElement === missing.list && devices[i]?.user,
+    )
+      ? "Not plugged in. They can still be opened and set up."
+      : "Supported, but not plugged in. They can still be opened and set up.";
   };
   regroup();
 
@@ -2312,6 +2326,7 @@ function deviceSection(
   // Enter and Space. The drive label is let through, since it is how the panel
   // is turned back on.
   const summary = el("summary", {}, el("span", { class: "name" }, device.display_name), count);
+  if (device.user) summary.append(el("span", { class: "meta" }, "added by you"));
   if (device.variants.length > 0)
     summary.append(
       followChooser(device, session, nameOf, () => {

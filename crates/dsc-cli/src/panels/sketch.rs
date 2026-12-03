@@ -8,8 +8,7 @@
 //! it, so another aircraft's control at the same address cannot drive it.
 //!
 //! A sketch cannot say what it is, so a board is found by the USB identity
-//! saved when the user added it: vendor and product id, then the serial
-//! number to tell two of the same board apart, then the port it was on.
+//! saved when the user added it, as [`dsc_device::sketch::find`] says.
 //!
 //! Only one program can hold a COM port. A port DCSBIOSBridge has open
 //! fails to open here, and the error says so.
@@ -21,8 +20,8 @@ use std::time::{Duration, Instant};
 use anyhow::{bail, Context, Result};
 use dsc_bios::Image;
 use dsc_config::{BiosTarget, DeviceSpec, DisplayCatalogue, SerialPlace, SKETCH_PROTOCOL};
+use dsc_device::sketch::{find, usb_ports, UsbPort};
 use dsc_engine::{LcdWrite, LedWrite};
-use serialport::{SerialPortInfo, SerialPortType};
 
 use super::{Found, Panel, Protocol, Sent};
 
@@ -31,59 +30,8 @@ use super::{Found, Panel, Protocol, Sent};
 /// reset or dropped bytes, so once a second is plenty.
 const RESEND_EVERY: Duration = Duration::from_secs(1);
 
-/// A USB serial port as the system lists it.
-#[derive(Debug, Clone)]
-pub struct Port {
-    pub name: String,
-    pub vid: u16,
-    pub pid: u16,
-    pub serial_number: String,
-}
-
-fn usb_ports() -> Vec<Port> {
-    serialport::available_ports()
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(
-            |SerialPortInfo {
-                 port_name,
-                 port_type,
-             }| match port_type {
-                SerialPortType::UsbPort(u) => Some(Port {
-                    name: port_name,
-                    vid: u.vid,
-                    pid: u.pid,
-                    serial_number: u.serial_number.unwrap_or_default(),
-                }),
-                _ => None,
-            },
-        )
-        .collect()
-}
-
-/// The port `place` names among `ports`, if it can be told apart.
-///
-/// A serial number, when the board has one, decides. Without one, a single
-/// board of that kind is the one; with several, only the port it was added
-/// on can say which, and if that has gone there is no telling.
-pub fn find<'a>(place: &SerialPlace, ports: &'a [Port]) -> Option<&'a Port> {
-    let mut same: Vec<&Port> = ports
-        .iter()
-        .filter(|p| p.vid == place.vid && p.pid == place.pid)
-        .collect();
-    if !place.serial_number.is_empty() {
-        same.retain(|p| p.serial_number == place.serial_number);
-        return same.first().copied();
-    }
-    if same.len() == 1 {
-        return same.first().copied();
-    }
-    same.into_iter()
-        .find(|p| p.name.eq_ignore_ascii_case(&place.port))
-}
-
 pub struct Sketch {
-    ports: Vec<Port>,
+    ports: Vec<UsbPort>,
 }
 
 impl Sketch {
@@ -223,53 +171,5 @@ impl Panel for SketchPanel {
 
     fn finish(&mut self) -> Result<()> {
         self.flush()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn port(name: &str, serial: &str) -> Port {
-        Port {
-            name: name.into(),
-            vid: 0x2355,
-            pid: 0x8071,
-            serial_number: serial.into(),
-        }
-    }
-
-    fn place(serial: &str, at: &str) -> SerialPlace {
-        SerialPlace {
-            vid: 0x2355,
-            pid: 0x8071,
-            serial_number: serial.into(),
-            port: at.into(),
-            baud: dsc_config::DEFAULT_BAUD,
-            dtr: false,
-        }
-    }
-
-    #[test]
-    fn a_serial_number_finds_its_board_on_any_port() {
-        let ports = [port("COM3", "A1"), port("COM7", "B2")];
-        assert_eq!(find(&place("B2", "COM3"), &ports).unwrap().name, "COM7");
-        assert!(find(&place("C3", "COM3"), &ports).is_none());
-    }
-
-    #[test]
-    fn without_a_serial_number_one_board_is_the_one_and_two_need_the_port() {
-        let one = [port("COM9", "")];
-        assert_eq!(find(&place("", "COM3"), &one).unwrap().name, "COM9");
-        let two = [port("COM3", ""), port("COM4", "")];
-        assert_eq!(find(&place("", "com4"), &two).unwrap().name, "COM4");
-        assert!(find(&place("", "COM5"), &two).is_none());
-    }
-
-    #[test]
-    fn another_kind_of_board_is_never_taken() {
-        let mut other = port("COM3", "A1");
-        other.pid = 0x0001;
-        assert!(find(&place("", "COM3"), &[other]).is_none());
     }
 }

@@ -651,9 +651,9 @@ pub struct Led {
 ///
 /// The address is the truth, because it is what the sketch was compiled
 /// with. The module and signal say where it came from, so the editor can
-/// show a name and a board built against another DCS-BIOS release can be
-/// told apart from one built against ours: addresses are allocated in order
-/// as controls are defined, so the same signal can move between releases.
+/// show a name. An address never moves between DCS-BIOS releases (its CI
+/// refuses a change that moves one), so a sketch built against any release
+/// reads the same address our catalogue gives.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BiosTarget {
     /// Catalogue module, such as `FA-18C_hornet`. Empty for a raw address.

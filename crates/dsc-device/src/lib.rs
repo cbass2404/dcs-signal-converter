@@ -13,6 +13,7 @@ pub mod describe;
 pub mod fake;
 pub mod link;
 pub mod session;
+pub mod sketch;
 pub mod wire;
 
 /// The HID API the links open through, for callers that list and open boards.

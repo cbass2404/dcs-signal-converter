@@ -7,6 +7,7 @@
 // Converter, moved here to keep the header short. Laid out like converter.ts.
 
 import {
+  biosTarget,
   boardAdd,
   boardPortForget,
   boardRemove,
@@ -14,17 +15,27 @@ import {
   boardsList,
   controllerCapture,
   controllerCaptureCancel,
+  listModules,
+  listSignals,
   settingsRead,
   settingsSave,
+  sketchAdd,
+  sketchPorts,
 } from "./api";
 import { confirmAction } from "./confirm";
+import { signalPicker } from "./typeahead";
 import type {
+  BiosTarget,
   BoardsView,
   ControllerButton,
   ModifierKey,
+  ModuleChoice,
   PageModifier,
   Settings,
   SettingsView,
+  SignalView,
+  SketchOutput,
+  SketchPort,
   Theme,
 } from "./types";
 
@@ -303,19 +314,48 @@ function open(
 const BOARDS_NOTE =
   "Development only. Adding asks the board what it has, which resets a serial board, and keeps what it said. A serial port is allowed for the converter as it is added.";
 
-/** Boards that describe themselves: where one could be, and those added. */
+/**
+ * Boards the user adds: where one could be, and those added. Two kinds: a
+ * board that describes itself, asked what it has, and one running a stock
+ * DCS-BIOS sketch, declared light by light.
+ */
 function boardsSection(changed: () => void): HTMLDivElement {
   const section = document.createElement("div");
-  const [field, place] = choice<string>("Boards (development)", [], "");
+  const [kindField, kind] = choice<"dsc" | "sketch">(
+    "Boards (development)",
+    [
+      ["dsc", "Board that describes itself (DscDevice)"],
+      ["sketch", "DCS-BIOS Arduino sketch"],
+    ],
+    "dsc",
+  );
+  const [field, place] = choice<string>("Place", [], "");
   const add = document.createElement("button");
   add.textContent = "Add board";
   const forget = document.createElement("button");
   forget.textContent = "Forget port";
   const buttons = document.createElement("div");
   buttons.append(add, forget);
-  const status = note(BOARDS_NOTE);
+  const dsc = document.createElement("div");
+  dsc.append(field, buttons, note(BOARDS_NOTE));
+  const status = note("");
   const saved = document.createElement("div");
-  section.append(field, buttons, status, saved);
+  const sketch = sketchForm(
+    (text, bad) => say(text, bad),
+    () => {
+      changed();
+      void refresh();
+    },
+  );
+  sketch.node.hidden = true;
+  section.append(kindField, dsc, sketch.node, status, saved);
+  kind.addEventListener("change", () => {
+    const isSketch = kind.value === "sketch";
+    dsc.hidden = isSketch;
+    sketch.node.hidden = !isSketch;
+    say("");
+    if (isSketch) sketch.show();
+  });
 
   let view: BoardsView = { places: [], saved: [] };
 
@@ -425,4 +465,267 @@ function boardsSection(changed: () => void): HTMLDivElement {
 
   void refresh();
   return section;
+}
+
+const SKETCH_NOTE =
+  "A DCS-BIOS sketch cannot say what it has, so each light is declared here: the DCS-BIOS output its sketch was built to read. Close DCSBIOSBridge, or take this port out of it: only one program can hold a COM port.";
+
+/** A number typed as 0x hex or decimal; NaN for anything else. */
+function typedNumber(text: string): number {
+  const t = text.trim();
+  if (/^0x[0-9a-f]+$/i.test(t)) return parseInt(t.slice(2), 16);
+  if (/^\d+$/.test(t)) return parseInt(t, 10);
+  return NaN;
+}
+
+const hex = (n: number): string => `0x${n.toString(16).toUpperCase().padStart(4, "0")}`;
+
+/** A labelled text input, as the dialog lays one out. */
+function textField(label: string, placeholder = ""): [HTMLLabelElement, HTMLInputElement] {
+  const field = document.createElement("label");
+  field.className = "field";
+  field.append(label);
+  const input = document.createElement("input");
+  input.type = "text";
+  input.spellcheck = false;
+  input.autocomplete = "off";
+  input.placeholder = placeholder;
+  field.append(input);
+  return [field, input];
+}
+
+/** One light being declared, and how to read it back. */
+interface LightRow {
+  node: HTMLElement;
+  module: () => string;
+  /** The output, or why it cannot be one yet. */
+  read: () => SketchOutput | string;
+}
+
+/**
+ * Adding a board running a DCS-BIOS Arduino sketch: the port it is on, a
+ * name, and each light it has, picked from any aircraft's catalogue so the
+ * address comes prefilled, or typed as a raw address. Nothing opens the port.
+ */
+function sketchForm(
+  say: (text: string, bad?: boolean) => void,
+  added: () => void,
+): { node: HTMLDivElement; show: () => void } {
+  const node = document.createElement("div");
+  const [portField, port] = choice<string>("Port", [], "");
+  const [nameField, name] = textField("Name", "as the profile page will list it");
+  const lights = document.createElement("div");
+  const more = document.createElement("button");
+  more.className = "add";
+  more.textContent = "+ light";
+  const add = document.createElement("button");
+  add.textContent = "Add board";
+  node.append(portField, nameField, note(SKETCH_NOTE), lights, more, add);
+
+  let ports: SketchPort[] = [];
+  let modules: ModuleChoice[] | null = null;
+  const signals = new Map<string, Promise<SignalView[]>>();
+  const rows: LightRow[] = [];
+  // Filled from the port until the user types a name of their own.
+  let named = false;
+
+  const signalsOf = (module: string): Promise<SignalView[]> => {
+    let got = signals.get(module);
+    if (!got) {
+      got = listSignals(module).catch((e: unknown) => {
+        signals.delete(module);
+        throw e;
+      });
+      signals.set(module, got);
+    }
+    return got;
+  };
+
+  const drawPorts = (): void => {
+    const was = port.value;
+    port.replaceChildren();
+    for (const p of ports) {
+      const option = document.createElement("option");
+      option.value = p.place;
+      option.textContent = `${p.place}${p.what ? ` ${p.what}` : ""}${
+        p.taken_by ? ` (${p.taken_by})` : ""
+      }`;
+      option.disabled = p.taken_by !== null;
+      port.append(option);
+    }
+    const free = ports.filter((p) => !p.taken_by);
+    port.value = free.some((p) => p.place === was) ? was : (free[0]?.place ?? "");
+    if (!named) name.value = ports.find((p) => p.place === port.value)?.what ?? "";
+    add.disabled = !port.value || rows.length === 0;
+  };
+
+  const newRow = (): LightRow => {
+    const box = document.createElement("div");
+    box.className = "sketch-light";
+    const [labelField, label] = textField("Light", "as printed on the panel");
+    const from = rows[rows.length - 1]?.module() ?? "";
+    const [moduleField, module] = choice<string>(
+      "Aircraft",
+      [["", "Raw address"], ...(modules ?? []).map((m): [string, string] => [m.key, m.key])],
+      from,
+    );
+    const pickerSlot = document.createElement("div");
+    const [addressField, address] = textField("Address", "0x7546");
+    const [maskField, mask] = textField("Mask", "0xFFFF");
+    const [shiftField, shift] = textField("Shift", "0");
+    mask.value = "0xFFFF";
+    shift.value = "0";
+    const where = document.createElement("div");
+    where.className = "sketch-where";
+    where.append(addressField, maskField, shiftField);
+    const backlightBox = document.createElement("input");
+    backlightBox.type = "checkbox";
+    const backlight = document.createElement("label");
+    backlight.className = "meta";
+    backlight.append(backlightBox, " Backlight: dims with the panel's other backlights");
+    const drop = document.createElement("button");
+    drop.className = "icon danger";
+    drop.title = "Remove this light";
+    drop.textContent = "×";
+    const head = document.createElement("div");
+    head.className = "sketch-head";
+    head.append(labelField, drop);
+    box.append(head, moduleField, pickerSlot, where, backlight);
+
+    // What the pick filled in. Kept only while the address still matches it,
+    // so a hand-edited address is not saved under a signal it no longer is.
+    let picked: BiosTarget | null = null;
+
+    const drawPicker = (): void => {
+      pickerSlot.replaceChildren();
+      const m = module.value;
+      if (!m) return;
+      void signalsOf(m).then(
+        (list) => {
+          if (module.value !== m) return;
+          pickerSlot.replaceChildren(
+            signalPicker({
+              signals: list.filter((s) => !s.text),
+              value: picked?.module === m ? (picked.signal ?? "") : "",
+              learn: false,
+              onPick: (id) => {
+                void biosTarget(m, id).then(
+                  (t) => {
+                    picked = t;
+                    address.value = hex(t.address);
+                    mask.value = hex(t.mask);
+                    shift.value = String(t.shift);
+                    if (!label.value.trim()) {
+                      label.value = list.find((s) => s.id === id)?.description ?? id;
+                    }
+                    say(
+                      `${id} is at ${hex(t.address)}, mask ${hex(t.mask)}, shift ${t.shift} in your DCS-BIOS. Check it against the sketch.`,
+                    );
+                  },
+                  (e: unknown) => say(String(e), true),
+                );
+              },
+            }),
+          );
+        },
+        (e: unknown) => say(String(e), true),
+      );
+    };
+    module.addEventListener("change", drawPicker);
+    drawPicker();
+
+    const row: LightRow = {
+      node: box,
+      module: () => module.value,
+      read: () => {
+        const n = rows.indexOf(row) + 1;
+        const a = typedNumber(address.value);
+        const k = typedNumber(mask.value);
+        const s = typedNumber(shift.value);
+        if (!(a >= 0 && a <= 0xffff))
+          return `Light ${n}: the address is a number from 0 to 0xFFFF.`;
+        if (!(k >= 0 && k <= 0xffff)) return `Light ${n}: the mask is a number from 0 to 0xFFFF.`;
+        if (!(s >= 0 && s <= 15)) return `Light ${n}: the shift is a number from 0 to 15.`;
+        const same = picked && picked.address === a && picked.mask === k && picked.shift === s;
+        return {
+          label: label.value,
+          backlight: backlightBox.checked,
+          target: same && picked ? picked : { address: a, mask: k, shift: s },
+        };
+      },
+    };
+    drop.addEventListener("click", () => {
+      rows.splice(rows.indexOf(row), 1);
+      box.remove();
+      add.disabled = !port.value || rows.length === 0;
+    });
+    return row;
+  };
+
+  const addRow = async (): Promise<void> => {
+    if (!modules) {
+      try {
+        modules = await listModules();
+      } catch (e) {
+        say(String(e), true);
+        modules = [];
+      }
+    }
+    const row = newRow();
+    rows.push(row);
+    lights.append(row.node);
+    add.disabled = !port.value;
+  };
+
+  const loadPorts = async (): Promise<void> => {
+    try {
+      ports = await sketchPorts();
+      drawPorts();
+      if (ports.length === 0) say("No USB serial port is there. Plug the board in.", true);
+    } catch (e) {
+      say(String(e), true);
+    }
+  };
+
+  name.addEventListener("input", () => {
+    named = name.value.trim() !== "";
+  });
+  port.addEventListener("change", drawPorts);
+  more.addEventListener("click", () => void addRow());
+  add.addEventListener("click", () => {
+    const outputs: SketchOutput[] = [];
+    for (const row of rows) {
+      const out = row.read();
+      if (typeof out === "string") {
+        say(out, true);
+        return;
+      }
+      outputs.push(out);
+    }
+    add.disabled = true;
+    void sketchAdd(name.value, port.value, outputs).then(
+      (b) => {
+        say(
+          `${b.display_name} added, ${b.lamps} ${b.lamps === 1 ? "light" : "lights"}. Bind them in each profile, where it is listed under Active User Devices.`,
+        );
+        rows.splice(0).forEach((r) => r.node.remove());
+        named = false;
+        added();
+        void loadPorts();
+      },
+      (e: unknown) => {
+        say(String(e), true);
+        add.disabled = false;
+      },
+    );
+  });
+
+  add.disabled = true;
+  return {
+    node,
+    show: () => {
+      void loadPorts();
+      if (rows.length === 0) void addRow();
+    },
+  };
 }

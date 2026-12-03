@@ -1,0 +1,309 @@
+//! Boards running a stock DCS-BIOS Arduino sketch: finding one on a USB
+//! serial port, and making an inventory entry for one from what the user
+//! declares.
+//!
+//! A sketch cannot say what it is, so a board is found by the USB identity
+//! saved when the user added it: vendor and product id, then the serial
+//! number to tell two of the same board apart, then the port it was on. The
+//! daemon and the editor both find boards this way, so they cannot disagree
+//! about whether one is plugged in.
+//!
+//! Nothing here opens a port.
+
+use std::collections::BTreeSet;
+
+use dsc_config::{
+    BiosTarget, DeviceSpec, Led, LedKind, Part, SerialPlace, DEFAULT_BAUD, SKETCH_PROTOCOL,
+};
+use serialport::{SerialPortInfo, SerialPortType};
+use thiserror::Error;
+
+use crate::describe::key;
+
+/// A USB serial port as the system lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UsbPort {
+    pub name: String,
+    pub vid: u16,
+    pub pid: u16,
+    pub serial_number: String,
+    /// Manufacturer and product, as USB gives them, for people to read.
+    pub what: String,
+}
+
+/// Every USB serial port there now. Other kinds of port are left out: a
+/// sketch board is always on USB, and only USB says who is there.
+pub fn usb_ports() -> Vec<UsbPort> {
+    serialport::available_ports()
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(
+            |SerialPortInfo {
+                 port_name,
+                 port_type,
+             }| match port_type {
+                SerialPortType::UsbPort(u) => Some(UsbPort {
+                    name: port_name,
+                    vid: u.vid,
+                    pid: u.pid,
+                    serial_number: u.serial_number.unwrap_or_default(),
+                    what: [u.manufacturer, u.product]
+                        .into_iter()
+                        .flatten()
+                        .collect::<Vec<_>>()
+                        .join(" "),
+                }),
+                _ => None,
+            },
+        )
+        .collect()
+}
+
+/// The port `place` names among `ports`, if it can be told apart.
+///
+/// A serial number, when the board has one, decides. Without one, a single
+/// board of that kind is the one; with several, only the port it was added
+/// on can say which, and if that has gone there is no telling.
+pub fn find<'a>(place: &SerialPlace, ports: &'a [UsbPort]) -> Option<&'a UsbPort> {
+    let mut same: Vec<&UsbPort> = ports
+        .iter()
+        .filter(|p| p.vid == place.vid && p.pid == place.pid)
+        .collect();
+    if !place.serial_number.is_empty() {
+        same.retain(|p| p.serial_number == place.serial_number);
+        return same.first().copied();
+    }
+    if same.len() == 1 {
+        return same.first().copied();
+    }
+    same.into_iter()
+        .find(|p| p.name.eq_ignore_ascii_case(&place.port))
+}
+
+/// Where a board on `port` will be found again.
+pub fn place_of(port: &UsbPort) -> SerialPlace {
+    SerialPlace {
+        vid: port.vid,
+        pid: port.pid,
+        serial_number: port.serial_number.clone(),
+        port: port.name.clone(),
+        baud: DEFAULT_BAUD,
+        dtr: false,
+    }
+}
+
+/// One output the user declared: what it is called and where the sketch
+/// reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Output {
+    pub label: String,
+    pub target: BiosTarget,
+    pub backlight: bool,
+}
+
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum SketchError {
+    #[error("give the board a name")]
+    NoName,
+    #[error("add at least one light")]
+    NoOutputs,
+    #[error("a board holds at most 256 lights")]
+    TooMany,
+    #[error("light {0} has no name")]
+    Unnamed(usize),
+    #[error("two lights are called {0:?}; a profile could not say which it means")]
+    NameTwice(String),
+    #[error("{0} reads no bits: its mask and shift leave nothing to write")]
+    NoField(String),
+}
+
+/// The inventory entry for a sketch board on `place`, holding `outputs` in
+/// the order given.
+///
+/// An output one bit wide is an indicator, on at 1; a wider one is a dimmer,
+/// its full lamp range filling the field (see [`BiosTarget::field_value`]).
+/// Lamp names come from the labels as keys do, so two labels that differ
+/// only in spacing or punctuation are the same name and refused.
+pub fn spec(name: &str, place: SerialPlace, outputs: &[Output]) -> Result<DeviceSpec, SketchError> {
+    let name = name.trim();
+    let device_key = key("", name, "");
+    if device_key.is_empty() {
+        return Err(SketchError::NoName);
+    }
+    if outputs.is_empty() {
+        return Err(SketchError::NoOutputs);
+    }
+    if outputs.len() > 256 {
+        return Err(SketchError::TooMany);
+    }
+    let mut names = BTreeSet::new();
+    let mut leds = Vec::with_capacity(outputs.len());
+    for (i, out) in outputs.iter().enumerate() {
+        let label = out.label.trim();
+        let lamp = key("", label, "");
+        if lamp.is_empty() {
+            return Err(SketchError::Unnamed(i + 1));
+        }
+        if !names.insert(lamp.to_ascii_lowercase()) {
+            return Err(SketchError::NameTwice(label.to_string()));
+        }
+        let max = out.target.lamp_max();
+        if max == 0 {
+            return Err(SketchError::NoField(label.to_string()));
+        }
+        leds.push(Led {
+            index: i as u8,
+            name: lamp,
+            label: label.to_string(),
+            kind: if max == 1 {
+                LedKind::Indicator
+            } else {
+                LedKind::Dimmer
+            },
+            max: Some(max),
+            on_value: Some(max),
+            // The user said where it reads; nothing can check that but
+            // flying it.
+            verified: false,
+            note: String::new(),
+            governs: Vec::new(),
+            lights_display: false,
+            backlight: out.backlight,
+            bios: Some(out.target.clone()),
+        });
+    }
+    Ok(DeviceSpec {
+        key: device_key,
+        display_name: name.to_string(),
+        product_name: name.to_string(),
+        protocol: SKETCH_PROTOCOL.to_string(),
+        usb_pid: place.pid,
+        parts: vec![Part {
+            part_id: 0,
+            name: name.to_string(),
+            leds,
+            display: None,
+        }],
+        buttons: Vec::new(),
+        page_keys: Vec::new(),
+        serial: Some(place),
+        user: false,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn port(name: &str, serial: &str) -> UsbPort {
+        UsbPort {
+            name: name.into(),
+            vid: 0x2355,
+            pid: 0x8071,
+            serial_number: serial.into(),
+            what: String::new(),
+        }
+    }
+
+    fn place(serial: &str, at: &str) -> SerialPlace {
+        SerialPlace {
+            serial_number: serial.into(),
+            port: at.into(),
+            ..place_of(&port("", ""))
+        }
+    }
+
+    #[test]
+    fn a_serial_number_finds_its_board_on_any_port() {
+        let ports = [port("COM3", "A1"), port("COM7", "B2")];
+        assert_eq!(find(&place("B2", "COM3"), &ports).unwrap().name, "COM7");
+        assert!(find(&place("C3", "COM3"), &ports).is_none());
+    }
+
+    #[test]
+    fn without_a_serial_number_one_board_is_the_one_and_two_need_the_port() {
+        let one = [port("COM9", "")];
+        assert_eq!(find(&place("", "COM3"), &one).unwrap().name, "COM9");
+        let two = [port("COM3", ""), port("COM4", "")];
+        assert_eq!(find(&place("", "com4"), &two).unwrap().name, "COM4");
+        assert!(find(&place("", "COM5"), &two).is_none());
+    }
+
+    #[test]
+    fn another_kind_of_board_is_never_taken() {
+        let mut other = port("COM3", "A1");
+        other.pid = 0x0001;
+        assert!(find(&place("", "COM3"), &[other]).is_none());
+    }
+
+    fn output(label: &str, mask: u16, shift: u8) -> Output {
+        Output {
+            label: label.into(),
+            target: BiosTarget {
+                module: "FA-18C_hornet".into(),
+                signal: "INST_PNL_DIMMER".into(),
+                address: 0x7546,
+                mask,
+                shift,
+            },
+            backlight: false,
+        }
+    }
+
+    #[test]
+    fn a_sketch_board_takes_its_name_and_lights_as_declared() {
+        let s = spec(
+            " Hornet Sim Shop UFC ",
+            place("HIDND", "COM3"),
+            &[
+                output("Backlight", 0xffff, 0),
+                output("Master Caution", 0x0008, 3),
+            ],
+        )
+        .unwrap();
+        assert_eq!(s.key, "Hornet_Sim_Shop_UFC");
+        assert_eq!(s.display_name, "Hornet Sim Shop UFC");
+        assert_eq!(s.protocol, SKETCH_PROTOCOL);
+        let leds = &s.parts[0].leds;
+        assert_eq!(
+            (leds[0].name.as_str(), leds[0].kind, leds[0].max),
+            ("Backlight", LedKind::Dimmer, Some(255))
+        );
+        assert_eq!(
+            (
+                leds[1].name.as_str(),
+                leds[1].index,
+                leds[1].kind,
+                leds[1].on_value
+            ),
+            ("Master_Caution", 1, LedKind::Indicator, Some(1))
+        );
+        assert_eq!(s.serial.unwrap().serial_number, "HIDND");
+    }
+
+    #[test]
+    fn a_sketch_board_is_refused_what_a_profile_could_not_bind() {
+        let at = || place("", "COM3");
+        let refused = |name: &str, outs: &[Output]| spec(name, at(), outs).unwrap_err();
+        assert_eq!(refused("  ", &[output("A", 1, 0)]), SketchError::NoName);
+        assert_eq!(refused("UFC", &[]), SketchError::NoOutputs);
+        assert_eq!(
+            refused("UFC", &[output("-", 1, 0)]),
+            SketchError::Unnamed(1)
+        );
+        assert_eq!(
+            refused(
+                "UFC",
+                &[
+                    output("Master Caution", 1, 0),
+                    output("master-caution", 2, 1)
+                ]
+            ),
+            SketchError::NameTwice("master-caution".into())
+        );
+        assert_eq!(
+            refused("UFC", &[output("Odd", 0, 16)]),
+            SketchError::NoField("Odd".into())
+        );
+    }
+}

@@ -113,6 +113,9 @@ fn connected_devices() -> Reply<Vec<String>> {
         })
         .map(|d| d.product_id())
         .collect();
+    // Found as the converter finds them, so the window and the converter
+    // agree on whether one is plugged in. Listing ports opens none.
+    let usb_ports = dsc_device::sketch::usb_ports();
     Ok(inv
         .devices
         .iter()
@@ -121,6 +124,10 @@ fn connected_devices() -> Reply<Vec<String>> {
                 || d.protocol == dsc_config::DSC_PROTOCOL
                 || (d.protocol == dsc_config::DEFAULT_PROTOCOL && pids.contains(&d.usb_pid))
                 || (d.protocol == dsc_config::TC_PROTOCOL && tc_pids.contains(&d.usb_pid))
+                || (d.protocol == dsc_config::SKETCH_PROTOCOL
+                    && d.serial
+                        .as_ref()
+                        .is_some_and(|p| dsc_device::sketch::find(p, &usb_ports).is_some()))
         })
         .map(|d| d.key.clone())
         .collect())
@@ -687,6 +694,9 @@ fn main() {
             boards::board_remove_plan,
             boards::board_remove,
             boards::board_port_forget,
+            boards::sketch_ports,
+            boards::bios_target,
+            boards::sketch_add,
             open_profile,
             default_profile,
             create_profile,

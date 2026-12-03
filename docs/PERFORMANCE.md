@@ -369,8 +369,8 @@ From the 1.0.0-beta.002 release, installed per user.
 | The catalogue, built on first run in `Saved Games\DCS Signal Converter` | about 11 MB |
 
 - **The catalogue is not shipped.** It is generated from the DCS-BIOS
-  installed on each machine, because one from another DCS-BIOS release reads
-  the wrong addresses (see STATUS.md). The daemon and the editor both build it
+  installed on each machine, so it holds exactly the outputs that release has
+  (see STATUS.md). The daemon and the editor both build it
   when it is missing or out of date, so it needs nothing else installed.
 - **WebView2** is not counted. It ships with Windows 11. On Windows 10 machines
   without it, the NSIS bootstrapper downloads about 2 MB, and the runtime then

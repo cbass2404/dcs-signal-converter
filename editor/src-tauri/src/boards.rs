@@ -1,5 +1,7 @@
-//! Boards that describe themselves: listing where one could be, asking one
-//! what it has, and keeping what it said in the user's own devices folder.
+//! Boards the user adds: those that describe themselves, listed where one
+//! could be and asked what they have, and DCS-BIOS sketch boards, which
+//! cannot say, declared by the user output by output. Either is kept in the
+//! user's own devices folder.
 //!
 //! **Development only for now.** Nothing here has driven a real board yet,
 //! so every command refuses outside a development checkout, and the window
@@ -13,6 +15,7 @@
 use dsc_config::paths::Paths;
 use dsc_config::settings::Settings;
 use dsc_config::user_devices;
+use dsc_device::sketch::{self as sketch, UsbPort};
 use dsc_device::{hid_boards, scan, serial_ports, HidLink, Link, SerialLink};
 
 use crate::{fail, Reply};
@@ -66,8 +69,24 @@ pub struct BoardsView {
     pub saved: Vec<SavedBoard>,
 }
 
-/// `here` is the serial ports there now.
-fn saved(spec: &dsc_config::DeviceSpec, settings: &Settings, here: &[String]) -> SavedBoard {
+/// `here` is the serial ports there now. A sketch board is found as the
+/// converter finds it, among `usb`, wherever Windows put it this time.
+fn saved(
+    spec: &dsc_config::DeviceSpec,
+    settings: &Settings,
+    here: &[String],
+    usb: &[UsbPort],
+) -> SavedBoard {
+    if let Some(place) = &spec.serial {
+        let found = sketch::find(place, usb);
+        return SavedBoard {
+            key: spec.key.clone(),
+            display_name: spec.display_name.clone(),
+            lamps: spec.leds().count(),
+            missing: found.is_none(),
+            port: Some(found.map_or(place.port.clone(), |p| p.name.clone())),
+        };
+    }
     let port = settings.dsc_board_ports.get(&spec.key).cloned();
     SavedBoard {
         key: spec.key.clone(),
@@ -108,10 +127,11 @@ pub fn boards_list() -> Reply<BoardsView> {
         .filter(|p| p.serial)
         .map(|p| p.place.clone())
         .collect();
+    let usb = sketch::usb_ports();
     let saved = user_devices::read(&paths.user_devices)
         .map_err(|e| fail("reading the added boards", e))?
         .iter()
-        .map(|spec| saved(spec, &settings, &here))
+        .map(|spec| saved(spec, &settings, &here, &usb))
         .collect();
     Ok(BoardsView { places, saved })
 }
@@ -187,9 +207,137 @@ fn add(place: &str) -> Reply<AddedBoard> {
             .map_err(|e| fail("allowing the port", e))?;
     }
     Ok(AddedBoard {
-        board: saved(&spec, &settings, &[place.to_string()]),
+        board: saved(&spec, &settings, &[place.to_string()], &[]),
         replaced,
     })
+}
+
+/// A USB serial port a sketch board could be on.
+#[derive(serde::Serialize)]
+pub struct SketchPort {
+    /// The port's name, such as `COM3`; what `sketch_add` takes.
+    pub place: String,
+    /// What USB says is there, when it says.
+    pub what: String,
+    /// The added board found on this port, by name, if one is.
+    pub taken_by: Option<String>,
+}
+
+/// Every USB serial port there now, for a sketch board to be added on.
+/// Opens nothing, so a board is not reset by being listed.
+#[tauri::command]
+pub fn sketch_ports() -> Reply<Vec<SketchPort>> {
+    let paths = Paths::resolve();
+    dev_only(&paths)?;
+    let usb = sketch::usb_ports();
+    let added =
+        user_devices::read(&paths.user_devices).map_err(|e| fail("reading the added boards", e))?;
+    Ok(usb
+        .iter()
+        .map(|port| SketchPort {
+            place: port.name.clone(),
+            what: port.what.clone(),
+            taken_by: added
+                .iter()
+                .find(|d| {
+                    d.serial
+                        .as_ref()
+                        .and_then(|p| sketch::find(p, &usb))
+                        .is_some_and(|p| p.name == port.name)
+                })
+                .map(|d| d.display_name.clone()),
+        })
+        .collect())
+}
+
+/// Where a sketch reads `signal` of `module`, from the catalogue built from
+/// the user's own DCS-BIOS. Addresses never move between releases, so it
+/// is the address a sketch built against any release reads.
+#[tauri::command]
+pub fn bios_target(module: String, signal: String) -> Reply<dsc_config::BiosTarget> {
+    let paths = Paths::resolve();
+    dev_only(&paths)?;
+    let m = dsc_config::Module::load(&paths.catalogue.join(format!("{module}.json")))
+        .map_err(|e| fail(&format!("reading {module}"), e))?;
+    let out = m
+        .signal(&signal)
+        .and_then(|s| s.primary())
+        .ok_or_else(|| format!("{signal} is not in {module}"))?;
+    if out.r#type == "string" || out.max_length.is_some() {
+        return Err(format!(
+            "{signal} is text; a light on a sketch board reads a number"
+        ));
+    }
+    Ok(dsc_config::BiosTarget {
+        module,
+        signal,
+        address: out.address,
+        mask: out.mask.unwrap_or(u16::MAX),
+        shift: out.shift,
+    })
+}
+
+/// One light of a sketch board, as the window declares it.
+#[derive(serde::Deserialize)]
+pub struct SketchOutput {
+    pub label: String,
+    #[serde(default)]
+    pub backlight: bool,
+    pub target: dsc_config::BiosTarget,
+}
+
+/// Keep a DCS-BIOS sketch board on `place` with the lights declared. The
+/// port is not opened: a sketch cannot say what it is, so there is nothing
+/// to ask, and opening it could reset the board.
+#[tauri::command]
+pub fn sketch_add(name: String, place: String, outputs: Vec<SketchOutput>) -> Reply<SavedBoard> {
+    let paths = Paths::resolve();
+    dev_only(&paths)?;
+    let usb = sketch::usb_ports();
+    let port = usb
+        .iter()
+        .find(|p| p.name.eq_ignore_ascii_case(&place))
+        .ok_or_else(|| format!("{place} is not plugged in now."))?;
+    let outputs: Vec<sketch::Output> = outputs
+        .into_iter()
+        .map(|o| sketch::Output {
+            label: o.label,
+            target: o.target,
+            backlight: o.backlight,
+        })
+        .collect();
+    let spec = sketch::spec(&name, sketch::place_of(port), &outputs).map_err(|e| e.to_string())?;
+    let (shipped, _) = paths
+        .inventory()
+        .map_err(|e| fail("reading the inventory", e))?;
+    if shipped.device(&spec.key).is_some() {
+        return Err(format!(
+            "{} is the name of a device this release ships. Give the board another name.",
+            spec.display_name
+        ));
+    }
+    let added =
+        user_devices::read(&paths.user_devices).map_err(|e| fail("reading the added boards", e))?;
+    if let Some(same) = added.iter().find(|d| d.key == spec.key) {
+        return Err(format!(
+            "You already have a board called {}. Give this one another name, or remove that one first.",
+            same.display_name
+        ));
+    }
+    if let Some(same) = added.iter().find(|d| {
+        d.serial
+            .as_ref()
+            .and_then(|p| sketch::find(p, &usb))
+            .is_some_and(|p| p.name == port.name)
+    }) {
+        return Err(format!(
+            "{} is already added on {}. Remove it first to add the board again.",
+            same.display_name, port.name
+        ));
+    }
+    user_devices::save(&paths.user_devices, &spec).map_err(|e| fail("saving the board", e))?;
+    let settings = Settings::load(&paths.settings).unwrap_or_default();
+    Ok(saved(&spec, &settings, &[], &usb))
 }
 
 /// Every profile in the active folder that names `key`, as its file and the

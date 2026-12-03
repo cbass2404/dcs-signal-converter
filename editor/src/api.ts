@@ -7,6 +7,7 @@ import { ruleFromDivider } from "./content";
 
 import type {
   AddedBoard,
+  BiosTarget,
   BoardsView,
   CatalogueStatus,
   CellDraw,
@@ -30,9 +31,12 @@ import type {
   Profile,
   ProfileSummary,
   RuleCell,
+  SavedBoard,
   Settings,
   SettingsView,
   SignalView,
+  SketchOutput,
+  SketchPort,
   StoredSignal,
   Update,
 } from "./types";
@@ -103,6 +107,14 @@ export const boardRemovePlan = (key: string) => invoke<string[]>("board_remove_p
 export const boardRemove = (key: string) => invoke<string[]>("board_remove", { key });
 /** Stop the converter opening a serial port. */
 export const boardPortForget = (port: string) => invoke<void>("board_port_forget", { port });
+/** Every USB serial port there now, for a DCS-BIOS sketch board. Opens nothing. */
+export const sketchPorts = () => invoke<SketchPort[]>("sketch_ports");
+/** Where a sketch reads one catalogue signal. */
+export const biosTarget = (module: string, signal: string) =>
+  invoke<BiosTarget>("bios_target", { module, signal });
+/** Keep a DCS-BIOS sketch board on `place` with these lights. Opens nothing. */
+export const sketchAdd = (name: string, place: string, outputs: SketchOutput[]) =>
+  invoke<SavedBoard>("sketch_add", { name, place, outputs });
 
 export const openProfile = (file: string) => invoke<Profile>("open_profile", { file });
 export const defaultProfile = (file: string) => invoke<Profile | null>("default_profile", { file });

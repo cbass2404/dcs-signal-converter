@@ -234,6 +234,11 @@ export interface PickerOptions {
   /** Currently bound signal id, or the empty string. */
   value: string;
   onPick: (id: string) => void;
+  /**
+   * Offer Learn beside the box. Off where the signals are not the open
+   * profile's module, which is the only one Learn watches.
+   */
+  learn?: boolean;
 }
 
 /**
@@ -288,7 +293,7 @@ export function signalPicker(opts: PickerOptions): HTMLElement {
   // to find that out.
   const problem = el("div", { class: "detail" });
   const wrap = el("div", { class: "picker-field" }, row, results, problem);
-  if (canLearn()) row.append(learn);
+  if (opts.learn !== false && canLearn()) row.append(learn);
 
   learn.addEventListener("click", () => {
     if (panel) {

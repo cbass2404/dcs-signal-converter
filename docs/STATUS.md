@@ -11,15 +11,16 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 727 passing
+cargo test --workspace            # expect 729 passing
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
 
 `data/catalogue/` is **not in git**. It is generated from the DCS-BIOS installed
-on this machine, and a catalogue from a different DCS-BIOS release reads the
-wrong addresses silently, because addresses are allocated sequentially as
-controls are defined. Nothing needs doing after a clone: every command that
+on this machine, so it holds exactly the outputs the installed release has.
+An address never changes between DCS-BIOS releases (Cory works on DCS-BIOS:
+its CI refuses a PR that moves one), and new outputs only ever get new
+addresses. Nothing needs doing after a clone: every command that
 reads the catalogue builds it first if it is missing or out of date (see below).
 
 **In progress 2026-12-03: DCS-BIOS sketch boards as user devices (#170).**
@@ -33,7 +34,7 @@ presets, every such board is a user device the user adds and declares.
 - **Done and flown:** `dsc_bios::Image` (frame writer, whole words, end of
   update at 0xfffe) and `dcs-signal bios-serial` (committed). The board
   followed it smoothly across 0..65535, DTR low.
-- **Done, tests only (uncommitted, 727 passing):**
+- **Done, tests only (committed in 1204e63):**
   - `Led.bios: BiosTarget` (address, mask, shift, plus module and signal
     as labels) and `DeviceSpec.serial: SerialPlace` (vid, pid, serial
     number, last port, baud, dtr). Protocol `dcs-bios-sketch`, backend
@@ -50,24 +51,50 @@ presets, every such board is a user device the user adds and declares.
     `Profile::stub` skip user boards. **Why:** a first dry run wrote an
     `HSS_UFC` placeholder into all 53 tracked defaults (undone);
     `adding_missing_rows_never_writes_a_users_board_into_a_profile` pins it.
+- **Editor UI built 2026-12-03, uncommitted, not yet looked at (729
+  passing, tsc clean):**
+  - Finding a board by USB identity moved to `dsc_device::sketch` (`usb_ports`,
+    `find`, `place_of`), shared by the daemon and the editor, with
+    `sketch::spec` building the entry from what the user declares (one bit
+    wide is an indicator, wider a dimmer; lamp names from labels as keys
+    are, a repeat refused).
+  - `connected_devices` finds sketch boards as the daemon does.
+    `DeviceView.user`; the profile page groups Active Devices, Active User
+    Devices, Inactive Devices, Devices not found, and a user board's header
+    says "added by you". The not-found lead drops "Supported" once a user
+    board is in it.
+  - Settings, Boards (development): a kind choice, self-describing board
+    or DCS-BIOS Arduino sketch. The sketch form: USB serial port (a port
+    an added board is on is disabled), name (prefilled from USB), then
+    "+ light" rows: name, aircraft (or Raw address), signal search (Learn
+    off: it watches only the open profile's module), address, mask, shift
+    (prefilled from `bios_target`, editable; edited away from the pick, it
+    saves with no module or signal), and Backlight. Commands
+    `sketch_ports`, `bios_target`, `sketch_add`, all dev-only like the DSC
+    ones. The port is never opened. The busy-port warning is a line in the
+    form's note.
+  - `tools/shipped_devices.py` refuses a `dcs-bios-sketch` device as it
+    does `dsc`.
 - **Set up locally (gitignored):** `data/user-devices/boards.json` holds
   `HSS_UFC`, and `data/user-devices/bindings/fa-18.json` mirrors
   `CarrierAce_MFD_C` `INST_PNL_Backlight` like every other Hornet backlight.
-- **Next, flight:** fly the Hornet with `dcs-signal run`; the board should
-  follow the console dimmer with the other backlights.
-- **Next, editor UI:** device groups in order Active Devices, Active User
-  Devices, Inactive Devices, Devices not found (`editor/src/main.ts`
-  `regroup`, keyed on `device.user`; a user board in Devices not found says
-  added by you, not supported). Add a device: pick the protocol (DCS-BIOS
-  Arduino sketch), pick the board from USB serial ports, then "+ light"
-  adds an output picked from any aircraft's catalogue (prefilled, raw
-  address allowed). Sources are bound per profile like any lamp. Port busy:
-  one-line warning to close DCSBIOSBridge. Editing a user device later is a
-  separate task. Reuse existing components and CSS.
-- **Also open:** `tools/shipped_devices.py` should refuse a
-  `dcs-bios-sketch` device in `data/devices` as it does `dsc`. Profiles
+- **Next:** look at the form and the groups in `tauri dev`; add a board
+  through it (remove `HSS_UFC` first, or name it differently). Then fly
+  the Hornet with `dcs-signal run`; the board should follow the console
+  dimmer with the other backlights.
+- **Next after that, switches:** a sketch's switches come up the same
+  port as text commands (`UFC_1 1`). Pass them through verbatim to DCS-BIOS
+  on 127.0.0.1:7778, as DCSBIOSBridge does: a reader thread on a clone of
+  the open port, lines shape-checked only. Order: line splitter and tests,
+  `dcs-signal bios-serial --listen` to capture a real board first, then
+  forwarding in the daemon. Open: whether a profile that leaves the board
+  off still forwards its switches (leaning yes). Translating switches into
+  the current aircraft, as lights are, is a separate enhancement, not this
+  release.
+- **Also open:** editing a user device later is a separate task. Profiles
   `claims::write_new` deletes when emptied keep their rows file (harmless,
-  joined only by file name). CHANGELOG entry waits until the UI lands.
+  joined only by file name). CHANGELOG entry once it is looked at and
+  flown.
 
 **Built 2026-10-11, not yet released: updates judge each file against its
 own base (#137).** An update used to tell an untouched row from an edited one
@@ -2226,8 +2253,9 @@ Protocol and hardware detail is in `PROTOCOL-WINCTRL.md`; the config model is in
   to 1 and stayed dark; raising SL to 255 with no further write to `CAUTION`
   brought it up at full brightness. The governor is applied downstream of the
   latched value, so changing it never requires re-sweeping the LEDs it governs.
-- DCS-BIOS allocates addresses sequentially, so a catalogue must be built from
-  the _installed_ DCS-BIOS. Catalogues are stamped with its version.
+- A catalogue is built from the _installed_ DCS-BIOS, so it holds the outputs
+  that release has. Addresses never move between releases; new outputs get
+  new ones. Catalogues are stamped with its version.
 
 ## Where the code is
 

@@ -656,6 +656,34 @@ export interface BoardsView {
   saved: SavedBoard[];
 }
 
+/** A USB serial port a DCS-BIOS sketch board could be on. */
+export interface SketchPort {
+  /** The port's name, such as COM3. */
+  place: string;
+  /** What USB says is there, when it says. */
+  what: string;
+  /** The added board found on this port, by name, if one is. */
+  taken_by: string | null;
+}
+
+/** Where a DCS-BIOS sketch reads an output: a field of one word of the export stream. */
+export interface BiosTarget {
+  /** Catalogue module it came from; empty for a raw address. */
+  module?: string;
+  /** Signal id in that module; empty for a raw address. */
+  signal?: string;
+  address: number;
+  mask: number;
+  shift: number;
+}
+
+/** One light of a sketch board, as it is declared. */
+export interface SketchOutput {
+  label: string;
+  backlight: boolean;
+  target: BiosTarget;
+}
+
 export interface ConverterState {
   running: boolean;
   /** The process holding the panels, when one does. */
@@ -853,6 +881,8 @@ export interface Device {
    * has one slot per key, or one that never swaps when there are none.
    */
   page_keys: string[];
+  /** A board the user added rather than one this release ships. */
+  user?: boolean;
   /** A web device's page, as a file for OpenKneeboard. Absent for a panel. */
   web_file?: string;
   /** Why a web device's page could not be written, when it could not. */

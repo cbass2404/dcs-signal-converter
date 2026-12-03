@@ -9,8 +9,8 @@ profiles, so binding a test board there writes it into a shipped default.
 Shipped, that profile names a device nobody else has, and every user's copy
 of it is refused. So this refuses:
 
-  * a device in data/devices on the "dsc" protocol: those describe
-    themselves and are added by the user, so one here is a test board
+  * a device in data/devices on the "dsc" or "dcs-bios-sketch" protocol:
+    those are only ever added by the user, so one here is a test board
   * a default profile in data/defaults naming a device data/devices lacks,
     in a binding, a lamp it mirrors, a display field, the disabled list,
     follows or screens
@@ -25,6 +25,8 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Protocols of boards only a user adds: never in data/devices.
+USER_ONLY = ("dsc", "dcs-bios-sketch")
 DEVICES = "data/devices"
 DEFAULTS = "data/defaults"
 
@@ -71,9 +73,9 @@ def main():
     for name, text in files(DEVICES, args.ref):
         for d in json.loads(text).get("devices", []):
             known.add(d["key"])
-            if d.get("protocol") == "dsc":
-                problems.append("%s: %s is a dsc board; boards are added by the user, never shipped"
-                                % (name, d["key"]))
+            if d.get("protocol") in USER_ONLY:
+                problems.append("%s: %s is a %s board; boards are added by the user, never shipped"
+                                % (name, d["key"], d["protocol"]))
 
     for name, text in files(DEFAULTS, args.ref):
         profile = json.loads(text)

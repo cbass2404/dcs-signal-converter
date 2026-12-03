@@ -28,7 +28,7 @@ unless this says what moved.
   Backlight starts out following whatever most of a profile's backlights
   follow, in every profile that has one, so the board dims with the rest of
   the pit from the start. Boards you add are listed in User Devices, where the
-  pencil edits one (name, board, and lights added, removed or changed, with
+  pencil edits one (its name, and lights added, removed or changed, with
   every profile's bindings kept) and the trash can removes it, and on each
   profile under Active User Devices. Adding, editing or removing one restarts
   the converter if it is running, so the panels blink once. The converter

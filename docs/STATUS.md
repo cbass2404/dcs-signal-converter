@@ -69,18 +69,20 @@ A-10C II):**
   `editor/src/user-devices.ts`, built 2026-12-03 at Cory's direction): one
   dialog listing the boards added, each with a pencil (edit) and a trash can
   (remove, always confirmed, naming the profiles that lose rows), and New
-  device under the list. New and edit share one form in the dialog, with
-  Cancel (back to the list; Escape too) and Save in a sticky bar at its foot.
-  The form: Type (only DCS-BIOS Arduino sketch; not shown when editing), Board
-  (by the name it reports over USB, Windows' bus-reported description read
-  through SetupAPI in `dsc_device::sketch::usb_ports`; port beside it; one
-  already added says so and Save waits), Name (prefilled from that, blank
-  when there is none), then "+ light" rows: name, aircraft or Raw address,
-  signal search (Learn off), address / mask / shift prefilled by
+  device under the list, disabled with a red line under it when no board is
+  plugged in that is not already added. New and edit share one form in the
+  dialog, with Cancel (back to the list; Escape too) and Save in a sticky
+  bar at its foot. The form: Type (only DCS-BIOS Arduino sketch; not shown
+  when editing), Board (by the name it reports over USB, Windows'
+  bus-reported description read through SetupAPI in
+  `dsc_device::sketch::usb_ports`; port beside it; one already added as
+  another board is not listed, Cory 2026-12-03), Name (prefilled from that,
+  blank when there is none), then "+ light" rows: name, aircraft or Raw
+  address, signal search (Learn off), address / mask / shift prefilled by
   `bios_target` and editable (edited away from the pick, it saves with no
   module or signal), Backlight. Save shows a confirm first (`sketch_check`:
   same checks, writes nothing). New: board, each light and what it reads.
-  Edit: only what changed (name, board, lights changed, added, removed; the
+  Edit: only what changed (name, lights changed, added, removed; the
   removed ones in red). Cory dropped the per-profile backlight lines from
   both: the confirm is about the device's setup only.
 - **Editing** (`sketch_edit`, `board_setup`). The device key and the lamp
@@ -89,9 +91,10 @@ A-10C II):**
   rows stay bound. Only `display_name` and labels change. A light taken off
   comes out of every profile (`drop_lamps`: its rows, and a `same_as` on it
   cleared). One newly ticked Backlight gets the follow rows adding gives.
-  A new light that takes a removed light's name starts unbound. The board's
-  own port is the empty choice, "where it is", so a board can be edited
-  unplugged; picking another port moves it to that USB identity.
+  A new light that takes a removed light's name starts unbound. The
+  Board picker is locked to the board (Cory, 2026-12-03) and sends no port,
+  so a board can be edited unplugged. `sketch_edit` still takes a port and
+  would move the board to it; nothing in the window offers that.
 - **Backlights follow the pit.** Adding gives each Backlight light, in every
   profile, a `same_as` row on `Profile::backlight_source` (each backlight row
   traced through `same_as` to its end; most common end wins; disabled,
@@ -110,8 +113,8 @@ A-10C II):**
   `dcs-bios-sketch` or `dsc` device in `data/devices`. CHANGELOG has the
   beta.018 entry.
 
-**Next: Cory tests editing** (rename, relabel, re-point, add and remove a
-light, tick Backlight, re-pick the board), then switches.
+**User Devices flown 2026-12-03:** Cory added and edited a board while
+flying, with every change above. Next is switches.
 
 **Switches (next feature branch).** A sketch's switches come up
 the same port as text commands (`UFC_1 1`). Pass them through verbatim to

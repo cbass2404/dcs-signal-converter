@@ -247,7 +247,9 @@ fn sketch_board(
     let (shipped, _) = paths
         .inventory()
         .map_err(|e| fail("reading the inventory", e))?;
-    if shipped.device(&spec.key).is_some() {
+    // The inventory holds the user's boards too, marked `user`: those are
+    // checked against `others` below, and the board being edited is its own.
+    if shipped.device(&spec.key).is_some_and(|d| !d.user) {
         return Err(format!(
             "{} is the name of a device this release ships. Give the board another name.",
             spec.display_name

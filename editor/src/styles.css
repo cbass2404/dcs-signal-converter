@@ -225,8 +225,19 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+/* :where keeps it as weak as plain button:hover, so a styled button's own
+   border (Primary's accent) still wins on hover. */
+button:hover:where(:not(:disabled)) {
   border-color: var(--muted);
+}
+
+/* A disabled button looked exactly like one that works, so New device with
+   nothing to add, or Save waiting for a light, read as clickable. Faded as
+   Revert is, and no hover. A locked dropdown the same. */
+button:disabled,
+select:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 button.primary {
@@ -1752,6 +1763,11 @@ button.small {
    ride along the dialog's foot, in reach under a long list of lights. */
 dialog.user-devices ul.profiles {
   margin: 10px 0 12px;
+}
+
+/* Why New device is disabled, tucked under it. */
+dialog.user-devices button + p.bad {
+  margin: 6px 0 0;
 }
 
 dialog.user-devices .actions.bar {

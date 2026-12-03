@@ -84,7 +84,27 @@ export function showUserDevices(): Promise<boolean> {
       list.className = "profiles";
       const add = button("New device");
       add.addEventListener("click", () => void showForm(null));
-      body.replaceChildren(list, add);
+      // New device waits for a board plugged in that is not added yet, and
+      // says why under it while it waits.
+      add.disabled = true;
+      const why = note("");
+      why.classList.add("bad");
+      why.hidden = true;
+      body.replaceChildren(list, add, why);
+      void sketchPorts().then(
+        (ports) => {
+          if (ports.some((p) => !p.taken_key)) {
+            add.disabled = false;
+            return;
+          }
+          why.textContent =
+            ports.length > 0
+              ? "Every board plugged in is already added."
+              : "No USB serial board is plugged in.";
+          why.hidden = false;
+        },
+        (e: unknown) => say(String(e), true),
+      );
       const close = button("Close", "primary");
       close.addEventListener("click", finish);
       bar.replaceChildren(close);
@@ -226,7 +246,6 @@ function lightLine(o: SketchOutput): string {
 function editSummary(
   setup: BoardSetup,
   name: string,
-  board: string | null,
   outputs: SketchOutput[],
 ): { paras: string[]; flagged: string[] } {
   const paras: string[] = [];
@@ -234,7 +253,6 @@ function editSummary(
   if (name.trim() !== setup.display_name) {
     paras.push(`Name: ${name.trim()} (was ${setup.display_name})`);
   }
-  if (board) paras.push(`Board: ${board}`);
 
   const before = new Map(setup.lights.map((l) => [l.name, l]));
   const changed: string[] = [];
@@ -295,9 +313,10 @@ interface LightRow {
  * catalogue so the address comes prefilled, or typed as a raw address.
  * Nothing opens the port.
  *
- * An edited board's own port is the empty choice, "where it is", so it can
- * be saved while it is not plugged in. Its lights carry their lamp names, so
- * every profile's rows stay bound through a new label.
+ * An edited board stays the board it is: the picker shows it, locked, and
+ * saves with no port, so it can be edited while it is not plugged in. Its
+ * lights carry their lamp names, so every profile's rows stay bound through
+ * a new label.
  */
 function sketchForm(
   setup: BoardSetup | null,
@@ -312,13 +331,10 @@ function sketchForm(
   const more = document.createElement("button");
   more.className = "add";
   more.textContent = "+ light";
-  // Said under the port when another board already added is on it, since an
-  // option that cannot be chosen cannot say why.
-  const taken = note("");
-  taken.classList.add("bad");
-  taken.hidden = true;
-  node.append(portField, taken, nameField, note(SKETCH_NOTE), lights, more);
+  node.append(portField, nameField, note(SKETCH_NOTE), lights, more);
 
+  // The USB serial ports there now, less those another added board is on:
+  // a board already added is edited, not added again.
   let ports: SketchPort[] = [];
   let modules: ModuleChoice[] | null = null;
   const signals = new Map<string, Promise<SignalView[]>>();
@@ -340,23 +356,14 @@ function sketchForm(
     return got;
   };
 
-  /** Another added board on this port, by name; never the one being edited. */
-  const takenBy = (p: SketchPort | undefined): string | null =>
-    p?.taken_by && p.taken_key !== setup?.key ? p.taken_by : null;
   /** The edited board's own port, when it is plugged in. */
   const own = (): SketchPort | undefined =>
     setup ? ports.find((p) => p.taken_key === setup.key) : undefined;
 
-  /** Save waits for a free port and at least one light. */
+  /** Save waits for a board and at least one light. */
   const sync = (): void => {
-    const keep = setup && port.value === "";
-    const chosen = ports.find((p) => p.place === port.value);
-    const other = keep ? null : takenBy(chosen);
-    taken.hidden = !other;
-    taken.textContent = other
-      ? `This board is already added as ${other}. Remove it from your user devices to add it again.`
-      : "";
-    save.disabled = (!keep && (!chosen || !!other)) || rows.length === 0;
+    const chosen = !!setup || ports.some((p) => p.place === port.value);
+    save.disabled = !chosen || rows.length === 0;
   };
 
   const drawPorts = (): void => {
@@ -373,27 +380,20 @@ function sketchForm(
       option(
         "",
         here
-          ? `${here.what || "Unnamed board"} (${here.place}), where it is`
-          : `Where it is: not plugged in, last on ${setup.last_port || "no port"}`,
+          ? `${here.what || "Unnamed board"} (${here.place})`
+          : `Not plugged in, last on ${setup.last_port || "no port"}`,
       );
+      port.disabled = true;
+      sync();
+      return;
     }
     for (const p of ports) {
-      if (setup && p.taken_key === setup.key) continue;
-      const other = takenBy(p);
       // The board's own name first; the port only tells two apart.
-      option(
-        p.place,
-        `${p.what || "Unnamed board"} (${p.place})${other ? `, added as ${other}` : ""}`,
-      );
+      option(p.place, `${p.what || "Unnamed board"} (${p.place})`);
     }
-    if (setup) {
-      port.value = ports.some((p) => p.place === was) ? was : "";
-    } else {
-      // The port picked before, else the first free one, else the first.
-      const free = ports.find((p) => !p.taken_by);
-      port.value = ports.some((p) => p.place === was) ? was : ((free ?? ports[0])?.place ?? "");
-      if (!named) name.value = ports.find((p) => p.place === port.value)?.what ?? "";
-    }
+    // The port picked before, else the first.
+    port.value = ports.some((p) => p.place === was) ? was : (ports[0]?.place ?? "");
+    if (!named) name.value = ports.find((p) => p.place === port.value)?.what ?? "";
     sync();
   };
 
@@ -533,9 +533,12 @@ function sketchForm(
 
   const loadPorts = async (): Promise<void> => {
     try {
-      ports = await sketchPorts();
+      const all = await sketchPorts();
+      ports = all.filter((p) => !p.taken_key || p.taken_key === setup?.key);
       drawPorts();
-      if (ports.length === 0 && !setup) say("No USB serial board is plugged in.", true);
+      // New device opens only with one there; it may have gone since.
+      if (ports.length === 0 && !setup)
+        say("No board that is not already added is plugged in.", true);
     } catch (e) {
       say(String(e), true);
     }
@@ -571,19 +574,17 @@ function sketchForm(
   // the whole board when it is new, only what changed when it is edited.
   const confirmAndSave = async (outputs: SketchOutput[]): Promise<void> => {
     try {
-      await sketchCheck(setup?.key ?? null, name.value, port.value, outputs);
+      await sketchCheck(setup?.key ?? null, name.value, setup ? "" : port.value, outputs);
       const restart = "A running converter restarts to drive it: the panels blink once.";
       if (setup) {
-        const moved =
-          port.value === "" ? null : `${boardText()}, was on ${setup.port ?? setup.last_port}`;
-        const { paras, flagged } = editSummary(setup, name.value, moved, outputs);
+        const { paras, flagged } = editSummary(setup, name.value, outputs);
         if (paras.length === 0) {
           say("Nothing has changed.");
           return;
         }
         const message = [`Save ${name.value.trim()}?`, ...paras, restart].join("\n\n");
         if (!(await confirmAction(message, "Save", flagged, false, true))) return;
-        await sketchEdit(setup.key, name.value, port.value, outputs);
+        await sketchEdit(setup.key, name.value, "", outputs);
       } else {
         const message = [
           `Add ${name.value.trim()}?`,

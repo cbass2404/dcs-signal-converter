@@ -35,14 +35,17 @@ pub struct UsbPort {
     pub vid: u16,
     pub pid: u16,
     pub serial_number: String,
-    /// Manufacturer and product, as USB gives them, for people to read.
+    /// What the board calls itself, for people to read: the product name its
+    /// firmware puts in its USB descriptor, such as `HSS ButtonBox`, where
+    /// Windows has it, else manufacturer and product as the port lists them.
     pub what: String,
 }
 
 /// Every USB serial port there now. Other kinds of port are left out: a
 /// sketch board is always on USB, and only USB says who is there.
 pub fn usb_ports() -> Vec<UsbPort> {
-    serialport::available_ports()
+    let named = own_names();
+    let mut ports: Vec<UsbPort> = serialport::available_ports()
         .unwrap_or_default()
         .into_iter()
         .filter_map(
@@ -64,7 +67,113 @@ pub fn usb_ports() -> Vec<UsbPort> {
                 _ => None,
             },
         )
-        .collect()
+        .collect();
+    for port in &mut ports {
+        if let Some(name) = named.get(&port.name.to_ascii_uppercase()) {
+            port.what = name.clone();
+        }
+    }
+    ports
+}
+
+/// The name each COM port's board reports for itself over USB, by port name
+/// in capitals.
+///
+/// The serial port listing gives only the driver's words for it, "USB Serial
+/// Device" from "Microsoft" for every board on the inbox driver. The board's
+/// own product string, which a sketch's build can set, is a device property
+/// Windows keeps as the bus-reported description.
+#[cfg(windows)]
+fn own_names() -> std::collections::HashMap<String, String> {
+    use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
+        SetupDiDestroyDeviceInfoList, SetupDiEnumDeviceInfo, SetupDiGetClassDevsW,
+        SetupDiGetDevicePropertyW, SetupDiGetDeviceRegistryPropertyW, DIGCF_PRESENT,
+        GUID_DEVCLASS_PORTS, SPDRP_FRIENDLYNAME, SP_DEVINFO_DATA,
+    };
+    use windows_sys::Win32::Devices::Properties::{
+        DEVPKEY_Device_BusReportedDeviceDesc, DEVPROPTYPE, DEVPROP_TYPE_STRING,
+    };
+
+    /// A UTF-16 buffer up to its first NUL.
+    fn text(buf: &[u16]) -> String {
+        let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+        String::from_utf16_lossy(&buf[..end])
+    }
+
+    let mut out = std::collections::HashMap::new();
+    // SAFETY: each call is given buffers of the size it is told, the info
+    // set is checked before use and destroyed once, and nothing outlives it.
+    unsafe {
+        let set = SetupDiGetClassDevsW(
+            &GUID_DEVCLASS_PORTS,
+            std::ptr::null(),
+            std::ptr::null_mut(),
+            DIGCF_PRESENT,
+        );
+        if set == -1 {
+            return out;
+        }
+        let mut index = 0;
+        loop {
+            let mut info: SP_DEVINFO_DATA = std::mem::zeroed();
+            info.cbSize = std::mem::size_of::<SP_DEVINFO_DATA>() as u32;
+            if SetupDiEnumDeviceInfo(set, index, &mut info) == 0 {
+                break;
+            }
+            index += 1;
+            let mut buf = [0u16; 256];
+            let bytes = std::mem::size_of_val(&buf) as u32;
+            if SetupDiGetDeviceRegistryPropertyW(
+                set,
+                &info,
+                SPDRP_FRIENDLYNAME,
+                std::ptr::null_mut(),
+                buf.as_mut_ptr().cast(),
+                bytes,
+                std::ptr::null_mut(),
+            ) == 0
+            {
+                continue;
+            }
+            // "USB Serial Device (COM3)": the port is the last parenthesis.
+            let friendly = text(&buf);
+            let Some(port) = friendly
+                .rsplit_once('(')
+                .and_then(|(_, rest)| rest.strip_suffix(')'))
+                .filter(|p| p.to_ascii_uppercase().starts_with("COM"))
+                .map(str::to_ascii_uppercase)
+            else {
+                continue;
+            };
+            let mut kind: DEVPROPTYPE = 0;
+            let mut name = [0u16; 256];
+            let bytes = std::mem::size_of_val(&name) as u32;
+            if SetupDiGetDevicePropertyW(
+                set,
+                &info,
+                &DEVPKEY_Device_BusReportedDeviceDesc,
+                &mut kind,
+                name.as_mut_ptr().cast(),
+                bytes,
+                std::ptr::null_mut(),
+                0,
+            ) != 0
+                && kind == DEVPROP_TYPE_STRING
+            {
+                let name = text(&name).trim().to_string();
+                if !name.is_empty() {
+                    out.insert(port, name);
+                }
+            }
+        }
+        SetupDiDestroyDeviceInfoList(set);
+    }
+    out
+}
+
+#[cfg(not(windows))]
+fn own_names() -> std::collections::HashMap<String, String> {
+    std::collections::HashMap::new()
 }
 
 /// The port `place` names among `ports`, if it can be told apart.

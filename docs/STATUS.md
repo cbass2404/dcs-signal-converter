@@ -78,14 +78,22 @@ as its own enhancement.
     Devices, Inactive Devices, Devices not found, and a user board's header
     says "added by you". The not-found lead drops "Supported" once a user
     board is in it.
-  - Settings, Boards: the sketch form: USB serial port (a port
-    an added board is on is disabled), name (prefilled from USB), then
+  - New device (Profiles page header, beside New profile) opens
+    `editor/src/new-device.ts`: Type (only DCS-BIOS Arduino sketch so far),
+    then the sketch form: Board, listed by the name it reports over USB
+    (Windows' bus-reported description, `HSS ButtonBox` here; the port
+    listing only says "USB Serial Device") with its port beside it, one
+    already added saying so with Add waiting; Name prefilled from it
+    and editable, then
     "+ light" rows: name, aircraft (or Raw address), signal search (Learn
     off: it watches only the open profile's module), address, mask, shift
     (prefilled from `bios_target`, editable; edited away from the pick, it
     saves with no module or signal), and Backlight. Commands
     `sketch_ports`, `bios_target`, `sketch_add`. The port is never opened.
-    The busy-port warning is a line in the form's note.
+    The busy-port warning is a line in the form's note. Adding reloads the
+    window, since the inventory is read at startup. Settings keeps only
+    "Devices you added" with Remove: app settings and management only,
+    Cory 2026-12-03.
   - **Open to everyone (no dev gate) since 2026-12-03**, at Cory's call,
     before a board was flown through the form.
   - `tools/shipped_devices.py` refuses a `dcs-bios-sketch` (or `dsc`)

@@ -10,3 +10,6 @@ description = "Boards the user adds: DCS-BIOS sketch boards on USB serial"
 dsc-config = { path = "../dsc-config" }
 thiserror.workspace = true
 serialport = { version = "4", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Properties", "Win32_Foundation"] }

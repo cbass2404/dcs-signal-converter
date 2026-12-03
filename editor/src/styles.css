@@ -1750,7 +1750,7 @@ button.small {
 
 /* A light being declared on a DCS-BIOS sketch board, boxed like a device
    section so one light's fields read as one. */
-dialog.settings .sketch-light {
+dialog.new-device .sketch-light {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel);
@@ -1758,22 +1758,22 @@ dialog.settings .sketch-light {
   margin: 8px 0;
 }
 
-dialog.settings .sketch-head {
+dialog.new-device .sketch-head {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-dialog.settings .sketch-head label.field {
+dialog.new-device .sketch-head label.field {
   flex: 1;
 }
 
-dialog.settings .sketch-where {
+dialog.new-device .sketch-where {
   display: flex;
   gap: 8px;
 }
 
-dialog.settings .sketch-where label.field {
+dialog.new-device .sketch-where label.field {
   flex: 1;
   margin: 8px 0;
 }

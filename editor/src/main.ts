@@ -35,6 +35,7 @@ import {
 import { bindingEditor, iconButton } from "./binding";
 import { confirmAction } from "./confirm";
 import { manageConverter } from "./converter";
+import { showNewDevice } from "./new-device";
 import { loadTheme, showSettings } from "./settings";
 import { showFieldCautions, showFlags } from "./flags";
 import {
@@ -525,6 +526,7 @@ async function showLibrary(): Promise<void> {
     filter,
     el("div", { class: "spacer" }),
     el("button", { class: "primary", id: "new" }, "New profile"),
+    el("button", { id: "new-device" }, "New device"),
     guideButton(),
     el(
       "button",
@@ -575,6 +577,13 @@ async function showLibrary(): Promise<void> {
     });
   });
   header.querySelector("#new")?.addEventListener("click", () => void showNewProfile());
+  // The inventory is read once, at startup, so a board added shows only
+  // after a reload. Nothing is open here to lose.
+  header.querySelector("#new-device")?.addEventListener("click", () => {
+    void showNewDevice().then((board) => {
+      if (board) location.reload();
+    });
+  });
 
   if (rows.length === 0) {
     app.append(

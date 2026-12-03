@@ -244,7 +244,7 @@ numbers move and the words do not.
 - [ ] **Fly a DCS-BIOS sketch board added through the editor.** The
       Hornet Sim Shop UFC (COM3) is the board. Tracked in #170. Open to
       everyone since 2026-12-03, before this flight, at Cory's call.
-      - [ ] Add it through Settings, Boards, and bind its backlight.
+      - [ ] Add it through New device, and bind its backlight.
       - [ ] Fly the Hornet with `dcs-signal run`: it follows the console
             dimmer with the other backlights.
 

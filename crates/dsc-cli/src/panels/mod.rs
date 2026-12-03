@@ -25,6 +25,7 @@ use dsc_config::{DeviceSpec, DisplayCatalogue};
 use dsc_engine::{LcdWrite, LedWrite};
 
 mod dsc;
+mod sketch;
 mod tc;
 mod wctrl;
 mod web;
@@ -44,6 +45,7 @@ pub fn all(settings: &Path) -> Result<Vec<Box<dyn Protocol>>> {
         Box::new(web::Web::new()),
         Box::new(dsc::Dsc::new(settings.to_path_buf())?),
         Box::new(tc::Tc::new()?),
+        Box::new(sketch::Sketch::new()),
     ])
 }
 

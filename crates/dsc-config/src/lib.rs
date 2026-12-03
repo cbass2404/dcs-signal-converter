@@ -641,6 +641,86 @@ pub struct Led {
     /// whole pit dims together.
     #[serde(default, skip_serializing_if = "is_false")]
     pub backlight: bool,
+    /// On a DCS-BIOS sketch, the field this output writes. See [`BiosTarget`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bios: Option<BiosTarget>,
+}
+
+/// Where a DCS-BIOS sketch reads an output: the word, and the field of it,
+/// the sketch was built to listen to.
+///
+/// The address is the truth, because it is what the sketch was compiled
+/// with. The module and signal say where it came from, so the editor can
+/// show a name and a board built against another DCS-BIOS release can be
+/// told apart from one built against ours: addresses are allocated in order
+/// as controls are defined, so the same signal can move between releases.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BiosTarget {
+    /// Catalogue module, such as `FA-18C_hornet`. Empty for a raw address.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub module: String,
+    /// Signal id in that module, such as `INST_PNL_DIMMER`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub signal: String,
+    pub address: u16,
+    pub mask: u16,
+    pub shift: u8,
+}
+
+impl BiosTarget {
+    /// The highest value the field holds: 65535 for a dimmer word, 1 for a
+    /// lamp's bit.
+    pub fn field_max(&self) -> u16 {
+        self.mask.checked_shr(u32::from(self.shift)).unwrap_or(0)
+    }
+
+    /// What goes in the field for a lamp value of `value` out of
+    /// [`lamp_max`](Self::lamp_max): itself where the field is no wider than
+    /// a lamp, and scaled to fill it where it is, so full is full either way.
+    pub fn field_value(&self, value: u8) -> u16 {
+        let field = u32::from(self.field_max());
+        let lamp = u32::from(self.lamp_max());
+        if lamp == 0 {
+            return 0;
+        }
+        let value = u32::from(value).min(lamp);
+        ((value * field + lamp / 2) / lamp) as u16
+    }
+
+    /// The lamp's own range: the field's, up to the 255 a lamp value holds.
+    pub fn lamp_max(&self) -> u8 {
+        self.field_max().min(255) as u8
+    }
+}
+
+/// How to find a board on a COM port again, whatever number Windows gives
+/// the port this time.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SerialPlace {
+    pub vid: u16,
+    pub pid: u16,
+    /// What USB reports as the board's serial number, which tells two of the
+    /// same board apart. Empty when it reports none: the port name is then
+    /// all there is.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub serial_number: String,
+    /// The port it was on when added, such as `COM3`. Used only when the
+    /// board cannot be told apart by the rest.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub port: String,
+    #[serde(default = "default_baud")]
+    pub baud: u32,
+    /// Raise DTR on open. Low by default, as DCSBIOSBridge has it: some
+    /// boards reset when it rises.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub dtr: bool,
+}
+
+/// DCSBIOSBridge's speed, and the DCS-BIOS Arduino library's.
+pub const DEFAULT_BAUD: u32 = 250_000;
+
+fn default_baud() -> u32 {
+    DEFAULT_BAUD
 }
 
 impl Led {
@@ -695,6 +775,11 @@ pub const DSC_PROTOCOL: &str = "dsc";
 /// report. See crates/dsc-cli/src/panels/tc.rs.
 pub const TC_PROTOCOL: &str = "tc";
 
+/// The protocol of a board running a DCS-BIOS Arduino sketch on a COM port,
+/// sent the export stream's frames for the outputs the user declared. Only
+/// ever a user's board. See crates/dsc-cli/src/panels/sketch.rs.
+pub const SKETCH_PROTOCOL: &str = "dcs-bios-sketch";
+
 /// Microchip's vendor id, which Total Controls builds on. Other makers use it
 /// too, so a device is only theirs if its manufacturer string is also
 /// [`TC_MANUFACTURER`].
@@ -736,6 +821,16 @@ pub struct DeviceSpec {
     /// a device has as many slots as it lists keys.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub page_keys: Vec<String>,
+    /// Where a board on a COM port is found, for a protocol that finds
+    /// boards by USB identity rather than by asking them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub serial: Option<SerialPlace>,
+    /// Loaded from the user's own folder rather than shipped. Set by
+    /// [`DeviceInventory::load_with_user`], never read from a file: a board
+    /// cannot make itself shipped, or a shipped one the user's, by saying so.
+    /// Sent to the editor, which groups the user's boards apart.
+    #[serde(default, skip_deserializing, skip_serializing_if = "is_false")]
+    pub user: bool,
 }
 
 /// One key on a panel.
@@ -918,7 +1013,8 @@ impl DeviceInventory {
         }
         match DeviceInventory::load_dir(user) {
             Ok(theirs) => {
-                for d in theirs.devices {
+                for mut d in theirs.devices {
+                    d.user = true;
                     if inv.device(&d.key).is_some() {
                         notes.push(format!(
                             "{} in {} has the key of a device this release ships, so it is left out",
@@ -2115,10 +2211,12 @@ impl Profile {
     ///
     /// The exceptions are the lamps that are dark in a way the user cannot
     /// trace when left unassigned: gates and screens, see [`Binding::fresh`].
+    /// The user's own boards get no rows: theirs live in their own folder.
     pub fn stub(name: &str, aircraft: &str, module: &str, devices: &DeviceInventory) -> Self {
         let bindings = devices
             .devices
             .iter()
+            .filter(|d| !d.user)
             .flat_map(|d| d.leds().map(|(_, led)| Binding::fresh(&d.key, led)))
             .collect();
 
@@ -4793,7 +4891,10 @@ impl Profiles {
                 }
             }
 
-            for device in &devices.devices {
+            // Never the user's boards: their rows live in their own folder
+            // (see `user_devices`), and a profile file never names one. In a
+            // development checkout this file is a tracked default.
+            for device in devices.devices.iter().filter(|d| !d.user) {
                 for (_, led) in device.leds() {
                     if have.insert((device.key.clone(), led.name.clone())) {
                         profile.bindings.push(Binding::fresh(&device.key, led));
@@ -4968,6 +5069,42 @@ mod tests {
         assert_eq!(file_stem("   "), "");
     }
 
+    fn target(mask: u16, shift: u8) -> BiosTarget {
+        BiosTarget {
+            module: String::new(),
+            signal: String::new(),
+            address: 0x7546,
+            mask,
+            shift,
+        }
+    }
+
+    #[test]
+    fn a_sketch_dimmer_word_takes_full_lamp_range_to_full_word() {
+        // FA-18C INST_PNL_DIMMER, as the Hornet Sim Shop backlight reads it.
+        let t = target(0xffff, 0);
+        assert_eq!(t.lamp_max(), 255);
+        assert_eq!(t.field_value(0), 0);
+        assert_eq!(t.field_value(255), 65535);
+        assert_eq!(t.field_value(128), 32896);
+    }
+
+    #[test]
+    fn a_sketch_lamp_bit_takes_its_value_as_is() {
+        let t = target(0x0008, 3);
+        assert_eq!((t.field_max(), t.lamp_max()), (1, 1));
+        assert_eq!(t.field_value(1), 1);
+        assert_eq!(t.field_value(255), 1, "anything over the field is full");
+        assert_eq!(t.field_value(0), 0);
+    }
+
+    #[test]
+    fn a_sketch_field_with_no_room_writes_nothing() {
+        // DCS-BIOS ships mask 0, shift 16 for a few controls.
+        let t = target(0, 16);
+        assert_eq!(t.field_value(255), 0);
+    }
+
     fn lamp(kind: LedKind, max: u8) -> Led {
         Led {
             index: 4,
@@ -4981,6 +5118,7 @@ mod tests {
             governs: Vec::new(),
             lights_display: false,
             backlight: false,
+            bios: None,
         }
     }
 

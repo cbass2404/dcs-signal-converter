@@ -283,6 +283,11 @@ impl Image {
         Self::default()
     }
 
+    /// Whether nothing has been set yet, so there is nothing to send.
+    pub fn is_empty(&self) -> bool {
+        self.words.is_empty()
+    }
+
     /// Put `value` into the field `mask` and `shift` describe at `address`,
     /// as the catalogue gives them, reporting whether the word changed. A
     /// value wider than the field is cut to fit, as DCS-BIOS would; a shift

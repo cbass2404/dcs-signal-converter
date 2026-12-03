@@ -204,7 +204,7 @@ fn binding(paths: &Paths, key: &str) -> Vec<(std::path::PathBuf, dsc_config::Pro
         .map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|x| x == "json"))
         .filter_map(|p| {
-            dsc_config::Profile::load(&p)
+            user_devices::load_joined(&paths.user_devices, &p)
                 .ok()
                 .map(|profile| (p, profile))
         })
@@ -236,9 +236,7 @@ pub fn board_remove(key: String) -> Reply<Vec<String>> {
     let keys = std::collections::BTreeSet::from([key.clone()]);
     let mut changed = Vec::new();
     for (file, profile) in binding(&paths, &key) {
-        profile
-            .without_devices(&keys)
-            .save(&file)
+        user_devices::save_split(&paths.user_devices, &file, &profile.without_devices(&keys))
             .map_err(|e| fail(&format!("saving {}", profile.name), e))?;
         changed.push(profile.name);
     }

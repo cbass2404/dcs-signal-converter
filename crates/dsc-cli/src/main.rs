@@ -2783,6 +2783,7 @@ mod tests {
 
         let loaded = load_profiles(
             &dir,
+            &dir.join("no-user-devices"),
             &dir.join("no-pages"),
             &cat,
             &inventory,
@@ -2848,6 +2849,7 @@ mod page_load_tests {
 
         let loaded = load_profiles(
             &dir,
+            &dir.join("no-user-devices"),
             &pages,
             &cat,
             &inventory,
@@ -2882,6 +2884,7 @@ mod page_load_tests {
         .unwrap();
         let loaded = load_profiles(
             &dir,
+            &dir.join("no-user-devices"),
             &dir.join("pages"),
             &cat,
             &inventory,
@@ -2918,8 +2921,37 @@ struct Loaded {
 ///
 /// One broken profile must not stop the others. A user with six aircraft
 /// configured should lose the one they mistyped, not the whole session.
+/// The profile at `path` with the user's rows for it joined in, leaving out
+/// any row naming a board no longer in their folder, with a line saying so,
+/// rather than the whole profile failing to validate.
+fn load_with_rows(
+    user_devices: &Path,
+    path: &Path,
+    name: &str,
+    inventory: &DeviceInventory,
+    messages: &mut Vec<String>,
+) -> dsc_config::Result<Profile> {
+    let mut p = Profile::load(path)?;
+    let rows = dsc_config::user_devices::read_rows(user_devices, name)?;
+    let gone: BTreeSet<String> = rows
+        .devices()
+        .into_iter()
+        .filter(|d| inventory.device(d).is_none())
+        .collect();
+    if !gone.is_empty() {
+        let names = gone.iter().cloned().collect::<Vec<_>>().join(", ");
+        messages.push(format!(
+            "caution  {name}: your rows for {names} are left out: no board of yours has that name now"
+        ));
+    }
+    let rows = rows.without(&gone);
+    p.join_user(rows);
+    Ok(p)
+}
+
 fn load_profiles(
     dir: &PathBuf,
+    user_devices: &Path,
     pages_dir: &Path,
     cat: &Catalogue,
     inventory: &DeviceInventory,
@@ -2959,7 +2991,7 @@ fn load_profiles(
             .to_string_lossy()
             .to_string();
 
-        let p = match Profile::load(&path) {
+        let p = match load_with_rows(user_devices, &path, &name, inventory, &mut out.messages) {
             Ok(p) => p,
             Err(e) => {
                 out.messages.push(format!("skipped  {name}: {e}"));
@@ -3316,6 +3348,7 @@ fn run(
 
     let loaded = load_profiles(
         profiles_dir,
+        user_devices_path,
         pages_dir,
         &cat,
         &inventory,
@@ -3654,6 +3687,7 @@ fn run(
 
                     let reloaded = load_profiles(
                         profiles_dir,
+                        user_devices_path,
                         pages_dir,
                         engine.catalogue(),
                         engine.devices(),
@@ -3873,6 +3907,7 @@ fn run(
                         let cat = load_catalogue(catalogue_dir, bios)?;
                         let reloaded = load_profiles(
                             profiles_dir,
+                            user_devices_path,
                             pages_dir,
                             &cat,
                             engine.devices(),

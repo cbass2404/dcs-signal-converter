@@ -1,6 +1,6 @@
 # Project status
 
-Written 2026-09-16, last updated 2026-10-11. Enough context to resume cold.
+Written 2026-09-16, last updated 2026-12-03. Enough context to resume cold.
 
 ## Resume here
 
@@ -11,7 +11,7 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 620 passing
+cargo test --workspace            # expect 727 passing
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
@@ -21,6 +21,53 @@ on this machine, and a catalogue from a different DCS-BIOS release reads the
 wrong addresses silently, because addresses are allocated sequentially as
 controls are defined. Nothing needs doing after a clone: every command that
 reads the catalogue builds it first if it is missing or out of date (see below).
+
+**In progress 2026-12-03: DCS-BIOS sketch boards as user devices (#170).**
+Hornet Sim Shop panels are game controllers plus a stock DCS-BIOS Arduino
+sketch on a COM port (VID 2355 PID 8071, serial `HIDND`, COM3 here). The
+backlight reads FA-18C `INST_PNL_DIMMER` (0x7546), not `CONSOLES_DIMMER` as
+the maker said. We take DCSBIOSBridge's place on the port and send frames
+holding only the outputs the user declared. Decided with Cory: no vendor
+presets, every such board is a user device the user adds and declares.
+
+- **Done and flown:** `dsc_bios::Image` (frame writer, whole words, end of
+  update at 0xfffe) and `dcs-signal bios-serial` (committed). The board
+  followed it smoothly across 0..65535, DTR low.
+- **Done, tests only (uncommitted, 727 passing):**
+  - `Led.bios: BiosTarget` (address, mask, shift, plus module and signal
+    as labels) and `DeviceSpec.serial: SerialPlace` (vid, pid, serial
+    number, last port, baud, dtr). Protocol `dcs-bios-sketch`, backend
+    `crates/dsc-cli/src/panels/sketch.rs`: finds the board by USB identity,
+    one frame per batch, everything again once a second.
+  - **User rows live apart from profiles.** `user_devices.rs`: each
+    profile's rows for the user's boards are in
+    `user-devices/bindings/<profile file>.json`, linked by file name like
+    `.base`. `load_joined` / `save_split` are the only way an active
+    profile is read and written (CLI `load_profiles`, editor open, save,
+    clone, create-from, delete, board remove). Reset leaves them alone.
+    Rows naming a board that is gone are left out of a run with a caution.
+  - `DeviceSpec.user`, set only by `load_with_user`. `merge_new` and
+    `Profile::stub` skip user boards. **Why:** a first dry run wrote an
+    `HSS_UFC` placeholder into all 53 tracked defaults (undone);
+    `adding_missing_rows_never_writes_a_users_board_into_a_profile` pins it.
+- **Set up locally (gitignored):** `data/user-devices/boards.json` holds
+  `HSS_UFC`, and `data/user-devices/bindings/fa-18.json` mirrors
+  `CarrierAce_MFD_C` `INST_PNL_Backlight` like every other Hornet backlight.
+- **Next, flight:** fly the Hornet with `dcs-signal run`; the board should
+  follow the console dimmer with the other backlights.
+- **Next, editor UI:** device groups in order Active Devices, Active User
+  Devices, Inactive Devices, Devices not found (`editor/src/main.ts`
+  `regroup`, keyed on `device.user`; a user board in Devices not found says
+  added by you, not supported). Add a device: pick the protocol (DCS-BIOS
+  Arduino sketch), pick the board from USB serial ports, then "+ light"
+  adds an output picked from any aircraft's catalogue (prefilled, raw
+  address allowed). Sources are bound per profile like any lamp. Port busy:
+  one-line warning to close DCSBIOSBridge. Editing a user device later is a
+  separate task. Reuse existing components and CSS.
+- **Also open:** `tools/shipped_devices.py` should refuse a
+  `dcs-bios-sketch` device in `data/devices` as it does `dsc`. Profiles
+  `claims::write_new` deletes when emptied keep their rows file (harmless,
+  joined only by file name). CHANGELOG entry waits until the UI lands.
 
 **Built 2026-10-11, not yet released: updates judge each file against its
 own base (#137).** An update used to tell an untouched row from an edited one

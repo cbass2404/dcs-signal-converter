@@ -124,6 +124,7 @@ impl Description {
                 governs: Vec::new(),
                 lights_display: false,
                 backlight: lamp.is_backlight(),
+                bios: None,
             });
         }
         let display_name = self.display_name();
@@ -146,6 +147,8 @@ impl Description {
             }],
             buttons: Vec::new(),
             page_keys: Vec::new(),
+            serial: None,
+            user: false,
         })
     }
 }

@@ -20,6 +20,7 @@ mod update;
 mod view;
 
 use dsc_config::paths::Paths;
+use dsc_config::user_devices;
 use dsc_config::{divider_rule as rule_for, DeviceInventory, Module, Page, Profile, RuleCell};
 use view::{DeviceView, ModuleChoice, ProfileSummary, SignalView};
 
@@ -241,7 +242,9 @@ fn cell_ink(display: String, cells: Vec<view::CellDraw>) -> Reply<Vec<view::Cell
 fn open_profile(file: String) -> Reply<Profile> {
     let paths = Paths::resolve();
     let path = paths.profiles.active.join(&file);
-    Profile::load(&path)
+    // With the rows for the user's boards joined in from their own folder:
+    // `save_profile` splits them out again.
+    user_devices::load_joined(&paths.user_devices, &path)
         .and_then(current)
         .map_err(|e| fail(&format!("reading {file}"), e))
 }
@@ -332,7 +335,11 @@ fn create_profile(
     };
     profile.name = name;
     profile.aircraft = aircraft;
-    claims::write_new(&paths.profiles.active, profile)
+    let made = claims::write_new(&paths.profiles.active, profile)?;
+    if let Some(file) = &from {
+        copy_rows(&paths, file, &made)?;
+    }
+    Ok(made)
 }
 
 /// Copy an existing profile to a new aircraft.
@@ -359,7 +366,9 @@ fn clone_profile(file: String, name: String, aircraft: Vec<String>) -> Reply<Str
         .map_err(|e| fail(&format!("reading {file}"), e))?;
     profile.name = name;
     profile.aircraft = aircraft;
-    claims::write_new(&paths.profiles.active, profile)
+    let made = claims::write_new(&paths.profiles.active, profile)?;
+    copy_rows(&paths, &file, &made)?;
+    Ok(made)
 }
 
 /// Start watching the export stream for one module.
@@ -507,9 +516,24 @@ fn save_profile(file: String, profile: Profile, cache: tauri::State<check::Cache
             )
         ));
     }
-    profile
-        .save(&paths.profiles.active.join(&file))
-        .map_err(|e| fail(&format!("writing {file}"), e))
+    // Every row naming one of the user's boards goes to their own folder, so
+    // the profile file never names one: in a development checkout it is a
+    // tracked default.
+    user_devices::save_split(
+        &paths.user_devices,
+        &paths.profiles.active.join(&file),
+        &profile,
+    )
+    .map_err(|e| fail(&format!("writing {file}"), e))
+}
+
+/// A new profile copied from `from` takes its rows for the user's boards
+/// too. The copy itself was read from the file alone, so it has none inside.
+fn copy_rows(paths: &Paths, from: &str, to: &str) -> Reply<()> {
+    let rows = user_devices::read_rows(&paths.user_devices, from)
+        .map_err(|e| fail(&format!("reading your boards' rows in {from}"), e))?;
+    user_devices::save_rows(&paths.user_devices, to, &rows)
+        .map_err(|e| fail(&format!("writing your boards' rows for {to}"), e))
 }
 
 /// Replace one profile with its shipped default. The only call that discards
@@ -539,7 +563,11 @@ fn reset_profile(file: String) -> Reply<()> {
 #[tauri::command]
 fn delete_profile(file: String, give_to: Option<String>) -> Reply<()> {
     let paths = Paths::resolve();
-    claims::delete_giving(&paths.profiles, &file, give_to.as_deref())
+    claims::delete_giving(&paths.profiles, &file, give_to.as_deref())?;
+    // Its rows for the user's boards go with it, so a profile later made
+    // under the same file name starts with none, as its base does.
+    user_devices::remove_rows(&paths.user_devices, &file)
+        .map_err(|e| fail(&format!("removing your boards' rows for {file}"), e))
 }
 
 /// What the startup check on the catalogue found, for the profiles page.

@@ -35,9 +35,9 @@ pub struct UsbPort {
     pub vid: u16,
     pub pid: u16,
     pub serial_number: String,
-    /// What the board calls itself, for people to read: the product name its
-    /// firmware puts in its USB descriptor, such as `HSS ButtonBox`, where
-    /// Windows has it, else manufacturer and product as the port lists them.
+    /// What the board calls itself: the product name its firmware puts in
+    /// its USB descriptor, such as `HSS ButtonBox`. Empty when it gives none,
+    /// rather than the driver's words, which name no board.
     pub what: String,
 }
 
@@ -58,11 +58,7 @@ pub fn usb_ports() -> Vec<UsbPort> {
                     vid: u.vid,
                     pid: u.pid,
                     serial_number: u.serial_number.unwrap_or_default(),
-                    what: [u.manufacturer, u.product]
-                        .into_iter()
-                        .flatten()
-                        .collect::<Vec<_>>()
-                        .join(" "),
+                    what: String::new(),
                 }),
                 _ => None,
             },

@@ -20,11 +20,14 @@ unless this says what moved.
 - **Boards running a DCS-BIOS Arduino sketch.** A board already flashed with
   a DCS-BIOS sketch, such as a Hornet Sim Shop panel, can be added without
   reflashing it: New device, beside New profile. Pick the board, which comes
-  named as it calls itself over USB (change it if you like), and add each
-  light it has, either by choosing the aircraft and signal its sketch was
-  built for, which fills in the address, or by typing the address. Its
-  lights are then bound in each profile like any panel's, so a board built
-  for one aircraft lights in all of them. Boards you add are listed under
-  Active User Devices, and removed in Settings. The converter takes
-  DCSBIOSBridge's place on the port, so close DCSBIOSBridge, or take the
-  board out of it, first. Switches on the board are not passed to DCS yet.
+  named as it calls itself over USB when it does (change it if you like),
+  and add each light it has, either by choosing the aircraft and signal its
+  sketch was built for, which fills in the address, or by typing the
+  address. Its lights are then bound in each profile like any panel's, so a
+  board built for one aircraft lights in all of them. A light marked
+  Backlight starts out following whatever most of a profile's backlights
+  follow, in every profile that has one, so the board dims with the rest of
+  the pit from the start. Boards you add are listed under Active User
+  Devices, and removed in Settings. The converter takes DCSBIOSBridge's
+  place on the port, so close DCSBIOSBridge, or take the board out of it,
+  first. Switches on the board are not passed to DCS yet.

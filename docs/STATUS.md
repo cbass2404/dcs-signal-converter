@@ -94,6 +94,13 @@ as its own enhancement.
     window, since the inventory is read at startup. Settings keeps only
     "Devices you added" with Remove: app settings and management only,
     Cory 2026-12-03.
+  - The Name box is blank when the board gives no USB product name (Cory:
+    blank, not the driver's "USB Serial Device"). Adding a board gives each
+    of its Backlight lights, in every profile, a `same_as` row on
+    `Profile::backlight_source`: every backlight row traced through
+    `same_as` to the row that reads something, the most common end wins,
+    first on a tie; disabled, following and user devices not counted.
+    `boards.rs` `follow_backlights`. Profiles made later get no row.
   - **Open to everyone (no dev gate) since 2026-12-03**, at Cory's call,
     before a board was flown through the form.
   - `tools/shipped_devices.py` refuses a `dcs-bios-sketch` (or `dsc`)

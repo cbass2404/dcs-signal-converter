@@ -163,7 +163,7 @@ function sketchForm(
       const option = document.createElement("option");
       option.value = p.place;
       // The board's own name first; the port only tells two apart.
-      option.textContent = `${p.what || "USB serial device"} (${p.place})${
+      option.textContent = `${p.what || "Unnamed board"} (${p.place})${
         p.taken_by ? `, added as ${p.taken_by}` : ""
       }`;
       port.append(option);

@@ -2281,6 +2281,53 @@ impl Profile {
         Some((device, led))
     }
 
+    /// The lamp most of this profile's backlights follow, so a board added
+    /// later can follow it too.
+    ///
+    /// Each backlight row is traced through `same_as` to the row that reads
+    /// something, and the one most of them end at wins; the first in the
+    /// profile on a tie. Rows of a device this profile leaves alone or points
+    /// at another, and of the user's own boards, are not counted. None when
+    /// no backlight here is set up.
+    pub fn backlight_source(&self, devices: &DeviceInventory) -> Option<(String, String)> {
+        let mut ends: Vec<((String, String), usize)> = Vec::new();
+        for b in &self.bindings {
+            if self.disabled_devices.contains(&b.device) || self.follows.contains_key(&b.device) {
+                continue;
+            }
+            let Some(spec) = devices.device(&b.device) else {
+                continue;
+            };
+            if spec.user || !spec.led(&b.led).is_some_and(|(_, l)| l.backlight) {
+                continue;
+            }
+            let mut end = b;
+            // A loop of mirrors is refused on load; the bound only keeps a
+            // hand-edited one from spinning here.
+            for _ in 0..=self.bindings.len() {
+                match self.mirrored(end) {
+                    Some(next) => end = next,
+                    None => break,
+                }
+            }
+            if end.same_as.is_some() || end.is_placeholder() {
+                continue;
+            }
+            let key = (end.device.clone(), end.led.clone());
+            match ends.iter_mut().find(|(k, _)| *k == key) {
+                Some((_, n)) => *n += 1,
+                None => ends.push((key, 1)),
+            }
+        }
+        let mut best: Option<&((String, String), usize)> = None;
+        for e in &ends {
+            if !matches!(best, Some(b) if b.1 >= e.1) {
+                best = Some(e);
+            }
+        }
+        best.map(|(k, _)| k.clone())
+    }
+
     /// The binding a mirroring lamp points at, if any.
     fn mirrored<'a>(&'a self, b: &'a Binding) -> Option<&'a Binding> {
         let (device, led) = self.mirror_target(b)?;

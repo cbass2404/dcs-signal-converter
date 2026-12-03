@@ -172,7 +172,64 @@ pub fn sketch_add(name: String, place: String, outputs: Vec<SketchOutput>) -> Re
         ));
     }
     user_devices::save(&paths.user_devices, &spec).map_err(|e| fail("saving the board", e))?;
+    follow_backlights(&paths, &spec)?;
     Ok(saved(&spec, &usb))
+}
+
+/// Start a new board's backlights following, in each profile, the lamp most
+/// of that profile's backlights follow, so the board dims with the rest
+/// without being bound by hand. A profile with no backlight set up, or with
+/// a row for the lamp already, is left alone. The rows go to the user's own
+/// folder, as every row for their boards does.
+fn follow_backlights(paths: &Paths, spec: &dsc_config::DeviceSpec) -> Reply<()> {
+    let backlights: Vec<&dsc_config::Led> = spec
+        .leds()
+        .map(|(_, led)| led)
+        .filter(|led| led.backlight)
+        .collect();
+    if backlights.is_empty() {
+        return Ok(());
+    }
+    let (inventory, _) = paths
+        .inventory()
+        .map_err(|e| fail("reading the inventory", e))?;
+    let Ok(dir) = std::fs::read_dir(&paths.profiles.active) else {
+        return Ok(());
+    };
+    for file in dir
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+    {
+        // One that will not read is skipped: it is reported where it is opened.
+        let Ok(mut profile) = user_devices::load_joined(&paths.user_devices, &file) else {
+            continue;
+        };
+        let Some((device, led)) = profile.backlight_source(&inventory) else {
+            continue;
+        };
+        let mut changed = false;
+        for lamp in &backlights {
+            if profile
+                .bindings
+                .iter()
+                .any(|b| b.device == spec.key && b.led == lamp.name)
+            {
+                continue;
+            }
+            let mut row = dsc_config::Binding::fresh(&spec.key, lamp);
+            row.always = false;
+            row.same_as = Some(led.clone());
+            row.same_as_device = Some(device.clone());
+            profile.bindings.push(row);
+            changed = true;
+        }
+        if changed {
+            user_devices::save_split(&paths.user_devices, &file, &profile)
+                .map_err(|e| fail(&format!("binding the backlight in {}", profile.name), e))?;
+        }
+    }
+    Ok(())
 }
 
 /// Every profile in the active folder that names `key`, as its file and the

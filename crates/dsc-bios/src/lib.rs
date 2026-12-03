@@ -256,6 +256,97 @@ impl BiosState {
     }
 }
 
+/// Where DCS-BIOS ends every update: `MetadataEnd`, the update counter in the
+/// low byte and the skip counter in the high byte. The Arduino library hands
+/// a sketch its new values when this word arrives, so a frame without it may
+/// never reach the lamps.
+pub const END_OF_UPDATE: u16 = 0xfffe;
+
+/// The export stream written instead of read: what a board running a
+/// DCS-BIOS sketch is sent in DCS-BIOS's place.
+///
+/// The board only listens to the addresses it was built for, and several
+/// controls often share one word, each under its own mask, so a write is
+/// made into a copy of the word and the whole word is sent. Setting one lamp
+/// therefore never clears its neighbours. Only words this image was given are
+/// ever sent: unlike the real stream, nothing else at those addresses (another
+/// aircraft's controls in the same space) reaches the board.
+#[derive(Debug, Default)]
+pub struct Image {
+    words: std::collections::BTreeMap<u16, u16>,
+    dirty: std::collections::BTreeSet<u16>,
+    counter: u8,
+}
+
+impl Image {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Put `value` into the field `mask` and `shift` describe at `address`,
+    /// as the catalogue gives them, reporting whether the word changed. A
+    /// value wider than the field is cut to fit, as DCS-BIOS would; a shift
+    /// past the word writes nothing.
+    pub fn set(&mut self, address: u16, mask: u16, shift: u8, value: u16) -> bool {
+        let field = value.checked_shl(u32::from(shift)).unwrap_or(0) & mask;
+        let old = self.words.get(&address).copied();
+        let word = (old.unwrap_or(0) & !mask) | field;
+        self.words.insert(address, word);
+        let changed = old != Some(word);
+        if changed {
+            self.dirty.insert(address);
+        }
+        changed
+    }
+
+    /// A frame carrying every word that changed since the last one, or `None`
+    /// when nothing did.
+    pub fn frame(&mut self) -> Option<Vec<u8>> {
+        if self.dirty.is_empty() {
+            return None;
+        }
+        let dirty = std::mem::take(&mut self.dirty);
+        Some(self.encode(dirty.into_iter()))
+    }
+
+    /// A frame carrying every word held, changed or not, as DCS-BIOS re-sends
+    /// its whole map on a cycle: a board that was reset, or missed a frame,
+    /// has everything again from this one.
+    pub fn frame_all(&mut self) -> Vec<u8> {
+        self.dirty.clear();
+        let all: Vec<u16> = self.words.keys().copied().collect();
+        self.encode(all.into_iter())
+    }
+
+    /// Sync, the words given as runs of consecutive addresses, then the end
+    /// of update.
+    fn encode(&mut self, addresses: impl Iterator<Item = u16>) -> Vec<u8> {
+        let mut out = vec![SYNC_BYTE; SYNC_RUN as usize];
+        let mut run: Vec<u16> = Vec::new();
+        let flush = |run: &mut Vec<u16>, out: &mut Vec<u8>| {
+            if let Some(&first) = run.first() {
+                out.extend_from_slice(&first.to_le_bytes());
+                out.extend_from_slice(&(run.len() as u16 * 2).to_le_bytes());
+                for a in run.drain(..) {
+                    out.extend_from_slice(&self.words[&a].to_le_bytes());
+                }
+            }
+        };
+        for a in addresses {
+            if run.last().is_some_and(|&l| l.wrapping_add(2) != a) {
+                flush(&mut run, &mut out);
+            }
+            run.push(a);
+        }
+        flush(&mut run, &mut out);
+        self.counter = self.counter.wrapping_add(1);
+        out.extend_from_slice(&END_OF_UPDATE.to_le_bytes());
+        out.extend_from_slice(&2u16.to_le_bytes());
+        out.extend_from_slice(&u16::from(self.counter).to_le_bytes());
+        out
+    }
+}
+
 /// UDP multicast listener for the export stream.
 pub struct Listener {
     socket: UdpSocket,
@@ -494,6 +585,69 @@ mod tests {
             state.text(0x11c0, 6),
             Some("\u{ab}WP\u{bb} \u{a1}".to_string())
         );
+    }
+
+    #[test]
+    fn an_image_frame_decodes_to_its_word_then_the_end_of_update() {
+        // FA-18C CONSOLES_DIMMER, the word the Hornet Sim Shop backlight reads.
+        let mut image = Image::new();
+        assert!(image.set(0x7544, 0xffff, 0, 40000));
+        let frame = image.frame().expect("a changed word makes a frame");
+        assert_eq!(&frame[..4], &[0x55; 4]);
+        assert_eq!(
+            decode(&frame),
+            vec![
+                Write {
+                    address: 0x7544,
+                    value: 40000
+                },
+                Write {
+                    address: END_OF_UPDATE,
+                    value: 1
+                },
+            ]
+        );
+        assert_eq!(image.frame(), None, "nothing changed since");
+    }
+
+    #[test]
+    fn an_image_keeps_the_other_fields_of_a_shared_word() {
+        // Two lamps in one word: lighting the second must not put out the first.
+        let mut image = Image::new();
+        image.set(0x7408, 0x0008, 3, 1);
+        image.set(0x7408, 0x0010, 4, 1);
+        image.set(0x7408, 0x0008, 3, 0);
+        let writes = decode(&image.frame().unwrap());
+        assert_eq!(
+            writes[0],
+            Write {
+                address: 0x7408,
+                value: 0x0010
+            }
+        );
+        assert!(!image.set(0x7408, 0x0010, 4, 1), "same value, no change");
+        assert!(!image.set(0x7408, 0x0010, 4, 3), "cut to the field's width");
+    }
+
+    #[test]
+    fn an_image_sends_consecutive_words_as_one_run_and_gaps_as_two() {
+        let mut image = Image::new();
+        image.set(0x1000, 0xffff, 0, 1);
+        image.set(0x1002, 0xffff, 0, 2);
+        image.set(0x2000, 0xffff, 0, 3);
+        let frame = image.frame_all();
+        // sync, run of two (4+4 bytes data), run of one, end of update
+        assert_eq!(frame.len(), 4 + (4 + 4) + (4 + 2) + (4 + 2));
+        let writes = decode(&frame);
+        assert_eq!(
+            writes
+                .iter()
+                .map(|w| (w.address, w.value))
+                .collect::<Vec<_>>(),
+            vec![(0x1000, 1), (0x1002, 2), (0x2000, 3), (END_OF_UPDATE, 1)]
+        );
+        // The counter moves each frame, as DCS-BIOS's does.
+        assert_eq!(decode(&image.frame_all()).last().unwrap().value, 2);
     }
 
     #[test]

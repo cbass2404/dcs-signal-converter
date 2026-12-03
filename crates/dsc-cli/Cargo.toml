@@ -22,6 +22,7 @@ clap = { version = "4", features = ["derive"] }
 ctrlc = "3"
 hidapi = { version = "2.6", default-features = false, features = ["windows-native"] }
 serde_json.workspace = true
+serialport = { version = "4", default-features = false }
 tiny_http = { version = "0.12", default-features = false }
 
 [target.'cfg(windows)'.dependencies]

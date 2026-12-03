@@ -316,6 +316,48 @@ enum Command {
         #[arg(long, value_name = "PROTOCOL")]
         skip_protocol: Vec<String>,
     },
+    /// Drive a board running a DCS-BIOS sketch on a COM port, in DCS-BIOS's
+    /// place.
+    ///
+    /// Steps one signal through the values given, holding each and sending
+    /// it again as DCS-BIOS re-exports, then sets it to 0. Only that signal's
+    /// word and the end of update are sent, never the rest of the stream.
+    /// One program can hold a COM port: close DCSBIOSBridge, or take this
+    /// port out of it, first.
+    BiosSerial {
+        /// The board's port, such as COM3.
+        #[arg(long)]
+        port: String,
+        /// The catalogue module the sketch was built against, such as
+        /// FA-18C_hornet. Not needed for a raw address.
+        #[arg(long)]
+        module: Option<String>,
+        /// A signal in --module, such as CONSOLES_DIMMER, or a raw
+        /// address:mask:shift in hex.
+        #[arg(long)]
+        signal: String,
+        /// The values to step through, comma separated.
+        #[arg(
+            long,
+            value_delimiter = ',',
+            default_value = "0,16384,32768,49152,65535"
+        )]
+        values: Vec<u16>,
+        /// Seconds to hold each value.
+        #[arg(long, default_value_t = 3)]
+        hold: u64,
+        #[arg(long, default_value_t = 8)]
+        countdown: u32,
+        /// DCSBIOSBridge's and the Arduino library's default.
+        #[arg(long, default_value_t = 250_000)]
+        baud: u32,
+        /// Raise DTR on open. DCSBIOSBridge leaves it low by default; some
+        /// boards reset when it rises.
+        #[arg(long)]
+        dtr: bool,
+        #[arg(long)]
+        catalogue: Option<PathBuf>,
+    },
     /// Catalogue summary, or one module's signals.
     Catalogue {
         #[arg(long)]
@@ -966,6 +1008,29 @@ fn main() -> Result<()> {
             }
             result?
         }
+
+        Command::BiosSerial {
+            port,
+            module,
+            signal,
+            values,
+            hold,
+            countdown,
+            baud,
+            dtr,
+            catalogue,
+        } => bios_serial(
+            &port,
+            module.as_deref(),
+            &signal,
+            &values,
+            hold,
+            countdown,
+            baud,
+            dtr,
+            &catalogue.unwrap_or(paths.catalogue),
+            bios,
+        )?,
 
         Command::Catalogue {
             dir,
@@ -1700,6 +1765,123 @@ fn nightly_only(
 /// can read addresses from a DCS-BIOS release that is no longer installed.
 /// Rebuilding is skipped when the versions already match, which is almost
 /// always, so this costs one small file read.
+/// Step one signal of a DCS-BIOS sketch through `values`, holding each.
+#[allow(clippy::too_many_arguments)]
+fn bios_serial(
+    port: &str,
+    module: Option<&str>,
+    signal: &str,
+    values: &[u16],
+    hold: u64,
+    countdown: u32,
+    baud: u32,
+    dtr: bool,
+    catalogue_dir: &Path,
+    bios: Option<&Path>,
+) -> Result<()> {
+    use std::io::{Read, Write as _};
+
+    let (address, mask, shift) = match parse_watch_triple(signal) {
+        Some(triple) => triple,
+        None => {
+            let key = module.context("--module is needed to find a signal by name")?;
+            let cat = load_catalogue(catalogue_dir, bios)?;
+            let m = cat
+                .module(key)
+                .with_context(|| format!("no catalogue module {key}"))?;
+            let o = m
+                .signal(signal)
+                .and_then(|s| s.primary())
+                .with_context(|| format!("{signal} is not a signal in module {key}"))?;
+            anyhow::ensure!(o.r#type != "string", "{signal} is a string, not a number");
+            (o.address, o.mask.unwrap_or(u16::MAX), o.shift)
+        }
+    };
+    let max = mask.checked_shr(u32::from(shift)).unwrap_or(0);
+    println!("{signal} is {address:#06x} & {mask:#06x} >> {shift}, 0..={max}");
+
+    let mut serial = serialport::new(port, baud)
+        .timeout(Duration::from_millis(10))
+        .dtr_on_open(dtr)
+        .open()
+        .with_context(|| {
+            format!("opening {port}; if DCSBIOSBridge has it, close the bridge or take {port} out of it")
+        })?;
+    println!(
+        "{port} open at {baud} baud, DTR {}",
+        if dtr { "high" } else { "low" }
+    );
+
+    let running = Arc::new(AtomicBool::new(true));
+    {
+        let flag = Arc::clone(&running);
+        ctrlc::set_handler(move || flag.store(false, Ordering::SeqCst))
+            .context("installing the Ctrl-C handler")?;
+    }
+    for n in (1..=countdown).rev() {
+        println!("  starting in {n}...");
+        std::thread::sleep(Duration::from_secs(1));
+    }
+
+    // Anything the board says back, as text: a sketch's switches send
+    // commands such as "UFC_1 1" up the same line.
+    let mut heard = String::new();
+    let mut listen = |serial: &mut Box<dyn serialport::SerialPort>| {
+        let mut buf = [0u8; 256];
+        if let Ok(n) = serial.read(&mut buf) {
+            heard.push_str(&String::from_utf8_lossy(&buf[..n]));
+            while let Some(end) = heard.find('\n') {
+                println!("    board said {:?}", heard[..end].trim_end());
+                heard.drain(..=end);
+            }
+        }
+    };
+
+    let mut image = dsc_bios::Image::new();
+    let mut first = true;
+    for &value in values.iter().chain(std::iter::once(&0)) {
+        if !running.load(Ordering::SeqCst) {
+            break;
+        }
+        image.set(address, mask, shift, value);
+        let label = if value > max {
+            format!("{value} (cut to {})", value & max)
+        } else {
+            value.to_string()
+        };
+        println!("  {signal} = {label}");
+        let until = Instant::now() + Duration::from_secs(hold);
+        while Instant::now() < until && running.load(Ordering::SeqCst) {
+            // As DCS-BIOS does: the whole map again every few hundred ms.
+            let frame = image.frame_all();
+            if first {
+                println!("    frame {}", hex_bytes(&frame));
+                first = false;
+            }
+            serial.write_all(&frame).context("writing the frame")?;
+            serial.flush()?;
+            let next = Instant::now() + Duration::from_millis(300);
+            while Instant::now() < next.min(until) {
+                listen(&mut serial);
+            }
+        }
+    }
+    // Ctrl-C skips the steps left, never the final 0.
+    image.set(address, mask, shift, 0);
+    serial.write_all(&image.frame_all())?;
+    serial.flush()?;
+    println!("  {signal} = 0, done");
+    Ok(())
+}
+
+fn hex_bytes(bytes: &[u8]) -> String {
+    bytes
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 fn load_catalogue(dir: &Path, bios: Option<&Path>) -> Result<Catalogue> {
     let bios_json = catalogue_build::locate_bios_json(dir, bios);
     let fresh = catalogue_build::ensure(&bios_json, dir)

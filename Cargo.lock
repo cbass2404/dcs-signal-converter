@@ -833,6 +833,7 @@ dependencies = [
  "dsc-input",
  "hidapi",
  "serde_json",
+ "serialport",
  "tiny_http",
  "wctrl-hid",
  "windows-sys 0.59.0",

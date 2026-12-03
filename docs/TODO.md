@@ -241,20 +241,12 @@ numbers move and the words do not.
       fonts are worth a per-part glyph height. Then mark `verified` in
       `winctrl.json`. [STATUS.md](STATUS.md), "Built 2026-09-24: the PFP-3N"
 
-- [ ] **Fly DSC boards before `dev_only` comes off.** Everything is built
-      and tested on the PC against the real firmware (`crates/dsc-firmware`);
-      nothing has driven a board yet. On an Uno (serial), a Leonardo (HID) and
-      a Pico (HID, TinyUSB):
-      - [ ] Leonardo and Pico on their own power: pull the cable while lamps
-            are lit, and the lamps go out.
-      - [ ] Uno: stall `loop()` while driven; the converter logs "stopped
-            answering" and catches the board up when it recovers.
-      - [ ] `tools/dsc_probe.py describe`, `walk` and `state` on each board.
-      - [ ] Fly a profile bound to a board in DCS, light by light.
+- [ ] **Fly a DCS-BIOS sketch board before `dev_only` comes off.** The
+      Hornet Sim Shop UFC (COM3) is the board. Tracked in #170.
+      - [ ] Add it through Settings, Boards, and bind its backlight.
+      - [ ] Fly the Hornet with `dcs-signal run`: it follows the console
+            dimmer with the other backlights.
       - [ ] Then take `dev_only` out of `editor/src-tauri/src/boards.rs`.
-
-      What each case should do, and why: "Recovery" in
-      [PROTOCOL-DSC.md](PROTOCOL-DSC.md). Tracked in #132, under #123.
 
 ## Deferred, not scheduled
 
@@ -265,87 +257,13 @@ numbers move and the words do not.
       [STATUS.md](STATUS.md), "Open threads"
 - [ ] **A perceptual response curve for dimmers.** Linear PWM feels wrong at
       the bottom. [STATUS.md](STATUS.md), "Open threads"
-- [ ] **Arduino boards as user-defined devices.** A generic sketch flashed
-      once, the board and its lamps added in the editor, bound per aircraft
-      like any panel. Needs our own protocol (HID, serial or both), a
-      user-owned device file and an Add a device form. Tracked in #123.
-
-      The inventory is now a folder, `data/devices`, one file per maker
-      (`winctrl.json`, `virtual.json`), read by `DeviceInventory::load_dir`.
-      A user's boards go in a `devices` folder of the same shape in the
-      writable folder, read after the shipped one; a key in both is refused
-      today and should become a warning once users can add devices.
-
-      Spec drafted 2026-10-09 in [PROTOCOL-DSC.md](PROTOCOL-DSC.md): HID and
-      serial with one message set, devices describe their lamps with names,
-      and a described device is saved to the user's devices folder so it can
-      be bound unplugged. The reference library is `firmware/DscDevice`
-      (serial, HID on 32u4 and RP2040 TinyUSB, a shift register example),
-      compiled but untested until boards arrive; `tools/dsc_probe.py` drives
-      one without the converter. The `dsc` backend and the editor's Boards
-      section in Settings are built; the section, and every command behind
-      it, works only in a dev checkout until a real board has been flown
-      (`boards.rs`, `dev_only`). Added boards go in `user-devices/boards.json`.
-
-      Hardened 2026-10-09: version negotiation, identity conflicts, malformed
-      messages and recovery are written into the spec with their reasons. A
-      driven board is checked with `STATE` every 2 s and caught up when it
-      drifts or stops answering; native USB boards turn their lamps off when
-      the link goes. `crates/dsc-firmware` builds the real library on the PC
-      against stand-ins and tests the host against it (`DSC_ASAN=1` adds
-      AddressSanitizer; the MSVC bin folder must be on PATH to run it).
-      Waiting on boards: "Fly DSC boards" under Blocked on hardware, #132.
-
-      A profile binding a device the inventory lacks is still refused
-      (`UnknownLed`), so boards never reach one that lacks them: an export
-      leaves out the boards this PC added (`Profile::without_devices`), and
-      removing a board takes it out of every profile that names it first,
-      after a confirm naming them. A dev checkout flies data/defaults, so a
-      board bound while testing lands in a shipped default:
-      `tools/shipped_devices.py` fails CI and the release on that, and on a
-      `dsc` device in data/devices.
-
-      **Lamp names and labels in flash on AVR**, before anyone builds a big
-      panel on an Uno. AVR copies constant data from flash into SRAM at
-      startup, so each lamp's name and label (up to about 50 bytes) comes out
-      of the Uno's 2 KB: around 30 fully labelled lamps would run out. Keep
-      them in flash with `PROGMEM` and read them with `pgm_read_byte` when
-      answering `DESCRIBE`. One code path for every board: the RP2040 core
-      defines `PROGMEM` as nothing and `pgm_read_byte` as a plain read, since
-      its constants already stay in flash, so only AVR changes. The protocol
-      and the converter do not change. Check it with the RAM figure `arduino-cli`
-      prints for a large table, and give the PC stand-in in
-      `crates/dsc-firmware` the same macros so its tests still run.
-
-      **Then a Build Sketch screen**, once the backend has driven a real
-      board: board, transport, model and unit, then rows of pin, name, label,
-      kind and backlight, with a 74HC595 chain as an option, saved as an
-      `.ino` for the Arduino IDE to flash. The value is in per-board pin
-      tables (which pins exist, which dim, which to avoid such as the serial
-      pins 0 and 1), taken from the boards' own documentation and checked on
-      hardware, and in validating names against the protocol's limits.
-      Flashing from the app is out: it would mean bundling arduino-cli and
-      the cores. Configuring lamps over the protocol into EEPROM is out too:
-      the spec writes nothing persistent. A "these pins are buttons" option
-      fits here too, adding a game controller on native USB boards.
-
-      **Maybe a protocol v2: inputs over serial.** A serial board cannot be a
-      game controller and cannot share its COM port with a DCS-BIOS sketch,
-      so today its switches need a second board. v2 would have the board
-      report raw input events and a profile map them to DCS-BIOS commands,
-      keeping aircraft logic out of the sketch. A whole input-binding feature
-      in the engine and editor; wait for someone to ask. See "Buttons and
-      switches" in PROTOCOL-DSC.md.
-
-      The same protocol can serve small commercial makers. Total Controls
-      answered with a command of their own instead (2026-11-06): their Apache
-      MPDs are driven by the `tc` backend, #165. So the spec comes first and is written as its own
-      document beside PROTOCOL-WINCTRL.md, with a capability report (the
-      device says what lamps and channels it has) and a version byte from
-      the start, because outside firmware will ship against it. A
-      self-describing device then needs no device file; our sketch can
-      report itself the same way and shrink the form. Backend is one module
-      in `crates/dsc-cli/src/panels/`, the seam VIRPIL uses.
+- [ ] **Switches on a DCS-BIOS sketch board.** Its switches come up the
+      same COM port as text commands. Passthrough to DCS-BIOS (UDP 7778) as
+      DCSBIOSBridge does is the next feature branch, captured from a real
+      board first; translating them per aircraft, as lights are, is its own
+      enhancement. [STATUS.md](STATUS.md), "Resume here". Our own board
+      protocol (DSC) was dropped 2026-12-03 in favour of stock sketches; the
+      reasons are in the same place.
 - [x] ~~**The 175 ms pass at mission start.**~~ Gone 2026-09-30: it was
       the screens being written from the main loop. Each panel now has its
       own writer thread, and the longest pass in the minute the Mosquito

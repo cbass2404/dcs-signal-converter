@@ -76,13 +76,6 @@ pub fn settings_read() -> Reply<SettingsView> {
 #[tauri::command]
 pub fn settings_save(settings: Settings) -> Reply<()> {
     let paths = Paths::resolve();
-    // The dialog owns the theme and the modifier, not the boards' ports, which
-    // are added with a board; keep whatever the file already allows.
-    let mut settings = settings;
-    if let Ok(on_file) = Settings::load(&paths.settings) {
-        settings.dsc_ports = on_file.dsc_ports;
-        settings.dsc_board_ports = on_file.dsc_board_ports;
-    }
     settings
         .save(&paths.settings)
         .map_err(|e| fail("saving the settings", e))

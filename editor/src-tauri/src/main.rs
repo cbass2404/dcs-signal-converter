@@ -93,9 +93,8 @@ fn devices() -> Reply<Vec<DeviceView>> {
 ///
 /// Only devices on a protocol this build can list are ever reported; any other
 /// reads as not found, which is true as far as the editor can tell. A web
-/// device is not plugged in at all, so it is always there, and a DSC board
-/// counts as there too: which board is which is only known by asking it,
-/// which opens it, and on serial resets it.
+/// device is not plugged in at all, so it is always there. A DCS-BIOS sketch
+/// board is found by its USB identity, as the converter finds it.
 #[tauri::command]
 fn connected_devices() -> Reply<Vec<String>> {
     let paths = Paths::resolve();
@@ -121,7 +120,6 @@ fn connected_devices() -> Reply<Vec<String>> {
         .iter()
         .filter(|d| {
             d.protocol == dsc_config::WEB_PROTOCOL
-                || d.protocol == dsc_config::DSC_PROTOCOL
                 || (d.protocol == dsc_config::DEFAULT_PROTOCOL && pids.contains(&d.usb_pid))
                 || (d.protocol == dsc_config::TC_PROTOCOL && tc_pids.contains(&d.usb_pid))
                 || (d.protocol == dsc_config::SKETCH_PROTOCOL
@@ -690,10 +688,8 @@ fn main() {
             settings::controller_capture,
             settings::controller_capture_cancel,
             boards::boards_list,
-            boards::board_add,
             boards::board_remove_plan,
             boards::board_remove,
-            boards::board_port_forget,
             boards::sketch_ports,
             boards::bios_target,
             boards::sketch_add,

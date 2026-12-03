@@ -33,7 +33,7 @@ fn board(key: &str, lamps: &[&str]) -> DeviceSpec {
         .map(|(i, n)| format!(r#"{{"index": {i}, "name": "{n}", "kind": "indicator", "max": 1}}"#))
         .collect();
     serde_json::from_str(&format!(
-        r#"{{"key": "{key}", "display_name": "{key}", "protocol": "dsc", "usb_pid": 0,
+        r#"{{"key": "{key}", "display_name": "{key}", "protocol": "dcs-bios-sketch", "usb_pid": 0,
             "parts": [{{"part_id": 0, "leds": [{}]}}]}}"#,
         leds.join(",")
     ))
@@ -85,7 +85,7 @@ fn a_board_with_a_shipped_key_is_left_out_saying_so() {
     assert!(notes[0].contains("left out"));
     assert_ne!(
         inv.device("TAKEOFF_PLANEL_2").unwrap().protocol,
-        "dsc",
+        dsc_config::SKETCH_PROTOCOL,
         "the shipped one stands"
     );
 }

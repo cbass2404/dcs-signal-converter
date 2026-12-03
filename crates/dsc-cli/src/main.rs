@@ -762,7 +762,7 @@ fn main() -> Result<()> {
             // Asks every protocol this build knows, so a panel of a brand the
             // user has just plugged in shows up here even before anything can
             // drive it. The diagnostics below it stay single-protocol.
-            let mut protocols = panels::all(&paths.settings)?;
+            let mut protocols = panels::all()?;
             for protocol in protocols.iter_mut() {
                 for line in protocol.lines() {
                     println!("{line}");
@@ -3373,7 +3373,7 @@ fn run(
 
     // Only drive hardware that is actually plugged in. A shared profile may
     // name panels this user does not own, which is not an error.
-    let mut protocols = panels::all(settings_path)?;
+    let mut protocols = panels::all()?;
     protocols.retain(|p| !skip_protocols.iter().any(|s| s == p.name()));
     for name in skip_protocols {
         kept!("panels   skipping every {name} device, as asked");

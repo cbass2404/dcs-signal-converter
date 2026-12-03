@@ -2,8 +2,8 @@
 //! user devices folder and never in a profile.
 //!
 //! Each board is an ordinary inventory entry in one file, so it loads the way
-//! the shipped ones do: what a DSC board said about itself (see the
-//! `dsc-device` crate), or the outputs a user declared for a DCS-BIOS sketch.
+//! the shipped ones do: the outputs a user declared for a DCS-BIOS sketch
+//! (see the `dsc-device` crate).
 //! Adding a board that is already there replaces its entry.
 //!
 //! **The rows that bind them live here too**, one file per profile under

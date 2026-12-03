@@ -8,8 +8,6 @@
 
 import {
   biosTarget,
-  boardAdd,
-  boardPortForget,
   boardRemove,
   boardRemovePlan,
   boardsList,
@@ -26,11 +24,11 @@ import { confirmAction } from "./confirm";
 import { signalPicker } from "./typeahead";
 import type {
   BiosTarget,
-  BoardsView,
   ControllerButton,
   ModifierKey,
   ModuleChoice,
   PageModifier,
+  SavedBoard,
   Settings,
   SettingsView,
   SignalView,
@@ -311,81 +309,27 @@ function open(
   close.focus();
 }
 
-const BOARDS_NOTE =
-  "Development only. Adding asks the board what it has, which resets a serial board, and keeps what it said. A serial port is allowed for the converter as it is added.";
-
 /**
- * Boards the user adds: where one could be, and those added. Two kinds: a
- * board that describes itself, asked what it has, and one running a stock
- * DCS-BIOS sketch, declared light by light.
+ * Boards the user adds, for now those running a stock DCS-BIOS sketch: the
+ * form to add one, and those added.
  */
 function boardsSection(changed: () => void): HTMLDivElement {
   const section = document.createElement("div");
-  const [kindField, kind] = choice<"dsc" | "sketch">(
-    "Boards (development)",
-    [
-      ["dsc", "Board that describes itself (DscDevice)"],
-      ["sketch", "DCS-BIOS Arduino sketch"],
-    ],
-    "dsc",
-  );
-  const [field, place] = choice<string>("Place", [], "");
-  const add = document.createElement("button");
-  add.textContent = "Add board";
-  const forget = document.createElement("button");
-  forget.textContent = "Forget port";
-  const buttons = document.createElement("div");
-  buttons.append(add, forget);
-  const dsc = document.createElement("div");
-  dsc.append(field, buttons, note(BOARDS_NOTE));
   const status = note("");
   const saved = document.createElement("div");
-  const sketch = sketchForm(
-    (text, bad) => say(text, bad),
-    () => {
-      changed();
-      void refresh();
-    },
-  );
-  sketch.node.hidden = true;
-  section.append(kindField, dsc, sketch.node, status, saved);
-  kind.addEventListener("change", () => {
-    const isSketch = kind.value === "sketch";
-    dsc.hidden = isSketch;
-    sketch.node.hidden = !isSketch;
-    say("");
-    if (isSketch) sketch.show();
-  });
-
-  let view: BoardsView = { places: [], saved: [] };
 
   const say = (text: string, bad = false): void => {
     status.textContent = text;
     status.classList.toggle("bad", bad);
   };
 
-  const draw = (): void => {
-    const was = place.value;
-    place.replaceChildren();
-    for (const p of view.places) {
-      const option = document.createElement("option");
-      option.value = p.place;
-      const where = p.serial ? p.place : "HID";
-      option.textContent = `${where}${p.what ? ` ${p.what}` : ""}${p.allowed ? " (allowed)" : ""}`;
-      place.append(option);
-    }
-    if (view.places.some((p) => p.place === was)) place.value = was;
-    const chosen = view.places.find((p) => p.place === place.value);
-    add.disabled = !chosen;
-    forget.hidden = !chosen?.allowed;
+  const draw = (boards: SavedBoard[]): void => {
     saved.replaceChildren();
-    for (const b of view.saved) {
+    for (const b of boards) {
       const row = document.createElement("div");
       const text = note(
-        `${b.display_name}, ${b.lamps} lamps${b.port ? `, on ${b.port}` : ""}${
-          b.missing
-            ? `. ${b.port} is not plugged in; if the board's cable moved to another USB socket, add it again on its new port.`
-            : ""
+        `${b.display_name}, ${b.lamps} ${b.lamps === 1 ? "light" : "lights"}${
+          b.missing ? ", not plugged in" : b.port ? `, on ${b.port}` : ""
         }`,
       );
       const remove = document.createElement("button");
@@ -397,6 +341,14 @@ function boardsSection(changed: () => void): HTMLDivElement {
     }
   };
 
+  const refresh = async (): Promise<void> => {
+    try {
+      draw(await boardsList());
+    } catch (e) {
+      say(String(e), true);
+    }
+  };
+
   // Profiles that bind the board lose those rows first, so none is left
   // naming a device that is gone; asked about by name beforehand.
   const removeBoard = async (key: string, name: string): Promise<void> => {
@@ -404,7 +356,7 @@ function boardsSection(changed: () => void): HTMLDivElement {
       const profiles = await boardRemovePlan(key);
       if (profiles.length > 0) {
         const ok = await confirmAction(
-          `Remove ${name}?\n\nIts lamps and screens come out of these profiles:\n${profiles.join("\n")}\n\nAdding the board again does not bring them back.`,
+          `Remove ${name}?\n\nIts lights come out of these profiles:\n${profiles.join("\n")}\n\nAdding the board again does not bring them back.`,
           "Remove",
           profiles,
         );
@@ -423,46 +375,12 @@ function boardsSection(changed: () => void): HTMLDivElement {
     }
   };
 
-  const refresh = async (): Promise<void> => {
-    try {
-      view = await boardsList();
-      draw();
-    } catch (e) {
-      say(String(e), true);
-    }
-  };
-
-  place.addEventListener("change", draw);
-  add.addEventListener("click", () => {
-    const chosen = place.value;
-    add.disabled = true;
-    say(`Asking ${chosen.startsWith("COM") ? chosen : "the board"}...`);
-    void boardAdd(chosen).then(
-      (b) => {
-        changed();
-        say(
-          b.replaced
-            ? `${b.display_name} was already added; its lamps were updated, ${b.lamps} lamps. If this is a second board, give it its own unit in its sketch.`
-            : `${b.display_name} added, ${b.lamps} lamps.`,
-        );
-        void refresh();
-      },
-      (e: unknown) => {
-        say(String(e), true);
-        add.disabled = false;
-      },
-    );
+  const form = sketchForm(say, () => {
+    changed();
+    void refresh();
   });
-  forget.addEventListener("click", () => {
-    void boardPortForget(place.value).then(
-      () => {
-        say(`${place.value} is no longer opened by the converter.`);
-        void refresh();
-      },
-      (e: unknown) => say(String(e), true),
-    );
-  });
-
+  section.append(form.node, status, saved);
+  form.show();
   void refresh();
   return section;
 }
@@ -512,7 +430,7 @@ function sketchForm(
   added: () => void,
 ): { node: HTMLDivElement; show: () => void } {
   const node = document.createElement("div");
-  const [portField, port] = choice<string>("Port", [], "");
+  const [portField, port] = choice<string>("DCS-BIOS sketch board (development): port", [], "");
   const [nameField, name] = textField("Name", "as the profile page will list it");
   const lights = document.createElement("div");
   const more = document.createElement("button");

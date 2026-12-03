@@ -35,7 +35,7 @@ pub const REGISTRY_DCS: &str = "DcsDir";
 /// The device inventory's folder in `data`: one file per maker.
 pub const DEVICES: &str = "devices";
 
-/// Boards the user added, which describe themselves, in the folder the user's
+/// Boards the user added, such as DCS-BIOS sketch boards, in the folder the user's
 /// files are written to. Never shipped, so an update leaves it alone.
 pub const USER_DEVICES: &str = "user-devices";
 

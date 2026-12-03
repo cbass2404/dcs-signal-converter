@@ -18,7 +18,15 @@ use dsc_config::{
 use serialport::{SerialPortInfo, SerialPortType};
 use thiserror::Error;
 
-use crate::describe::key;
+/// A key from a name: each part reduced to letters, digits and underscores,
+/// joined by underscores, empty parts left out. `"Hornet Sim Shop UFC"` is
+/// `Hornet_Sim_Shop_UFC`, so the same name makes the same key on every PC.
+fn key(name: &str) -> String {
+    name.split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect::<Vec<_>>()
+        .join("_")
+}
 
 /// A USB serial port as the system lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -126,7 +134,7 @@ pub enum SketchError {
 /// only in spacing or punctuation are the same name and refused.
 pub fn spec(name: &str, place: SerialPlace, outputs: &[Output]) -> Result<DeviceSpec, SketchError> {
     let name = name.trim();
-    let device_key = key("", name, "");
+    let device_key = key(name);
     if device_key.is_empty() {
         return Err(SketchError::NoName);
     }
@@ -140,7 +148,7 @@ pub fn spec(name: &str, place: SerialPlace, outputs: &[Output]) -> Result<Device
     let mut leds = Vec::with_capacity(outputs.len());
     for (i, out) in outputs.iter().enumerate() {
         let label = out.label.trim();
-        let lamp = key("", label, "");
+        let lamp = key(label);
         if lamp.is_empty() {
             return Err(SketchError::Unnamed(i + 1));
         }

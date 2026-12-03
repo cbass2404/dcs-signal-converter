@@ -767,10 +767,6 @@ pub const DEFAULT_PROTOCOL: &str = "wctrl";
 /// The protocol of a screen drawn in a web page rather than on a panel.
 pub const WEB_PROTOCOL: &str = "web";
 
-/// The protocol of a board that describes its own lamps, over HID or serial.
-/// See docs/PROTOCOL-DSC.md.
-pub const DSC_PROTOCOL: &str = "dsc";
-
 /// The protocol of the Total Controls panels: a backlight level in a feature
 /// report. See crates/dsc-cli/src/panels/tc.rs.
 pub const TC_PROTOCOL: &str = "tc";

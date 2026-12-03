@@ -624,36 +624,15 @@ export interface SettingsView extends Settings {
   dev: boolean;
 }
 
-/** Somewhere a self-describing board could be. */
-export interface BoardPlace {
-  /** A COM port's name, or a HID path. */
-  place: string;
-  serial: boolean;
-  /** What USB says is there, when it says. */
-  what: string;
-  /** A serial port the converter may open. */
-  allowed: boolean;
-}
-
 /** A board the user added. */
 export interface SavedBoard {
   key: string;
   display_name: string;
   lamps: number;
-  /** The serial port it was added on; null for a HID board. */
+  /** The serial port it is on now, or was added on when it is not there. */
   port: string | null;
-  /** That port is not there now. */
+  /** It is not plugged in now. */
   missing: boolean;
-}
-
-export interface AddedBoard extends SavedBoard {
-  /** One by the same key was there already: this board again, or a second with the same identity. */
-  replaced: boolean;
-}
-
-export interface BoardsView {
-  places: BoardPlace[];
-  saved: SavedBoard[];
 }
 
 /** A USB serial port a DCS-BIOS sketch board could be on. */

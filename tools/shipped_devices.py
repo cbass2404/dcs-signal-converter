@@ -9,8 +9,9 @@ profiles, so binding a test board there writes it into a shipped default.
 Shipped, that profile names a device nobody else has, and every user's copy
 of it is refused. So this refuses:
 
-  * a device in data/devices on the "dsc" or "dcs-bios-sketch" protocol:
-    those are only ever added by the user, so one here is a test board
+  * a device in data/devices on the "dcs-bios-sketch" protocol, or the
+    dropped "dsc" one: those are only ever added by the user, so one here is
+    a test board
   * a default profile in data/defaults naming a device data/devices lacks,
     in a binding, a lamp it mirrors, a display field, the disabled list,
     follows or screens

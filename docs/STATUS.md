@@ -31,6 +31,21 @@ the maker said. We take DCSBIOSBridge's place on the port and send frames
 holding only the outputs the user declared. Decided with Cory: no vendor
 presets, every such board is a user device the user adds and declares.
 
+**Dropped 2026-12-03: our own board protocol (DSC, `firmware/DscDevice`).**
+Decided with Cory. A stock DCS-BIOS sketch, added and declared through the
+form below, covers what DSC was for, and boards already flashed for
+DCS-BIOS work without reflashing, which is most hobbyist hardware. DSC's
+one real advantage, a board saying what it has, saved typing only.
+DCS-BIOS addresses never move between releases, so a declared light stays
+right. DSC was never flown and the library never published, so nobody
+loses anything. Removed: the protocol spec, the Arduino library and its PC
+build (`dsc-firmware`), `tools/dsc_probe.py`, the `dsc` backend, the
+editor's DSC half of Boards, and the `dsc_ports` settings (old files still
+load; unknown fields are ignored). `dsc-device` now holds only the sketch
+code. All of it is in git history before this change. Switches over serial
+are the next feature branch: passthrough first, translation per aircraft
+as its own enhancement.
+
 - **Done and flown:** `dsc_bios::Image` (frame writer, whole words, end of
   update at 0xfffe) and `dcs-signal bios-serial` (committed). The board
   followed it smoothly across 0..65535, DTR low.
@@ -63,18 +78,16 @@ presets, every such board is a user device the user adds and declares.
     Devices, Inactive Devices, Devices not found, and a user board's header
     says "added by you". The not-found lead drops "Supported" once a user
     board is in it.
-  - Settings, Boards (development): a kind choice, self-describing board
-    or DCS-BIOS Arduino sketch. The sketch form: USB serial port (a port
+  - Settings, Boards (development): the sketch form: USB serial port (a port
     an added board is on is disabled), name (prefilled from USB), then
     "+ light" rows: name, aircraft (or Raw address), signal search (Learn
     off: it watches only the open profile's module), address, mask, shift
     (prefilled from `bios_target`, editable; edited away from the pick, it
     saves with no module or signal), and Backlight. Commands
-    `sketch_ports`, `bios_target`, `sketch_add`, all dev-only like the DSC
-    ones. The port is never opened. The busy-port warning is a line in the
+    `sketch_ports`, `bios_target`, `sketch_add`, all dev-only. The port is never opened. The busy-port warning is a line in the
     form's note.
-  - `tools/shipped_devices.py` refuses a `dcs-bios-sketch` device as it
-    does `dsc`.
+  - `tools/shipped_devices.py` refuses a `dcs-bios-sketch` (or `dsc`)
+    device in `data/devices`.
 - **Set up locally (gitignored):** `data/user-devices/boards.json` holds
   `HSS_UFC`, and `data/user-devices/bindings/fa-18.json` mirrors
   `CarrierAce_MFD_C` `INST_PNL_Backlight` like every other Hornet backlight.

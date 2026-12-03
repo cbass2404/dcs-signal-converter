@@ -643,6 +643,8 @@ export interface SketchPort {
   what: string;
   /** The added board found on this port, by name, if one is. */
   taken_by: string | null;
+  /** That board's key. */
+  taken_key: string | null;
 }
 
 /** Where a DCS-BIOS sketch reads an output: a field of one word of the export stream. */
@@ -656,18 +658,24 @@ export interface BiosTarget {
   shift: number;
 }
 
-/** A profile a new board's backlights will follow something in. */
-export interface BacklightPlan {
-  profile: string;
-  /** The panel and lamp they follow. */
-  follows: string;
-}
-
 /** One light of a sketch board, as it is declared. */
 export interface SketchOutput {
   label: string;
   backlight: boolean;
   target: BiosTarget;
+  /** Its lamp name, for a light the board already had; held through a new label. */
+  name?: string;
+}
+
+/** A board as it was added, for editing. */
+export interface BoardSetup {
+  key: string;
+  display_name: string;
+  /** The port it is on now; null when it is not plugged in. */
+  port: string | null;
+  /** The port it was last seen on. */
+  last_port: string;
+  lights: (SketchOutput & { name: string })[];
 }
 
 export interface ConverterState {

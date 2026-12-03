@@ -6,31 +6,18 @@
 // things on this page that are not about one profile, Import and Manage
 // Converter, moved here to keep the header short. Laid out like converter.ts.
 
-import {
-  boardRemove,
-  boardRemovePlan,
-  boardsList,
-  controllerCapture,
-  controllerCaptureCancel,
-  settingsRead,
-  settingsSave,
-} from "./api";
-import { confirmAction } from "./confirm";
+import { controllerCapture, controllerCaptureCancel, settingsRead, settingsSave } from "./api";
 import type {
   ControllerButton,
   ModifierKey,
   PageModifier,
-  SavedBoard,
   Settings,
   SettingsView,
   Theme,
 } from "./types";
 
-/**
- * What the dialog closed on: nothing, one of the dialogs it hands on to, or
- * "boards" when boards were added or removed and the device list is stale.
- */
-export type SettingsExit = null | "import" | "converter" | "boards";
+/** What the dialog closed on: nothing, or one of the dialogs it hands on to. */
+export type SettingsExit = null | "import" | "converter";
 
 /** Draw the window in a theme. System leaves it to Windows, as the stylesheet always did. */
 export function applyTheme(theme: Theme): void {
@@ -246,13 +233,6 @@ function open(
   another.addEventListener("click", () => void capture());
   dialog.append(modifierField, missing, modifierNote, anotherRow);
 
-  let boardsChanged = false;
-  dialog.append(
-    boardsSection(() => {
-      boardsChanged = true;
-    }),
-  );
-
   const importButton = document.createElement("button");
   importButton.textContent = "Import profile...";
   const converterButton = document.createElement("button");
@@ -278,94 +258,19 @@ function open(
     resolve(exit);
   };
 
-  close.addEventListener("click", () => finish(boardsChanged ? "boards" : null));
+  close.addEventListener("click", () => finish(null));
   importButton.addEventListener("click", () => finish("import"));
   converterButton.addEventListener("click", () => finish("converter"));
-  dialog.addEventListener("close", () => finish(boardsChanged ? "boards" : null));
+  dialog.addEventListener("close", () => finish(null));
   dialog.addEventListener("click", (e) => {
     if (e.target !== dialog) return;
     const r = dialog.getBoundingClientRect();
     const inside =
       e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-    if (!inside) finish(boardsChanged ? "boards" : null);
+    if (!inside) finish(null);
   });
 
   document.body.append(dialog);
   dialog.showModal();
   close.focus();
-}
-
-/**
- * The boards the user added, each with Remove. Adding one is New device on
- * the Profiles page; this is only where they are managed. Hidden while there
- * are none.
- */
-function boardsSection(changed: () => void): HTMLDivElement {
-  const section = document.createElement("div");
-  section.hidden = true;
-  const heading = note("Devices you added");
-  const status = note("");
-  const saved = document.createElement("div");
-
-  const say = (text: string, bad = false): void => {
-    status.textContent = text;
-    status.classList.toggle("bad", bad);
-  };
-
-  const draw = (boards: SavedBoard[]): void => {
-    section.hidden = boards.length === 0 && !status.textContent;
-    saved.replaceChildren();
-    for (const b of boards) {
-      const row = document.createElement("div");
-      const text = note(
-        `${b.display_name}, ${b.lamps} ${b.lamps === 1 ? "light" : "lights"}${
-          b.missing ? ", not plugged in" : b.port ? `, on ${b.port}` : ""
-        }`,
-      );
-      const remove = document.createElement("button");
-      remove.className = "small";
-      remove.textContent = "Remove";
-      remove.addEventListener("click", () => void removeBoard(b.key, b.display_name));
-      row.append(text, remove);
-      saved.append(row);
-    }
-  };
-
-  const refresh = async (): Promise<void> => {
-    try {
-      draw(await boardsList());
-    } catch (e) {
-      say(String(e), true);
-    }
-  };
-
-  // Profiles that bind the board lose those rows first, so none is left
-  // naming a device that is gone; asked about by name beforehand.
-  const removeBoard = async (key: string, name: string): Promise<void> => {
-    try {
-      const profiles = await boardRemovePlan(key);
-      if (profiles.length > 0) {
-        const ok = await confirmAction(
-          `Remove ${name}?\n\nIts lights come out of these profiles:\n${profiles.join("\n")}\n\nAdding the board again does not bring them back.`,
-          "Remove",
-          profiles,
-        );
-        if (!ok) return;
-      }
-      const touched = await boardRemove(key);
-      changed();
-      say(
-        touched.length > 0
-          ? `${name} removed, and taken out of ${touched.join(", ")}.`
-          : `${name} removed.`,
-      );
-      await refresh();
-    } catch (e) {
-      say(String(e), true);
-    }
-  };
-
-  section.append(heading, saved, status);
-  void refresh();
-  return section;
 }

@@ -60,6 +60,8 @@ pub struct SketchPort {
     pub what: String,
     /// The added board found on this port, by name, if one is.
     pub taken_by: Option<String>,
+    /// That board's key, so the window editing it knows the port is its own.
+    pub taken_key: Option<String>,
 }
 
 /// Every USB serial port there now, for a sketch board to be added on.
@@ -72,18 +74,19 @@ pub fn sketch_ports() -> Reply<Vec<SketchPort>> {
         user_devices::read(&paths.user_devices).map_err(|e| fail("reading the added boards", e))?;
     Ok(usb
         .iter()
-        .map(|port| SketchPort {
-            place: port.name.clone(),
-            what: port.what.clone(),
-            taken_by: added
-                .iter()
-                .find(|d| {
-                    d.serial
-                        .as_ref()
-                        .and_then(|p| sketch::find(p, &usb))
-                        .is_some_and(|p| p.name == port.name)
-                })
-                .map(|d| d.display_name.clone()),
+        .map(|port| {
+            let on = added.iter().find(|d| {
+                d.serial
+                    .as_ref()
+                    .and_then(|p| sketch::find(p, &usb))
+                    .is_some_and(|p| p.name == port.name)
+            });
+            SketchPort {
+                place: port.name.clone(),
+                what: port.what.clone(),
+                taken_by: on.map(|d| d.display_name.clone()),
+                taken_key: on.map(|d| d.key.clone()),
+            }
         })
         .collect())
 }
@@ -121,30 +124,126 @@ pub struct SketchOutput {
     #[serde(default)]
     pub backlight: bool,
     pub target: dsc_config::BiosTarget,
+    /// Its lamp name, for a light the board already had. Rows in every
+    /// profile are keyed by it, so it holds through a new label.
+    #[serde(default)]
+    pub name: Option<String>,
 }
 
-/// The board `sketch_add` would keep, checked as it checks it, and the USB
-/// ports there now.
+/// A board as it was added, for the window to edit.
+#[derive(serde::Serialize)]
+pub struct BoardSetup {
+    pub key: String,
+    pub display_name: String,
+    /// The port it is on now; None when it is not plugged in.
+    pub port: Option<String>,
+    /// The port it was last seen on.
+    pub last_port: String,
+    pub lights: Vec<LightSetup>,
+}
+
+/// One light of a board as it was added.
+#[derive(serde::Serialize)]
+pub struct LightSetup {
+    pub name: String,
+    pub label: String,
+    pub backlight: bool,
+    pub target: dsc_config::BiosTarget,
+}
+
+/// The board `key` as it was added. Opens nothing.
+#[tauri::command]
+pub fn board_setup(key: String) -> Reply<BoardSetup> {
+    let paths = Paths::resolve();
+    let added =
+        user_devices::read(&paths.user_devices).map_err(|e| fail("reading the added boards", e))?;
+    let spec = added
+        .iter()
+        .find(|d| d.key == key)
+        .ok_or("That board is no longer added.")?;
+    let usb = sketch::usb_ports();
+    let place = spec.serial.as_ref();
+    Ok(BoardSetup {
+        key: spec.key.clone(),
+        display_name: spec.display_name.clone(),
+        port: place
+            .and_then(|p| sketch::find(p, &usb))
+            .map(|p| p.name.clone()),
+        last_port: place.map(|p| p.port.clone()).unwrap_or_default(),
+        lights: spec
+            .leds()
+            .map(|(_, led)| LightSetup {
+                name: led.name.clone(),
+                label: if led.label.is_empty() {
+                    led.name.clone()
+                } else {
+                    led.label.clone()
+                },
+                backlight: led.backlight,
+                target: led.bios.clone().unwrap_or(dsc_config::BiosTarget {
+                    module: String::new(),
+                    signal: String::new(),
+                    address: 0,
+                    mask: u16::MAX,
+                    shift: 0,
+                }),
+            })
+            .collect(),
+    })
+}
+
+/// The board `sketch_add` or `sketch_edit` would keep, checked as they check
+/// it, the USB ports there now, and the board as it was before, when
+/// `editing` names one. An edited board given no `place` stays where it is,
+/// plugged in or not.
 fn sketch_board(
     paths: &Paths,
+    editing: Option<&str>,
     name: &str,
     place: &str,
     outputs: Vec<SketchOutput>,
-) -> Reply<(dsc_config::DeviceSpec, Vec<UsbPort>)> {
+) -> Reply<(
+    dsc_config::DeviceSpec,
+    Vec<UsbPort>,
+    Option<dsc_config::DeviceSpec>,
+)> {
     let usb = sketch::usb_ports();
-    let port = usb
+    let added =
+        user_devices::read(&paths.user_devices).map_err(|e| fail("reading the added boards", e))?;
+    let old = match editing {
+        Some(key) => Some(
+            added
+                .iter()
+                .find(|d| d.key == key)
+                .cloned()
+                .ok_or("That board is no longer added.")?,
+        ),
+        None => None,
+    };
+    let others: Vec<&dsc_config::DeviceSpec> = added
         .iter()
-        .find(|p| p.name.eq_ignore_ascii_case(place))
-        .ok_or_else(|| format!("{place} is not plugged in now."))?;
+        .filter(|d| Some(d.key.as_str()) != editing)
+        .collect();
+    let (at, port) = match old.as_ref().and_then(|o| o.serial.clone()) {
+        Some(kept) if place.is_empty() => (kept, None),
+        _ => {
+            let port = usb
+                .iter()
+                .find(|p| p.name.eq_ignore_ascii_case(place))
+                .ok_or_else(|| format!("{place} is not plugged in now."))?;
+            (sketch::place_of(port), Some(port))
+        }
+    };
     let outputs: Vec<sketch::Output> = outputs
         .into_iter()
         .map(|o| sketch::Output {
             label: o.label,
             target: o.target,
             backlight: o.backlight,
+            name: o.name,
         })
         .collect();
-    let spec = sketch::spec(name, sketch::place_of(port), &outputs).map_err(|e| e.to_string())?;
+    let mut spec = sketch::spec(name, at, &outputs).map_err(|e| e.to_string())?;
     let (shipped, _) = paths
         .inventory()
         .map_err(|e| fail("reading the inventory", e))?;
@@ -154,48 +253,45 @@ fn sketch_board(
             spec.display_name
         ));
     }
-    let added =
-        user_devices::read(&paths.user_devices).map_err(|e| fail("reading the added boards", e))?;
-    if let Some(same) = added.iter().find(|d| d.key == spec.key) {
+    if let Some(same) = others.iter().find(|d| d.key == spec.key) {
         return Err(format!(
             "You already have a board called {}. Give this one another name, or remove that one first.",
             same.display_name
         ));
     }
-    if let Some(same) = added.iter().find(|d| {
-        d.serial
-            .as_ref()
-            .and_then(|p| sketch::find(p, &usb))
-            .is_some_and(|p| p.name == port.name)
-    }) {
-        return Err(format!(
-            "{} is already added on {}. Remove it first to add the board again.",
-            same.display_name, port.name
-        ));
+    if let Some(port) = port {
+        if let Some(same) = others.iter().find(|d| {
+            d.serial
+                .as_ref()
+                .and_then(|p| sketch::find(p, &usb))
+                .is_some_and(|p| p.name == port.name)
+        }) {
+            return Err(format!(
+                "{} is already added on {}. Remove it first to add the board again.",
+                same.display_name, port.name
+            ));
+        }
     }
-    Ok((spec, usb))
+    // Every profile's rows name the board by its key, so a renamed board
+    // keeps the key it was added with.
+    if let Some(old) = &old {
+        spec.key = old.key.clone();
+    }
+    Ok((spec, usb, old))
 }
 
-/// One profile a new board's backlights will follow something in.
-#[derive(serde::Serialize)]
-pub struct BacklightPlan {
-    pub profile: String,
-    /// The panel and lamp they follow, as the window names them.
-    pub follows: String,
-}
-
-/// What adding the board would do, for the window to show before it does:
-/// the same checks as `sketch_add`, refused the same way, and the profiles
-/// whose backlights it would follow. Writes nothing.
+/// Check a board as adding or editing it would, refused the same way, so
+/// the window can ask about it only once it would be kept. With `key`, the
+/// board it names is being edited. Writes nothing.
 #[tauri::command]
-pub fn sketch_add_plan(
+pub fn sketch_check(
+    key: Option<String>,
     name: String,
     place: String,
     outputs: Vec<SketchOutput>,
-) -> Reply<Vec<BacklightPlan>> {
+) -> Reply<()> {
     let paths = Paths::resolve();
-    let (spec, _) = sketch_board(&paths, &name, &place, outputs)?;
-    follow_backlights(&paths, &spec, false)
+    sketch_board(&paths, key.as_deref(), &name, &place, outputs).map(|_| ())
 }
 
 /// Keep a DCS-BIOS sketch board on `place` with the lights declared. The
@@ -204,37 +300,62 @@ pub fn sketch_add_plan(
 #[tauri::command]
 pub fn sketch_add(name: String, place: String, outputs: Vec<SketchOutput>) -> Reply<SavedBoard> {
     let paths = Paths::resolve();
-    let (spec, usb) = sketch_board(&paths, &name, &place, outputs)?;
+    let (spec, usb, _) = sketch_board(&paths, None, &name, &place, outputs)?;
     user_devices::save(&paths.user_devices, &spec).map_err(|e| fail("saving the board", e))?;
-    follow_backlights(&paths, &spec, true)?;
-    Ok(saved(&spec, &usb))
-}
-
-/// Start a new board's backlights following, in each profile, the lamp most
-/// of that profile's backlights follow, so the board dims with the rest
-/// without being bound by hand. A profile with no backlight set up, or with
-/// a row for the lamp already, is left alone. The rows go to the user's own
-/// folder, as every row for their boards does. With `write` false nothing is
-/// saved: it only says what it would do.
-fn follow_backlights(
-    paths: &Paths,
-    spec: &dsc_config::DeviceSpec,
-    write: bool,
-) -> Reply<Vec<BacklightPlan>> {
-    let mut plan = Vec::new();
     let backlights: Vec<&dsc_config::Led> = spec
         .leds()
         .map(|(_, led)| led)
         .filter(|led| led.backlight)
         .collect();
-    if backlights.is_empty() {
-        return Ok(plan);
-    }
-    let (inventory, _) = paths
-        .inventory()
-        .map_err(|e| fail("reading the inventory", e))?;
+    follow_backlights(&paths, &spec.key, &backlights)?;
+    Ok(saved(&spec, &usb))
+}
+
+/// Keep the board `key` as now declared. Its key and the lamp names of the
+/// lights it already had hold, so every profile's rows stay bound. A light
+/// taken off comes out of every profile; one newly made a backlight follows
+/// the pit as an added one does. Another light given the name of one taken
+/// off starts unbound: it is not the light those rows were for.
+#[tauri::command]
+pub fn sketch_edit(
+    key: String,
+    name: String,
+    place: String,
+    outputs: Vec<SketchOutput>,
+) -> Reply<SavedBoard> {
+    let paths = Paths::resolve();
+    let kept: std::collections::BTreeSet<String> =
+        outputs.iter().filter_map(|o| o.name.clone()).collect();
+    let (spec, usb, old) = sketch_board(&paths, Some(&key), &name, &place, outputs)?;
+    let old = old.ok_or("That board is no longer added.")?;
+    let gone: std::collections::BTreeSet<String> = old
+        .leds()
+        .map(|(_, led)| led.name.clone())
+        .filter(|n| !kept.contains(n))
+        .collect();
+    drop_lamps(&paths, &key, &gone)?;
+    user_devices::save(&paths.user_devices, &spec).map_err(|e| fail("saving the board", e))?;
+    let was_backlight: std::collections::BTreeSet<&str> = old
+        .leds()
+        .map(|(_, led)| led)
+        .filter(|led| led.backlight && kept.contains(&led.name))
+        .map(|led| led.name.as_str())
+        .collect();
+    let newly: Vec<&dsc_config::Led> = spec
+        .leds()
+        .map(|(_, led)| led)
+        .filter(|led| led.backlight && !was_backlight.contains(led.name.as_str()))
+        .collect();
+    follow_backlights(&paths, &spec.key, &newly)?;
+    Ok(saved(&spec, &usb))
+}
+
+/// Every profile in the active folder, as its file and the profile, joined
+/// with the user's rows, by file name. One that will not read is skipped: it
+/// is reported where it is opened.
+fn active_profiles(paths: &Paths) -> Vec<(std::path::PathBuf, dsc_config::Profile)> {
     let Ok(dir) = std::fs::read_dir(&paths.profiles.active) else {
-        return Ok(plan);
+        return Vec::new();
     };
     let mut files: Vec<_> = dir
         .flatten()
@@ -242,75 +363,93 @@ fn follow_backlights(
         .filter(|p| p.extension().is_some_and(|x| x == "json"))
         .collect();
     files.sort();
-    for file in files {
-        // One that will not read is skipped: it is reported where it is opened.
-        let Ok(mut profile) = user_devices::load_joined(&paths.user_devices, &file) else {
-            continue;
-        };
+    files
+        .into_iter()
+        .filter_map(|p| {
+            user_devices::load_joined(&paths.user_devices, &p)
+                .ok()
+                .map(|profile| (p, profile))
+        })
+        .collect()
+}
+
+/// Take the lamps `gone` of board `key` out of every profile: their own
+/// rows, and their place as what another lamp mirrors, which leaves that
+/// lamp unconfigured rather than pointing at nothing.
+fn drop_lamps(paths: &Paths, key: &str, gone: &std::collections::BTreeSet<String>) -> Reply<()> {
+    if gone.is_empty() {
+        return Ok(());
+    }
+    let named = |device: &str, led: &str| device == key && gone.contains(led);
+    for (file, mut profile) in active_profiles(paths) {
+        let before = profile.bindings.len();
+        profile.bindings.retain(|b| !named(&b.device, &b.led));
+        let mut changed = profile.bindings.len() != before;
+        for b in &mut profile.bindings {
+            let mirrors = match (&b.same_as, &b.same_as_device) {
+                (Some(led), Some(device)) => named(device, led),
+                _ => false,
+            };
+            if mirrors {
+                b.same_as = None;
+                b.same_as_device = None;
+                changed = true;
+            }
+        }
+        if changed {
+            user_devices::save_split(&paths.user_devices, &file, &profile)
+                .map_err(|e| fail(&format!("saving {}", profile.name), e))?;
+        }
+    }
+    Ok(())
+}
+
+/// Start the board `key`'s `lamps` following, in each profile, the lamp
+/// most of that profile's backlights follow, so the board dims with the rest
+/// without being bound by hand. A profile with no backlight set up, or with
+/// a row for the lamp already, is left alone. The rows go to the user's own
+/// folder, as every row for their boards does.
+fn follow_backlights(paths: &Paths, key: &str, lamps: &[&dsc_config::Led]) -> Reply<()> {
+    if lamps.is_empty() {
+        return Ok(());
+    }
+    let (inventory, _) = paths
+        .inventory()
+        .map_err(|e| fail("reading the inventory", e))?;
+    for (file, mut profile) in active_profiles(paths) {
         let Some((device, led)) = profile.backlight_source(&inventory) else {
             continue;
         };
         let mut changed = false;
-        for lamp in &backlights {
+        for lamp in lamps {
             if profile
                 .bindings
                 .iter()
-                .any(|b| b.device == spec.key && b.led == lamp.name)
+                .any(|b| b.device == key && b.led == lamp.name)
             {
                 continue;
             }
-            let mut row = dsc_config::Binding::fresh(&spec.key, lamp);
+            let mut row = dsc_config::Binding::fresh(key, lamp);
             row.always = false;
             row.same_as = Some(led.clone());
             row.same_as_device = Some(device.clone());
             profile.bindings.push(row);
             changed = true;
         }
-        if !changed {
-            continue;
-        }
-        let source = inventory.device(&device);
-        let lamp = source
-            .and_then(|d| d.led(&led))
-            .map_or(led.clone(), |(_, l)| {
-                if l.label.is_empty() {
-                    l.name.clone()
-                } else {
-                    l.label.clone()
-                }
-            });
-        plan.push(BacklightPlan {
-            profile: profile.name.clone(),
-            follows: format!(
-                "{} {}",
-                source.map_or(device.as_str(), |d| d.display_name.as_str()),
-                lamp
-            ),
-        });
-        if write {
+        if changed {
             user_devices::save_split(&paths.user_devices, &file, &profile)
                 .map_err(|e| fail(&format!("binding the backlight in {}", profile.name), e))?;
         }
     }
-    Ok(plan)
+    Ok(())
 }
 
 /// Every profile in the active folder that names `key`, as its file and the
-/// profile. A profile that will not read is skipped: it names nothing usable.
+/// profile, by name.
 fn binding(paths: &Paths, key: &str) -> Vec<(std::path::PathBuf, dsc_config::Profile)> {
     let keys = std::collections::BTreeSet::from([key.to_string()]);
-    let Ok(dir) = std::fs::read_dir(&paths.profiles.active) else {
-        return Vec::new();
-    };
-    let mut out: Vec<_> = dir
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "json"))
-        .filter_map(|p| {
-            user_devices::load_joined(&paths.user_devices, &p)
-                .ok()
-                .map(|profile| (p, profile))
-        })
+    let mut out: Vec<_> = active_profiles(paths)
+        .into_iter()
         .filter(|(_, profile)| profile.names_any(&keys))
         .collect();
     out.sort_by(|a, b| a.1.name.cmp(&b.1.name));

@@ -6,8 +6,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { ruleFromDivider } from "./content";
 
 import type {
-  BacklightPlan,
   BiosTarget,
+  BoardSetup,
   CatalogueStatus,
   CellDraw,
   CellInk,
@@ -106,12 +106,24 @@ export const sketchPorts = () => invoke<SketchPort[]>("sketch_ports");
 /** Where a sketch reads one catalogue signal. */
 export const biosTarget = (module: string, signal: string) =>
   invoke<BiosTarget>("bios_target", { module, signal });
-/** What adding the board would do, checked as adding checks it. Writes nothing. */
-export const sketchAddPlan = (name: string, place: string, outputs: SketchOutput[]) =>
-  invoke<BacklightPlan[]>("sketch_add_plan", { name, place, outputs });
+/** A board as it was added, for editing. Opens nothing. */
+export const boardSetup = (key: string) => invoke<BoardSetup>("board_setup", { key });
+/**
+ * Check a board as adding it, or editing the one `key` names, checks it,
+ * refused the same way. Writes nothing.
+ */
+export const sketchCheck = (
+  key: string | null,
+  name: string,
+  place: string,
+  outputs: SketchOutput[],
+) => invoke<void>("sketch_check", { key, name, place, outputs });
 /** Keep a DCS-BIOS sketch board on `place` with these lights. Opens nothing. */
 export const sketchAdd = (name: string, place: string, outputs: SketchOutput[]) =>
   invoke<SavedBoard>("sketch_add", { name, place, outputs });
+/** Keep the board `key` as now declared; `place` empty leaves it where it is. */
+export const sketchEdit = (key: string, name: string, place: string, outputs: SketchOutput[]) =>
+  invoke<SavedBoard>("sketch_edit", { key, name, place, outputs });
 
 export const openProfile = (file: string) => invoke<Profile>("open_profile", { file });
 export const defaultProfile = (file: string) => invoke<Profile | null>("default_profile", { file });

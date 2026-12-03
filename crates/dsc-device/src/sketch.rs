@@ -212,6 +212,9 @@ pub struct Output {
     pub label: String,
     pub target: BiosTarget,
     pub backlight: bool,
+    /// The lamp name it already has, for a light on a board being edited.
+    /// Profile rows are keyed by it, so it holds through a new label.
+    pub name: Option<String>,
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -236,7 +239,8 @@ pub enum SketchError {
 /// An output one bit wide is an indicator, on at 1; a wider one is a dimmer,
 /// its full lamp range filling the field (see [`BiosTarget::field_value`]).
 /// Lamp names come from the labels as keys do, so two labels that differ
-/// only in spacing or punctuation are the same name and refused.
+/// only in spacing or punctuation are the same name and refused. A light
+/// that already has a name keeps it, whatever its label says now.
 pub fn spec(name: &str, place: SerialPlace, outputs: &[Output]) -> Result<DeviceSpec, SketchError> {
     let name = name.trim();
     let device_key = key(name);
@@ -253,10 +257,13 @@ pub fn spec(name: &str, place: SerialPlace, outputs: &[Output]) -> Result<Device
     let mut leds = Vec::with_capacity(outputs.len());
     for (i, out) in outputs.iter().enumerate() {
         let label = out.label.trim();
-        let lamp = key(label);
-        if lamp.is_empty() {
+        if key(label).is_empty() {
             return Err(SketchError::Unnamed(i + 1));
         }
+        let lamp = match &out.name {
+            Some(kept) if !kept.is_empty() => kept.clone(),
+            _ => key(label),
+        };
         if !names.insert(lamp.to_ascii_lowercase()) {
             return Err(SketchError::NameTwice(label.to_string()));
         }
@@ -360,7 +367,31 @@ mod tests {
                 shift,
             },
             backlight: false,
+            name: None,
         }
+    }
+
+    #[test]
+    fn a_relabelled_light_keeps_its_name_and_a_new_one_cannot_take_it() {
+        let kept = Output {
+            name: Some("Master_Caution".into()),
+            ..output("Caution", 1, 0)
+        };
+        let s = spec("UFC", place("", "COM3"), std::slice::from_ref(&kept)).unwrap();
+        let led = &s.parts[0].leds[0];
+        assert_eq!(
+            (led.name.as_str(), led.label.as_str()),
+            ("Master_Caution", "Caution")
+        );
+        assert_eq!(
+            spec(
+                "UFC",
+                place("", "COM3"),
+                &[kept, output("Master Caution", 2, 1)]
+            )
+            .unwrap_err(),
+            SketchError::NameTwice("Master Caution".into())
+        );
     }
 
     #[test]

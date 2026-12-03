@@ -248,6 +248,11 @@ numbers move and the words do not.
       - [x] Flown 2026-12-03 in the Hornet and the A-10C II: it follows
             each aircraft's backlight source with the other panels.
 
+- [ ] **Edit a sketch board in User Devices.** Rename it, relabel and
+      re-point a light, add and remove one, tick Backlight, re-pick the
+      board; every profile's rows stay bound and a removed light's go.
+      #170. [STATUS.md](STATUS.md), "Editing"
+
 ## Deferred, not scheduled
 
 - [ ] **Profile inheritance.** Leaning no for v1.

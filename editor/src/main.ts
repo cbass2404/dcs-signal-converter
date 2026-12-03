@@ -37,7 +37,7 @@ import {
 import { bindingEditor, iconButton } from "./binding";
 import { confirmAction } from "./confirm";
 import { manageConverter } from "./converter";
-import { showNewDevice } from "./new-device";
+import { showUserDevices } from "./user-devices";
 import { loadTheme, showSettings } from "./settings";
 import { showFieldCautions, showFlags } from "./flags";
 import {
@@ -469,10 +469,10 @@ function clearError(key: string): void {
 }
 
 /**
- * A board was added or removed. The window and the converter both read the
- * device list once, at startup, so the converter is restarted if it is
- * running and the window reloads. Nothing is open to lose: devices are
- * added and removed only from the Profiles page.
+ * A board was added, edited or removed. The window and the converter both
+ * read the device list once, at startup, so the converter is restarted if it
+ * is running and the window reloads. Nothing is open to lose: User Devices
+ * opens only from the Profiles page.
  */
 async function devicesChanged(): Promise<void> {
   try {
@@ -549,7 +549,7 @@ async function showLibrary(): Promise<void> {
     filter,
     el("div", { class: "spacer" }),
     el("button", { class: "primary", id: "new" }, "New profile"),
-    el("button", { id: "new-device" }, "New device"),
+    el("button", { id: "user-devices" }, "User Devices"),
     guideButton(),
     el(
       "button",
@@ -588,9 +588,6 @@ async function showLibrary(): Promise<void> {
   // once it has closed, so two dialogs are never open at once.
   header.querySelector("#settings")?.addEventListener("click", () => {
     void showSettings().then((next) => {
-      // Boards removed: the inventory is read once, at startup, and
-      // Settings opens only here, with no profile open to lose.
-      if (next === "boards") void devicesChanged();
       if (next === "import") void showImport();
       if (next === "converter") {
         void manageConverter().then((said) => {
@@ -600,9 +597,11 @@ async function showLibrary(): Promise<void> {
     });
   });
   header.querySelector("#new")?.addEventListener("click", () => void showNewProfile());
-  header.querySelector("#new-device")?.addEventListener("click", () => {
-    void showNewDevice().then((board) => {
-      if (board) void devicesChanged();
+  // The inventory is read once, at startup, and User Devices opens only
+  // here, with no profile open to lose.
+  header.querySelector("#user-devices")?.addEventListener("click", () => {
+    void showUserDevices().then((changed) => {
+      if (changed) void devicesChanged();
     });
   });
 

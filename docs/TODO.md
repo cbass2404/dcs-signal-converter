@@ -241,12 +241,12 @@ numbers move and the words do not.
       fonts are worth a per-part glyph height. Then mark `verified` in
       `winctrl.json`. [STATUS.md](STATUS.md), "Built 2026-09-24: the PFP-3N"
 
-- [ ] **Fly a DCS-BIOS sketch board added through the editor.** The
-      Hornet Sim Shop UFC (COM3) is the board. Tracked in #170. Open to
-      everyone since 2026-12-03, before this flight, at Cory's call.
-      - [ ] Add it through New device, and bind its backlight.
-      - [ ] Fly the Hornet with `dcs-signal run`: it follows the console
-            dimmer with the other backlights.
+- [x] **Fly a DCS-BIOS sketch board added through the editor.** The
+      Hornet Sim Shop board (COM3), added as HSS Radio Controller. #170.
+      - [x] Add it through New device; its backlight follows the pit on its
+            own (Cory, 2026-12-03).
+      - [x] Flown 2026-12-03 in the Hornet and the A-10C II: it follows
+            each aircraft's backlight source with the other panels.
 
 ## Deferred, not scheduled
 

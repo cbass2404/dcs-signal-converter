@@ -66,8 +66,8 @@ as its own enhancement.
     `Profile::stub` skip user boards. **Why:** a first dry run wrote an
     `HSS_UFC` placeholder into all 53 tracked defaults (undone);
     `adding_missing_rows_never_writes_a_users_board_into_a_profile` pins it.
-- **Editor UI built 2026-12-03, uncommitted, not yet looked at (729
-  passing, tsc clean):**
+- **Editor UI built and committed 2026-12-03; Cory added the board through
+  New device (as HSS Radio Controller) and it works:**
   - Finding a board by USB identity moved to `dsc_device::sketch` (`usb_ports`,
     `find`, `place_of`), shared by the daemon and the editor, with
     `sketch::spec` building the entry from what the user declares (one bit
@@ -112,10 +112,15 @@ as its own enhancement.
 - **Set up locally (gitignored):** `data/user-devices/boards.json` holds
   `HSS_UFC`, and `data/user-devices/bindings/fa-18.json` mirrors
   `CarrierAce_MFD_C` `INST_PNL_Backlight` like every other Hornet backlight.
-- **Next:** look at the form and the groups in `tauri dev`; add a board
-  through it (remove `HSS_UFC` first, or name it differently). Then fly
-  the Hornet with `dcs-signal run`; the board should follow the console
-  dimmer with the other backlights.
+- **Flown 2026-12-03** in the Hornet and the A-10C II: the board, added
+  through New device, follows each aircraft's backlight source with the
+  other panels. It needed a converter restart first: the converter reads
+  the device list only at start (see the open item below).
+- **Open: a board added or removed while the converter runs is not seen
+  until it restarts**, and `user-devices/bindings` is not in the reload
+  fingerprint. Proposed: watch that folder, and have the editor restart a
+  running converter after adding or removing a board (hot-swapping the
+  engine's inventory is far more change). Waiting on Cory.
 - **Next after that, switches:** a sketch's switches come up the same
   port as text commands (`UFC_1 1`). Pass them through verbatim to DCS-BIOS
   on 127.0.0.1:7778, as DCSBIOSBridge does: a reader thread on a clone of

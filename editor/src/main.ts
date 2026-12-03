@@ -27,6 +27,8 @@ import {
   importPick,
   importProfile,
   connectedDevices,
+  converterRestart,
+  converterState,
   mergeParts,
   mergeProfile,
   saveProfile,
@@ -466,6 +468,27 @@ function clearError(key: string): void {
   }
 }
 
+/**
+ * A board was added or removed. The window and the converter both read the
+ * device list once, at startup, so the converter is restarted if it is
+ * running and the window reloads. Nothing is open to lose: devices are
+ * added and removed only from the Profiles page.
+ */
+async function devicesChanged(): Promise<void> {
+  try {
+    if ((await converterState()).running) {
+      showBanner("Restarting the converter so it drives the board...");
+      await converterRestart();
+    }
+  } catch (e) {
+    // The board is saved either way; the converter picks it up at its next
+    // start, which Manage Converter can do.
+    showError("Restarting the converter", e);
+    return;
+  }
+  location.reload();
+}
+
 // ------------------------------------------------------------------- library
 
 /** Kept across views, so opening a profile and coming back keeps the list narrowed. */
@@ -565,9 +588,9 @@ async function showLibrary(): Promise<void> {
   // once it has closed, so two dialogs are never open at once.
   header.querySelector("#settings")?.addEventListener("click", () => {
     void showSettings().then((next) => {
-      // Boards added or removed: the inventory is read once, at startup, and
+      // Boards removed: the inventory is read once, at startup, and
       // Settings opens only here, with no profile open to lose.
-      if (next === "boards") location.reload();
+      if (next === "boards") void devicesChanged();
       if (next === "import") void showImport();
       if (next === "converter") {
         void manageConverter().then((said) => {
@@ -577,11 +600,9 @@ async function showLibrary(): Promise<void> {
     });
   });
   header.querySelector("#new")?.addEventListener("click", () => void showNewProfile());
-  // The inventory is read once, at startup, so a board added shows only
-  // after a reload. Nothing is open here to lose.
   header.querySelector("#new-device")?.addEventListener("click", () => {
     void showNewDevice().then((board) => {
-      if (board) location.reload();
+      if (board) void devicesChanged();
     });
   });
 

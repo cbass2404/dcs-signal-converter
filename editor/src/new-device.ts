@@ -358,6 +358,7 @@ function sketchForm(
       if (outputs.some((o) => !o.backlight)) {
         paras.push("Its other lights start unbound: bind them in each profile.");
       }
+      paras.push("A running converter restarts to drive it: the panels blink once.");
       const ok = await confirmAction(paras.join("\n\n"), "Add device", [], false, true);
       if (!ok) return;
       added(await sketchAdd(name.value, port.value, outputs));

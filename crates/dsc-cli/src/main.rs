@@ -3571,9 +3571,13 @@ fn run(
     // Profile hot reload. The directory is checked on a timer, and a change is
     // acted on only once it has stopped changing, so a profile caught halfway
     // through being written is not read.
+    // The rows for the user's boards are kept apart from the profiles, so a
+    // change saved only there must reload them too.
+    let rows_dir = user_devices_path.join(dsc_config::user_devices::ROWS);
     let mut fingerprint = [
         profiles_fingerprint(profiles_dir),
         profiles_fingerprint(pages_dir),
+        profiles_fingerprint(&rows_dir),
     ]
     .concat();
     let mut settling: Option<Vec<(String, u64, u64)>> = None;
@@ -3674,6 +3678,7 @@ fn run(
             let current = [
                 profiles_fingerprint(profiles_dir),
                 profiles_fingerprint(pages_dir),
+                profiles_fingerprint(&rows_dir),
             ]
             .concat();
             if current != fingerprint {

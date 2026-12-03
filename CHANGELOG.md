@@ -28,6 +28,7 @@ unless this says what moved.
   Backlight starts out following whatever most of a profile's backlights
   follow, in every profile that has one, so the board dims with the rest of
   the pit from the start. Boards you add are listed under Active User
-  Devices, and removed in Settings. The converter takes DCSBIOSBridge's
-  place on the port, so close DCSBIOSBridge, or take the board out of it,
-  first. Switches on the board are not passed to DCS yet.
+  Devices, and removed in Settings. Adding or removing one restarts the
+  converter if it is running, so the panels blink once. The converter takes
+  DCSBIOSBridge's place on the port, so close DCSBIOSBridge, or take the
+  board out of it, first. Switches on the board are not passed to DCS yet.

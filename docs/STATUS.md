@@ -116,11 +116,12 @@ as its own enhancement.
   through New device, follows each aircraft's backlight source with the
   other panels. It needed a converter restart first: the converter reads
   the device list only at start (see the open item below).
-- **Open: a board added or removed while the converter runs is not seen
-  until it restarts**, and `user-devices/bindings` is not in the reload
-  fingerprint. Proposed: watch that folder, and have the editor restart a
-  running converter after adding or removing a board (hot-swapping the
-  engine's inventory is far more change). Waiting on Cory.
+- **Built 2026-12-03: adding or removing a board restarts a running
+  converter** (`devicesChanged` in `main.ts`; the confirm says the panels
+  blink once), since the converter reads the device list only at start and
+  hot-swapping the engine's inventory is far more change. A board known at
+  start is hot-plugged like any panel. `user-devices/bindings` is in the
+  daemon's reload fingerprint, so a change saved only there reloads.
 - **Next after that, switches:** a sketch's switches come up the same
   port as text commands (`UFC_1 1`). Pass them through verbatim to DCS-BIOS
   on 127.0.0.1:7778, as DCSBIOSBridge does: a reader thread on a clone of

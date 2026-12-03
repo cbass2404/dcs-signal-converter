@@ -627,8 +627,16 @@ mod tests {
     #[test]
     fn a_light_reads_its_own_signal_in_its_own_aircraft() {
         let spec = board(&[
-            ("Caution", target("FA-18C_hornet", "MASTER_CAUTION_LT", 0x0200), false),
-            ("Dimmer", target("FA-18C_hornet", "INST_PNL_DIMMER", 0xffff), true),
+            (
+                "Caution",
+                target("FA-18C_hornet", "MASTER_CAUTION_LT", 0x0200),
+                false,
+            ),
+            (
+                "Dimmer",
+                target("FA-18C_hornet", "INST_PNL_DIMMER", 0xffff),
+                true,
+            ),
         ]);
         let lamps: Vec<_> = spec.leds().map(|(_, l)| l).collect();
         let mut hornet = profile("FA-18C_hornet");
@@ -646,8 +654,16 @@ mod tests {
     #[test]
     fn elsewhere_only_a_backlight_is_bound_and_it_follows_the_pit() {
         let spec = board(&[
-            ("Caution", target("FA-18C_hornet", "MASTER_CAUTION_LT", 0x0200), false),
-            ("Dimmer", target("FA-18C_hornet", "INST_PNL_DIMMER", 0xffff), true),
+            (
+                "Caution",
+                target("FA-18C_hornet", "MASTER_CAUTION_LT", 0x0200),
+                false,
+            ),
+            (
+                "Dimmer",
+                target("FA-18C_hornet", "INST_PNL_DIMMER", 0xffff),
+                true,
+            ),
             ("Raw", target("", "", 0x0001), false),
         ]);
         let lamps: Vec<_> = spec.leds().map(|(_, l)| l).collect();
@@ -708,9 +724,18 @@ mod tests {
 
         let mut given = profile("FA-18C_hornet");
         bind_in(&mut given, &was.key, &[was_led], &[], None);
-        assert!(bind_in(&mut given, &now.key, &[], &[(was_led, now_led)], None));
+        assert!(bind_in(
+            &mut given,
+            &now.key,
+            &[],
+            &[(was_led, now_led)],
+            None
+        ));
         assert_eq!(given.bindings.len(), 1);
-        assert_eq!(row(&given, "caution").unwrap().conditions[0].source, "FIRE_LEFT_LT");
+        assert_eq!(
+            row(&given, "caution").unwrap().conditions[0].source,
+            "FIRE_LEFT_LT"
+        );
 
         let mut changed = profile("FA-18C_hornet");
         bind_in(&mut changed, &was.key, &[was_led], &[], None);
@@ -722,7 +747,11 @@ mod tests {
         );
 
         // Pointed at another aircraft: its old row in the Hornet goes.
-        let elsewhere = board(&[("Caution", target("A-10C_2", "MASTER_CAUTION", 0x0800), false)]);
+        let elsewhere = board(&[(
+            "Caution",
+            target("A-10C_2", "MASTER_CAUTION", 0x0800),
+            false,
+        )]);
         let away = elsewhere.leds().next().unwrap().1;
         let mut left = profile("FA-18C_hornet");
         bind_in(&mut left, &was.key, &[was_led], &[], None);

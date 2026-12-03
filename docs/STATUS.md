@@ -11,7 +11,7 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 691 passing
+cargo test --workspace            # expect 694 passing
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
@@ -142,8 +142,8 @@ in here).
 next release. Profiles `claims::write_new` deletes when emptied keep their
 rows file (harmless, joined only by file name).
 
-**Built 2026-10-11, not yet released: updates judge each file against its
-own base (#137).** An update used to tell an untouched row from an edited one
+**Built 2026-10-11, released in beta.013: updates judge each file against
+its own base (#137).** An update used to tell an untouched row from an edited one
 by `data/defaults-previous`, the previous release only, so a user who skipped
 releases kept every default changed in one they skipped as their own edit. A
 tester on beta.012 still had the FA-18 ICP disabled as beta.002 shipped it.
@@ -155,8 +155,12 @@ field turned out to be a bug report, not a safe default. The design is in
 "Correcting a display field an update changed" in [CONFIG.md](CONFIG.md);
 the tests are `crates/dsc-config/tests/merge_base.rs`.
 
-- **Changeover.** A file with no base is judged against `-previous` once and
-  then has one. The `-previous` folders are deprecated and frozen at
+- **Changeover, done in beta.018.** The `-previous` folders, their
+  `bundle.resources` entries and the fallback in `Profiles::merged_from` and
+  `Pages::merge_new` are gone. A file with no base now only gains what is
+  new (pages: what it lacks, by id) and then has one. What follows is the
+  history. Until then a file with no base was judged against `-previous`
+  once and then had one. The `-previous` folders are deprecated and frozen at
   v1.0.0-beta.012 (Cory, 2026-10-11): a file with no base was last merged by
   beta.012 or earlier, so refreshing them each release could only move them
   further from every user who needs them. `tools/snapshot.py` and the

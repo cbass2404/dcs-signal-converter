@@ -591,15 +591,14 @@ shipped profile writes its base at the same time; a profile the user made has
 no shipped default and no base. Reset restores the shipped default and leaves
 the base alone, and deleting a profile deletes its base.
 
-**Changeover.** A file with no base yet is judged against
-`data/defaults-previous` once and has a base from then on. That folder is
-deprecated and frozen at v1.0.0-beta.012, never refreshed: any file with no
-base was last merged by beta.012 or earlier, so a later snapshot could match
-none of them, and beta.012 is exact for the most likely of them. It ships
-from beta.013 to beta.017, giving users five releases to install one, and
-goes in beta.018 with `data/default-pages-previous` and their
-`bundle.resources` entries. A missing base and a missing snapshot both mean
-"correct nothing", the safe direction.
+**A file with no base** was last merged by beta.012 or earlier, before
+base copies. It has nothing to tell an untouched row from an edited one, so
+it only gains what is new: no field, lamp, setting, slot or aircraft is
+corrected or removed, the safe direction. It has a base from then on. Until
+beta.018 such a file was judged once against `data/defaults-previous`, the
+defaults frozen at beta.012, shipped from beta.013 to beta.017 so users had
+five releases to pick up a base; beta.018 removed it and
+`data/default-pages-previous`.
 
 In a development checkout the defaults and the active profiles are one folder,
 so the whole thing is skipped: there is nothing to reconcile against and the
@@ -2042,7 +2041,9 @@ display field an update changed", each against a base of its own.
 
 **Pages**, each module against its base in `.base` in the pages folder, the
 shipped page file as it was last seeded or merged in. A module with no base
-yet uses `data/default-pages-previous` once, as profiles do.
+is brought up as a renamed file is: every shipped page and stored signal it
+lacks comes in, matched by id, so one the user deleted comes back once, and
+nothing is doubled or rewritten. It has a base from then on.
 
 - **New and deleted.** A shipped page the base lacks is new in this
   release and is copied in. One the base has but the library does not
@@ -2081,9 +2082,8 @@ version.
 **In a release**, `tools/release.cmd` step 0 lists the shipped pages that
 moved since the last tag beside the profiles, since a fix to a page reaches
 somebody who edited it only if CHANGELOG.md names it. Nothing in a release
-checks or refreshes the `-previous` folders any more: they are frozen (see
-the changeover above), and the per-file bases are written on the user's
-machine, not in the repo.
+keeps a snapshot: the per-file bases are written on the user's machine, not
+in the repo.
 
 ### Sharing pages
 

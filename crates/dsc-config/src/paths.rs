@@ -473,10 +473,6 @@ mod tests {
         );
         assert_eq!(p.pages.defaults, Path::new("C:/app/data/default-pages"));
         assert_eq!(
-            p.pages.previous,
-            Path::new("C:/app/data/default-pages-previous")
-        );
-        assert_eq!(
             p.pages.active,
             Path::new("D:/sg/DCS Signal Converter/pages")
         );

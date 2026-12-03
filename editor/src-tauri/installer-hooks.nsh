@@ -275,6 +275,7 @@ FunctionEnd
     ${If} $DeleteAppDataCheckboxState = 1
       RMDir /r "$DscDataDir\profiles"
       RMDir /r "$DscDataDir\pages"
+      RMDir /r "$DscDataDir\user-devices"
       Delete "$DscDataDir\settings.json"
       DeleteRegKey HKCU "${DSC_KEY}"
     ${EndIf}

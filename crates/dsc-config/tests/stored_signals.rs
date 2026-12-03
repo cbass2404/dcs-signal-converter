@@ -686,14 +686,17 @@ fn update(
         pages: Vec::<Page>::new(),
         signals: signals.to_vec(),
     };
-    for (sub, signals) in [("shipped", shipped), ("previous", was), ("active", mine)] {
+    for (sub, signals) in [
+        ("shipped", shipped),
+        ("active/.base", was),
+        ("active", mine),
+    ] {
         std::fs::create_dir_all(dir.join(sub)).unwrap();
         file(signals)
             .save(&dir.join(sub).join("test.json"))
             .unwrap();
     }
-    let pages =
-        Pages::new(dir.join("shipped"), dir.join("active")).with_previous(dir.join("previous"));
+    let pages = Pages::new(dir.join("shipped"), dir.join("active"));
     pages.merge_new("9.9.9").unwrap();
     pages.library().signals_on("TEST").to_vec()
 }

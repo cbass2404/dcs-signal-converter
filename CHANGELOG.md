@@ -15,6 +15,15 @@ unless this says what moved.
 
 ## 1.0.0-beta.018
 
+### Updating
+
+- **Updating from 1.0.0-beta.012 or earlier.** Your profiles and pages are
+  kept as you have them, and gain what is new in this release, but a shipped
+  row you never changed is not brought up to date this once, and a shipped
+  page you deleted comes back. From the next release on, updates work as
+  they always have. To take a shipped profile exactly as it ships now, reset
+  it in the editor. Anyone on 1.0.0-beta.013 or later is not affected.
+
 ### Panels
 
 - **Boards running a DCS-BIOS Arduino sketch.** A board already flashed with a

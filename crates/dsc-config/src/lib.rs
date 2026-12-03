@@ -4113,15 +4113,6 @@ fn sort_bindings(bindings: &mut [Binding], devices: &DeviceInventory) -> bool {
 /// and [`reset_to_default`] remains the only path that overwrites wholesale.
 pub struct Profiles {
     pub defaults: PathBuf,
-    /// The defaults as v1.0.0-beta.012 shipped them, or empty for none.
-    ///
-    /// Deprecated: goes in beta.018 with `data/defaults-previous` (#137).
-    /// Only read for a file with no [`BASE`] copy yet, which means one last
-    /// merged by beta.012 or earlier, so it is frozen there rather than
-    /// refreshed each release: a later snapshot could match none of them.
-    /// Empty, missing or stale all mean the same thing and are all safe: no
-    /// field matches anything, so nothing is corrected and nothing is removed.
-    pub previous: PathBuf,
     pub active: PathBuf,
 }
 
@@ -4169,21 +4160,6 @@ impl FieldWork {
             && self.lamps == 0
             && self.settings == 0
             && self.slots == 0
-    }
-}
-
-/// The snapshot folder for a defaults folder: the same name, `-previous`.
-/// Deprecated with it, and goes in beta.018.
-///
-/// One rule rather than one per layout, because the daemon lets `--defaults`
-/// point anywhere and a snapshot that did not follow it would be read from the
-/// install while the defaults came from somewhere else. Empty for a path with
-/// no file name, which is how callers that only read profiles pass no defaults
-/// at all.
-fn snapshot_beside(defaults: &Path) -> PathBuf {
-    match defaults.file_name().and_then(|n| n.to_str()) {
-        Some(name) => defaults.with_file_name(format!("{name}-previous")),
-        None => PathBuf::new(),
     }
 }
 
@@ -4523,21 +4499,10 @@ impl Families {
 
 impl Profiles {
     pub fn new(defaults: impl Into<PathBuf>, active: impl Into<PathBuf>) -> Self {
-        let defaults = defaults.into();
         Profiles {
-            previous: snapshot_beside(&defaults),
-            defaults,
+            defaults: defaults.into(),
             active: active.into(),
         }
-    }
-
-    /// Point somewhere else for the frozen beta.012 defaults (deprecated).
-    ///
-    /// Only tests need this. Everything else takes the folder beside the
-    /// defaults, which is where it ships and where `--defaults` keeps it.
-    pub fn with_previous(mut self, previous: impl Into<PathBuf>) -> Self {
-        self.previous = previous.into();
-        self
     }
 
     /// The version that last reconciled the active folder, if it says.
@@ -4547,19 +4512,11 @@ impl Profiles {
             .map(|s| s.trim().to_string())
     }
 
-    /// The shipped default last merged into this profile, or nothing.
-    ///
-    /// Its [`BASE`] copy where it has one, and otherwise the frozen
-    /// [`previous`](Self::previous), which is how a file from before base
-    /// copies gets its first. That fallback is deprecated and goes in beta.018.
+    /// The shipped default last merged into this profile: its [`BASE`] copy,
+    /// or nothing for a file last merged by beta.012 or earlier, before base
+    /// copies, which then only gains what is new.
     fn merged_from(&self, name: &str) -> Option<Profile> {
-        if let Ok(base) = Profile::load(&self.active.join(BASE).join(name)) {
-            return Some(base);
-        }
-        if self.previous.as_os_str().is_empty() {
-            return None;
-        }
-        Profile::load(&self.previous.join(name)).ok()
+        Profile::load(&self.active.join(BASE).join(name)).ok()
     }
 
     /// Bring the aircraft a profile flies up to the new release, the way
@@ -4858,7 +4815,8 @@ impl Profiles {
     /// retire, and anything else is the user's. See [`reconcile_fields`] for
     /// the five cases. Afterwards the base becomes the default just merged, so
     /// a row the user kept still differs from it at the next release. A file
-    /// with no base yet is judged against [`previous`] once instead.
+    /// with no base, one last merged by beta.012 or earlier, has nothing to
+    /// judge by: it only gains what is new, and has a base from then on.
     ///
     /// That runs once per `version`, recorded in the active folder, rather than
     /// every start. Otherwise a user who puts a field back the way they liked
@@ -4866,8 +4824,6 @@ impl Profiles {
     /// after that. It is skipped entirely where the defaults and the active
     /// folder are one folder, which is a development checkout: there is nothing
     /// to reconcile against and the files are tracked.
-    ///
-    /// [`previous`]: Self::previous
     pub fn merge_new(&self, devices: &DeviceInventory, version: &str) -> Result<Vec<String>> {
         if !self.active.is_dir() {
             return Ok(Vec::new());

@@ -16,6 +16,9 @@ version = "1.0.0-beta.19"
 edition = "2021"
 rust-version = "1.77"
 license = "MIT"
+# None of these crates go to crates.io. Saying so also lets cargo-deny accept
+# the path dependencies between them.
+publish = false
 
 [workspace.dependencies]
 anyhow = "1"

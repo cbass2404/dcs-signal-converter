@@ -1,0 +1,41 @@
+# Keeps dependencies and the SHA-pinned actions current.
+#
+# The cooldown is the point: most malicious releases are found and pulled
+# within days, so a version has to be a week old before it is offered.
+# Security updates for a known advisory are not held back by it.
+#
+# Minor and patch bumps come grouped, one pull request per ecosystem a week.
+# Major versions come one at a time, since those are the ones that need
+# reading.
+
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      cargo:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /editor
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        update-types: [minor, patch]

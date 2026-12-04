@@ -1,0 +1,46 @@
+# Supply-chain check: known vulnerabilities, licenses and sources for the Rust
+# crates (cargo-deny, configured in deny.toml) and known vulnerabilities in the
+# editor's npm packages.
+#
+# CI calls this before its test job starts, so a bad dependency fails in
+# seconds instead of after a full Windows build. It also runs weekly on its
+# own: an advisory published against a crate we already use should turn up
+# here, not as a surprise red X on some unrelated pull request.
+#
+# These only know what has been reported. A freshly published malicious
+# release is caught by reading Cargo.lock and package-lock.json diffs, and by
+# the cooldown in .github/dependabot.yml.
+
+name: Audit
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check
+
+  # Dev packages are audited too. Vite and its tools never ship, but they run
+  # on the developer's machine during `tauri dev` and inside the release build,
+  # which is where an attacker would want to be.
+  npm-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 20
+      - name: npm audit
+        working-directory: editor
+        run: npm audit --audit-level=high

@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+publish.workspace = true
 description = "HID transport for WinCtrl / WinWing panels: part discovery and LED control"
 
 [dependencies]

@@ -22,16 +22,7 @@ all-features = true
 # wrote down here, not one made by not noticing.
 unmaintained = "all"
 yanked = "deny"
-ignore = [
-    # The unic-* Unicode tables are unmaintained, with no vulnerability. They
-    # come through Tauri (tauri-utils -> urlpattern), so they leave when Tauri
-    # moves off them, not by anything we change.
-    { id = "RUSTSEC-2025-0075", reason = "unic-char-range, via Tauri's urlpattern; unmaintained, no vulnerability" },
-    { id = "RUSTSEC-2025-0080", reason = "unic-common, via Tauri's urlpattern; unmaintained, no vulnerability" },
-    { id = "RUSTSEC-2025-0081", reason = "unic-char-property, via Tauri's urlpattern; unmaintained, no vulnerability" },
-    { id = "RUSTSEC-2025-0098", reason = "unic-ucd-version, via Tauri's urlpattern; unmaintained, no vulnerability" },
-    { id = "RUSTSEC-2025-0100", reason = "unic-ucd-ident, via Tauri's urlpattern; unmaintained, no vulnerability" },
-]
+ignore = []
 
 [licenses]
 # What the dependency tree uses today, each one fine to ship inside an MIT

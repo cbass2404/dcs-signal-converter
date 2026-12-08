@@ -644,6 +644,70 @@ pub struct Led {
     /// On a DCS-BIOS sketch, the field this output writes. See [`BiosTarget`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bios: Option<BiosTarget>,
+    /// On a lamp that shows a colour, the colour it shows at full. The
+    /// brightness the engine sends scales it. Absent on a lamp whose colour
+    /// is fixed by its hardware, and on a VIRPIL lamp means
+    /// [`LampColour::GREEN`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<LampColour>,
+}
+
+/// A lamp's colour, written in files as six hex digits, `RRGGBB`, the way
+/// VIRPIL's own LED tool takes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct LampColour {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+}
+
+impl LampColour {
+    /// What a VIRPIL lamp shows when nobody chose: the colour of a panel
+    /// that is not RGB-lit.
+    pub const GREEN: LampColour = LampColour {
+        r: 0,
+        g: 0xFF,
+        b: 0,
+    };
+}
+
+impl std::fmt::Display for LampColour {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:02X}{:02X}{:02X}", self.r, self.g, self.b)
+    }
+}
+
+impl std::str::FromStr for LampColour {
+    type Err = String;
+
+    /// Six hex digits, with or without a leading `#`.
+    fn from_str(s: &str) -> std::result::Result<Self, String> {
+        let hex = s.trim().trim_start_matches('#');
+        let byte = |at: usize| {
+            hex.get(at..at + 2)
+                .and_then(|h| u8::from_str_radix(h, 16).ok())
+        };
+        match (hex.len(), byte(0), byte(2), byte(4)) {
+            (6, Some(r), Some(g), Some(b)) => Ok(LampColour { r, g, b }),
+            _ => Err(format!(
+                "{s:?} is not a colour: give six hex digits, RRGGBB"
+            )),
+        }
+    }
+}
+
+impl Serialize for LampColour {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> std::result::Result<S::Ok, S::Error> {
+        s.serialize_str(&self.to_string())
+    }
+}
+
+impl<'de> Deserialize<'de> for LampColour {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        String::deserialize(d)?
+            .parse()
+            .map_err(serde::de::Error::custom)
+    }
 }
 
 /// Where a DCS-BIOS sketch reads an output: the word, and the field of it,
@@ -691,6 +755,21 @@ impl BiosTarget {
     pub fn lamp_max(&self) -> u8 {
         self.field_max().min(255) as u8
     }
+}
+
+/// How to find a HID device again, whichever port it is in: its USB
+/// identity. Kept for a device the user added, which a shipped entry cannot
+/// describe because two of the same model look the same but for the serial.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HidPlace {
+    pub vid: u16,
+    /// The product id it had when added. A hint only where the serial
+    /// number decides: VIRPIL's tool can change a device's id.
+    pub pid: u16,
+    /// What USB reports as its serial number. Empty when it reports none:
+    /// it is then found only while it is the one device of its id.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub serial_number: String,
 }
 
 /// How to find a board on a COM port again, whatever number Windows gives
@@ -776,6 +855,18 @@ pub const TC_PROTOCOL: &str = "tc";
 /// ever a user's board. See crates/dsc-cli/src/panels/sketch.rs.
 pub const SKETCH_PROTOCOL: &str = "dcs-bios-sketch";
 
+/// The protocol of a VIRPIL Controls device: lamp colours in a vendor
+/// feature report. Only ever a user's device, found by its serial number.
+/// See crates/dsc-cli/src/panels/virpil.rs and docs/PROTOCOL-VIRPIL.md.
+pub const VIRPIL_PROTOCOL: &str = "virpil";
+
+/// VIRPIL Controls' vendor id.
+pub const VIRPIL_VENDOR_ID: u16 = 0x3344;
+
+/// The usage page of the interface a VIRPIL device takes LED commands on.
+/// Its joystick interface, on the generic desktop page, takes none.
+pub const VIRPIL_USAGE_PAGE: u16 = 0xFF00;
+
 /// Microchip's vendor id, which Total Controls builds on. Other makers use it
 /// too, so a device is only theirs if its manufacturer string is also
 /// [`TC_MANUFACTURER`].
@@ -821,6 +912,10 @@ pub struct DeviceSpec {
     /// boards by USB identity rather than by asking them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub serial: Option<SerialPlace>,
+    /// Where a HID device the user added is found, for a protocol that
+    /// finds devices by USB identity, serial number first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hid: Option<HidPlace>,
     /// Loaded from the user's own folder rather than shipped. Set by
     /// [`DeviceInventory::load_with_user`], never read from a file: a board
     /// cannot make itself shipped, or a shipped one the user's, by saying so.
@@ -1264,6 +1359,18 @@ pub struct Binding {
     /// alternative in `any_of` carries its own instead. See [`Blink`].
     #[serde(default, skip_serializing_if = "Blink::is_steady")]
     pub blink: Blink,
+    /// The colour this lamp shows while its own `conditions` hold, or
+    /// always, on a lamp that has colour. Also what any alternative in
+    /// `any_of` without a colour of its own shows. Absent, the lamp's own
+    /// colour from its device ([`Led::colour`]).
+    ///
+    /// On a lamp that mirrors another with `same_as`, the colour it shows
+    /// whatever the other lamp's is: the lamp it follows may have no colour
+    /// at all, such as a backlight on a panel that is not RGB-lit.
+    ///
+    /// Ignored on a lamp without colour.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<LampColour>,
     /// Mirror another lamp, by name, on this device unless
     /// [`same_as_device`](Self::same_as_device) names another.
     ///
@@ -1705,6 +1812,10 @@ pub struct Branch {
     /// Whether this alternative flashes while it holds.
     #[serde(default, skip_serializing_if = "Blink::is_steady")]
     pub blink: Blink,
+    /// The colour the lamp shows while this alternative is the one lighting
+    /// it. Absent, the lamp row's [`colour`](Binding::colour).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<LampColour>,
 }
 
 /// One signal and the test applied to it.
@@ -1739,6 +1850,7 @@ impl Joined {
             vec![Branch {
                 conditions: signal.conditions.clone(),
                 blink: signal.blink,
+                colour: None,
             }]
         } else {
             Vec::new()
@@ -1808,6 +1920,7 @@ impl Binding {
             signal: None,
             stored: None,
             joined: None,
+            colour: None,
             on: None,
             off: if held { led.max_value() } else { 0 },
             note: note.to_string(),
@@ -1941,7 +2054,23 @@ impl Binding {
     /// [`Binding::resolve_with_moves`] at one point in the flash cycle. A
     /// flashing block in its dark half counts as not holding, so the lamp
     /// falls to its `off`, or to another alternative that does hold.
-    pub fn resolve_at<F, M>(&self, led: &Led, mut read: F, mut moved: M, beat: Beat) -> Option<u8>
+    pub fn resolve_at<F, M>(&self, led: &Led, read: F, moved: M, beat: Beat) -> Option<u8>
+    where
+        F: FnMut(&str) -> Option<u32>,
+        M: FnMut(&str) -> Option<u64>,
+    {
+        self.resolve_lit_at(led, read, moved, beat).map(|l| l.value)
+    }
+
+    /// [`Binding::resolve_at`], with the colour of the block that lights
+    /// the lamp. See [`Lit`].
+    pub fn resolve_lit_at<F, M>(
+        &self,
+        led: &Led,
+        mut read: F,
+        mut moved: M,
+        beat: Beat,
+    ) -> Option<Lit>
     where
         F: FnMut(&str) -> Option<u32>,
         M: FnMut(&str) -> Option<u64>,
@@ -1949,11 +2078,12 @@ impl Binding {
         let on = self.on.unwrap_or_else(|| led.on_value());
         let led_max = led.max_value();
         let (conditions, any_of, pick) = self.logic();
+        let lit = |value: u8, colour: Option<LampColour>| Lit::new(value, colour.or(self.colour));
 
         // Reads nothing, so it resolves the same on the module-load sweep as it
         // would at any other moment, and no later write ever revisits it.
         if self.always {
-            return Some(on.min(led_max));
+            return Some(lit(on.min(led_max), None));
         }
         // Alternatives take the **brightest** branch, the exact dual of the
         // dimmest-condition rule within a branch. For on/off tests that is
@@ -1964,16 +2094,23 @@ impl Binding {
         // supplies the value instead, dark or not: the knob just turned down is
         // the one the player means. A branch's time is the latest of any
         // signal it reads.
+        //
+        // The colour is the colour of the branch that supplies the value. Only
+        // a brighter branch takes over, so between two equally bright the
+        // first listed wins, and list order is priority: a fault colour
+        // listed first shows over a normal one.
         if !any_of.is_empty() {
-            let mut best = 0u8;
-            let mut latest: Option<(u64, u8)> = None;
+            let mut best = (0u8, None);
+            let mut latest: Option<(u64, (u8, Option<LampColour>))> = None;
             for branch in any_of {
                 if branch.conditions.is_empty() {
                     continue;
                 }
                 let value = all_of(&branch.conditions, on, led_max, &mut read)?;
                 let value = if branch.blink.lit(beat) { value } else { 0 };
-                best = best.max(value);
+                if value > best.0 {
+                    best = (value, branch.colour);
+                }
                 if pick == Pick::Latest {
                     let at = branch
                         .conditions
@@ -1982,13 +2119,17 @@ impl Binding {
                         .max();
                     if let Some(at) = at {
                         if latest.is_none_or(|(t, _)| at > t) {
-                            latest = Some((at, value));
+                            latest = Some((at, (value, branch.colour)));
                         }
                     }
                 }
             }
-            let value = latest.map_or(best, |(_, v)| v);
-            return Some(if value == 0 { self.off } else { value });
+            let (value, colour) = latest.map_or(best, |(_, v)| v);
+            return Some(if value == 0 {
+                lit(self.off, None)
+            } else {
+                lit(value, colour)
+            });
         }
 
         if conditions.is_empty() {
@@ -1996,8 +2137,34 @@ impl Binding {
         }
         let value = all_of(conditions, on, led_max, &mut read)?;
         let value = if self.own_blink().lit(beat) { value } else { 0 };
-        Some(if value == 0 { self.off } else { value })
+        Some(lit(if value == 0 { self.off } else { value }, None))
     }
+}
+
+/// What a lamp resolves to: how bright, and in which colour.
+///
+/// The colour is the one the lighting block names, else the lamp row's,
+/// else `None`, which is the lamp's own colour from its device. Dark has no
+/// colour, so a lamp that goes dark in one colour and dark in another is
+/// one state, not a change to write.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct Lit {
+    pub value: u8,
+    pub colour: Option<LampColour>,
+}
+
+impl Lit {
+    pub fn new(value: u8, colour: Option<LampColour>) -> Lit {
+        Lit {
+            value,
+            colour: if value == 0 { None } else { colour },
+        }
+    }
+
+    pub const DARK: Lit = Lit {
+        value: 0,
+        colour: None,
+    };
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -2415,17 +2582,37 @@ impl Profile {
         F: FnMut(&str) -> Option<u32>,
         M: FnMut(&str) -> Option<u64>,
     {
+        self.resolve_binding_lit_at(b, led, read, moved, beat)
+            .map(|l| l.value)
+    }
+
+    /// [`Profile::resolve_binding_at`], with the colour. A lamp that
+    /// mirrors another takes its brightness and keeps its own colour, since
+    /// the lamp it follows may have none.
+    pub fn resolve_binding_lit_at<F, M>(
+        &self,
+        b: &Binding,
+        led: &Led,
+        read: F,
+        moved: M,
+        beat: Beat,
+    ) -> Option<Lit>
+    where
+        F: FnMut(&str) -> Option<u32>,
+        M: FnMut(&str) -> Option<u64>,
+    {
         let Some(target) = self.mirrored(b) else {
-            return b.resolve_at(led, read, moved, beat);
+            return b.resolve_lit_at(led, read, moved, beat);
         };
         // Resolved against the target's own lamp range, then brought into this
         // one. `validate` rejects chains, so this never recurses further.
         let value = target.resolve_at(led, read, moved, beat)?;
-        Some(if value == 0 {
+        let value = if value == 0 {
             b.off
         } else {
             value.min(led.max_value())
-        })
+        };
+        Some(Lit::new(value, b.colour))
     }
 
     /// Check every binding resolves against the catalogue and the hardware.
@@ -5139,6 +5326,55 @@ mod tests {
             lights_display: false,
             backlight: false,
             bios: None,
+            colour: None,
+        }
+    }
+
+    #[test]
+    fn a_row_without_colour_saves_without_one_and_a_coloured_one_keeps_it() {
+        let plain = r#"{"device":"D","led":"L","any_of":[{"conditions":[]}]}"#;
+        let b: Binding = serde_json::from_str(plain).unwrap();
+        assert!(!serde_json::to_string(&b).unwrap().contains("colour"));
+
+        let coloured = r#"{"device":"D","led":"L","colour":"0000FF","any_of":[{"conditions":[],"colour":"FF0000"}]}"#;
+        let b: Binding = serde_json::from_str(coloured).unwrap();
+        assert_eq!(
+            b.colour,
+            Some(LampColour {
+                r: 0,
+                g: 0,
+                b: 0xFF
+            })
+        );
+        assert_eq!(
+            b.any_of[0].colour,
+            Some(LampColour {
+                r: 0xFF,
+                g: 0,
+                b: 0
+            })
+        );
+        let again: Binding = serde_json::from_str(&serde_json::to_string(&b).unwrap()).unwrap();
+        assert_eq!(again.any_of[0].colour, b.any_of[0].colour);
+    }
+
+    #[test]
+    fn a_colour_is_six_hex_digits_both_ways() {
+        let c: LampColour = "#00ff40".parse().unwrap();
+        assert_eq!(
+            c,
+            LampColour {
+                r: 0,
+                g: 0xFF,
+                b: 0x40
+            }
+        );
+        assert_eq!(c.to_string(), "00FF40");
+        let json = serde_json::to_string(&c).unwrap();
+        assert_eq!(json, r#""00FF40""#);
+        assert_eq!(serde_json::from_str::<LampColour>(&json).unwrap(), c);
+        for bad in ["", "00FF4", "00FF400", "GG0000", "#"] {
+            assert!(bad.parse::<LampColour>().is_err(), "{bad:?}");
         }
     }
 
@@ -5156,6 +5392,7 @@ mod tests {
             signal: None,
             stored: None,
             joined: None,
+            colour: None,
             on,
             off: 0,
             note: String::new(),
@@ -5218,6 +5455,7 @@ mod tests {
             signal: None,
             stored: None,
             joined: None,
+            colour: None,
             any_of: vec![
                 Branch {
                     conditions: vec![
@@ -5225,6 +5463,7 @@ mod tests {
                         cond("CPG_BRIGHT", OnWhen::Scale([0, 65535].into())),
                     ],
                     blink: Blink::Steady,
+                    colour: None,
                 },
                 Branch {
                     conditions: vec![
@@ -5232,6 +5471,7 @@ mod tests {
                         cond("PLT_BRIGHT", OnWhen::Scale([0, 65535].into())),
                     ],
                     blink: Blink::Steady,
+                    colour: None,
                 },
             ],
             on: None,
@@ -5339,14 +5579,17 @@ mod tests {
             signal: None,
             stored: None,
             joined: None,
+            colour: None,
             any_of: vec![
                 Branch {
                     conditions: vec![cond("PLT_KNOB", OnWhen::Scale([0, 8].into()))],
                     blink: Blink::Steady,
+                    colour: None,
                 },
                 Branch {
                     conditions: vec![cond("RIO_KNOB", OnWhen::Scale([0, 8].into()))],
                     blink: Blink::Steady,
+                    colour: None,
                 },
             ],
             on: None,
@@ -5454,6 +5697,7 @@ mod tests {
                     signal: None,
                     stored: None,
                     joined: None,
+                    colour: None,
                     on: None,
                     off: 0,
                     note: String::new(),
@@ -5471,6 +5715,7 @@ mod tests {
                     signal: None,
                     stored: None,
                     joined: None,
+                    colour: None,
                     on: None,
                     off: 255,
                     note: String::new(),

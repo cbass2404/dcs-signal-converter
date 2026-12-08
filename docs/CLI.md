@@ -7,12 +7,12 @@ flying). `dcs-signal --help` lists every command and flag.
 
 ## Running
 
-**Start it whenever you like, including mid-mission.** DCS-BIOS re-exports its
-map on a cycle rather than sending changes only, so the aircraft name arrives
-within about a second of startup, measured at roughly every 300 ms. The daemon
-picks the profile, waits for the stream to settle, then sweeps every lamp to
-match the cockpit as it stands. Nothing needs re-slotting and the mission does
-not need restarting.
+**Start it whenever you like, including mid-mission.** The aircraft name
+arrives within a frame. The daemon picks the profile, waits for the stream to
+settle, then sweeps every lamp to match the cockpit as far as it has heard.
+DCS-BIOS resends unchanged values only slowly, two a frame, so the rest arrives
+over one resync cycle: about 8 s for the A-10C, 16 s for the AH-64D, 20 s for
+the F-15E. Nothing needs re-slotting and the mission does not need restarting.
 
 **Profiles are picked up while it runs.** Save a profile, from the editor or from
 any text editor, and the daemon reloads it within about a second and re-syncs

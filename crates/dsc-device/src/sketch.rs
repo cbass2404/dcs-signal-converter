@@ -18,15 +18,7 @@ use dsc_config::{
 use serialport::{SerialPortInfo, SerialPortType};
 use thiserror::Error;
 
-/// A key from a name: each part reduced to letters, digits and underscores,
-/// joined by underscores, empty parts left out. `"Hornet Sim Shop UFC"` is
-/// `Hornet_Sim_Shop_UFC`, so the same name makes the same key on every PC.
-fn key(name: &str) -> String {
-    name.split(|c: char| !c.is_ascii_alphanumeric())
-        .filter(|w| !w.is_empty())
-        .collect::<Vec<_>>()
-        .join("_")
-}
+use crate::key;
 
 /// A USB serial port as the system lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -290,6 +282,7 @@ pub fn spec(name: &str, place: SerialPlace, outputs: &[Output]) -> Result<Device
             lights_display: false,
             backlight: out.backlight,
             bios: Some(out.target.clone()),
+            colour: None,
         });
     }
     Ok(DeviceSpec {
@@ -307,6 +300,7 @@ pub fn spec(name: &str, place: SerialPlace, outputs: &[Output]) -> Result<Device
         buttons: Vec::new(),
         page_keys: Vec::new(),
         serial: Some(place),
+        hid: None,
         user: false,
     })
 }

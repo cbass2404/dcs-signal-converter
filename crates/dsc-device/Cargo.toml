@@ -5,12 +5,13 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "Boards the user adds: DCS-BIOS sketch boards on USB serial"
+description = "Devices the user adds: DCS-BIOS sketch boards on USB serial, VIRPIL devices"
 
 [dependencies]
 dsc-config = { path = "../dsc-config" }
 thiserror.workspace = true
 serialport = { version = "4", default-features = false }
+hidapi = { version = "2.6", default-features = false, features = ["windows-native"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Properties", "Win32_Foundation"] }

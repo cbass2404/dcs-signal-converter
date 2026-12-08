@@ -38,6 +38,9 @@ import type {
   SketchPort,
   StoredSignal,
   Update,
+  VirpilLight,
+  VirpilSetup,
+  VirpilUnit,
 } from "./types";
 
 /** Whether the catalogue matched DCS-BIOS at startup, or was rebuilt, or why not. */
@@ -94,7 +97,7 @@ export const settingsSave = (settings: Settings) => invoke<void>("settings_save"
 export const controllerCapture = () => invoke<ControllerButton | null>("controller_capture");
 export const controllerCaptureCancel = () => invoke<void>("controller_capture_cancel");
 
-// Boards the user adds: DCS-BIOS sketch boards.
+// Devices the user adds: DCS-BIOS sketch boards and VIRPIL devices.
 /** The boards added. Opens nothing. */
 export const boardsList = () => invoke<SavedBoard[]>("boards_list");
 /** The profiles removing a board would change, by name. */
@@ -124,6 +127,23 @@ export const sketchAdd = (name: string, place: string, outputs: SketchOutput[]) 
 /** Keep the board `key` as now declared; `place` empty leaves it where it is. */
 export const sketchEdit = (key: string, name: string, place: string, outputs: SketchOutput[]) =>
   invoke<SavedBoard>("sketch_edit", { key, name, place, outputs });
+/** Every VIRPIL device plugged in now. Opens nothing. */
+export const virpilUnits = () => invoke<VirpilUnit[]>("virpil_units");
+/** A VIRPIL device as it was added, for editing. Opens nothing. */
+export const virpilSetup = (key: string) => invoke<VirpilSetup>("virpil_setup", { key });
+/** Check a VIRPIL device as adding it, or editing the one `key` names, checks it. Writes nothing. */
+export const virpilCheck = (
+  key: string | null,
+  name: string,
+  place: string,
+  lights: VirpilLight[],
+) => invoke<void>("virpil_check", { key, name, place, lights });
+/** Keep the VIRPIL device at `place` with these lights. Opens nothing. */
+export const virpilAdd = (name: string, place: string, lights: VirpilLight[]) =>
+  invoke<SavedBoard>("virpil_add", { name, place, lights });
+/** Keep the VIRPIL device `key` as now declared; `place` empty leaves it where it is. */
+export const virpilEdit = (key: string, name: string, place: string, lights: VirpilLight[]) =>
+  invoke<SavedBoard>("virpil_edit", { key, name, place, lights });
 
 export const openProfile = (file: string) => invoke<Profile>("open_profile", { file });
 export const defaultProfile = (file: string) => invoke<Profile | null>("default_profile", { file });

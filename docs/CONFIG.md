@@ -95,13 +95,20 @@ entire state is re-sent immediately after load. The daemon waits for that flood
 to settle before sweeping, then switches to writing individual LEDs as values
 change.
 
-**A daemon started mid-flight syncs too.** This was written the other way round,
-on the assumption that the stream carries deltas only and the aircraft name is a
-one-shot on module load. Measured 2026-09-16: word 0 of `_ACFT_NAME` arrived 67
-times in 20 seconds, roughly every 300 ms, so DCS-BIOS re-exports on a cycle. A
-daemon started mid-mission sees the name almost immediately, treats it as an
-aircraft change because it had none, and sweeps once the stream settles. No
-re-slot, no mission restart, and no manual resync command is needed.
+**A daemon started mid-flight syncs too.** DCS-BIOS sends what changed and,
+besides, resends two unchanged words a frame in rotation, so a module's whole
+map comes round once every `words / 2 / 30` seconds: about 8 s for the A-10C,
+16 s for the AH-64D, 20 s for the F-15E. The metadata map holding `_ACFT_NAME`
+is tiny and comes round almost every frame. A daemon started mid-mission sees
+the name at once, treats it as an aircraft change because it had none, and
+sweeps once the stream settles; each signal it has not heard yet is corrected
+when the resync reaches it. No re-slot, no mission restart, and no manual
+resync command is needed.
+
+The 2026-09-16 measurement, `_ACFT_NAME` arriving every 300 ms, was read as the
+whole map resending that often. It was only the metadata map. Corrected
+2026-12-08 from the DCS-BIOS source (`MemoryMap:autosyncStep`) and an AH-64D log
+whose seat and caution lamps first arrived 18 s after load (#183).
 
 **Profiles are reloaded while the daemon runs.** The profile directory is polled
 twice a second, and a change is acted on only once the directory has looked the
@@ -111,7 +118,7 @@ half-written profile nearly impossible rather than merely unlikely.
 
 A reload keeps the signal state and then sweeps every lamp, rather than waiting
 for signals to move. Both halves matter. Keeping the state means the panel is
-not blanked while DCS-BIOS gets around to re-exporting it; sweeping means a lamp
+not blanked while DCS-BIOS gets around to resending it; sweeping means a lamp
 whose binding changed is corrected even though nothing it reads has moved, and a
 lamp that just became unassigned is driven off. An incremental update would
 notice neither.
@@ -353,6 +360,48 @@ which waits no longer than that for a datagram. Held to the 40 ms frame grid,
 each turn would land up to a frame late by a different amount and the flash
 would look uneven.
 
+## Colour
+
+On a light that has colour, a VIRPIL device's for now, `colour` is set per
+block of conditions as `blink` is: on the row, for its own `conditions` or
+`always`, and on each alternative in `any_of`. Six hex digits, `RRGGBB`; a
+VIRPIL light shows each channel at one of four levels (`00`, `40`, `80`,
+`FF`), and anything between goes to the nearest.
+
+```jsonc
+{ "device": "Control_Panel", "led": "Gear_Button",
+  "any_of": [
+    { "conditions": [ { "source": "MASTER_CAUTION", "on_when": { "equals": 1 } } ],
+      "colour": "FF0000" },
+    { "conditions": [ { "source": "GEAR_DOWN", "on_when": { "equals": 1 } } ],
+      "colour": "00FF00" } ] }
+```
+
+- **Which colour shows.** The block that lights the lamp gives the colour:
+  the brightest, and **between two equally bright the first listed**, so
+  list order is priority. With `"pick": "latest"`, the block that moved
+  last. Above, caution and gear together show red.
+- **A block naming none** shows the row's `colour`, and a row naming none
+  shows the light's own colour from User Devices.
+- **Dark has no colour.** Off is written once, whichever colour went out.
+- **A lamp matching another (`same_as`) keeps its own colour**, set by its
+  row's `colour`: the lamp it follows may have none, such as a backlight on
+  a panel that is not RGB-lit.
+- **Stored signals** carry no colour; the lamp row's applies to them.
+- Ignored on a lamp without colour. Absent, nothing is written, so no
+  profile changed when this arrived.
+
+In the editor it sits beside the flash, at the end of each block: "While
+this holds, the lamp is ... in ...", where "the lamp's colour" leaves it
+unset. Always on, matching another lamp and shared conditions have a "Lit
+in" line of their own for the row's colour. Offered only on a light that
+has colour. A lamp naming a colour is left out of the duplicate check that
+offers shared conditions, since shared conditions carry none.
+
+Written by hand, remember a VIRPIL device is one you added, so its rows are
+in `user-devices/bindings/<profile file name>.json`, not the profile
+itself; see [User devices](#user-devices).
+
 ## The editor window
 
 Nothing fancy. A profile list, and one profile open at a time.
@@ -501,8 +550,14 @@ Nothing is shadowed at load time and `--profiles` keeps pointing at one place.
 
 ## User devices
 
-A board running a stock DCS-BIOS Arduino sketch cannot say what it has, so the
-user declares it once in the editor's **User Devices**: the board, picked by
+Two kinds of device cannot say what lights they have, so the user declares
+each one once in the editor's **User Devices**, picking its **Type**: a board
+running a DCS-BIOS Arduino sketch, or a VIRPIL Controls device. Both are kept
+and bound the same way; what is declared for each light differs.
+
+### DCS-BIOS sketch boards
+
+A board running a stock DCS-BIOS Arduino sketch is declared by the board, picked by
 the name it reports over USB, and each light with the DCS-BIOS output its
 sketch listens to (an aircraft and signal, which fill in the address, mask
 and shift, or the address typed by hand). Learn beside the signal search
@@ -510,16 +565,49 @@ watches the aircraft chosen for that light, not the open profile's. The
 converter then sends the board DCS-BIOS frames holding only those outputs,
 never the rest of the stream.
 
+### VIRPIL Controls devices
+
+A VIRPIL grip, panel or throttle is picked from those plugged in, by the name
+it reports and its serial number. Each light is declared by:
+
+- **Board**: Slave for a grip or add-on board, On-board for the board on the
+  USB cable, or Extra, as VIRPIL's `VPC_LED_Control.exe` names them.
+- **LED**: its number on that board, 1 to 20, as `VPC_LED_Control.exe`
+  numbers them. Lighting each LED there in turn is the quickest way to find
+  which is which.
+- **Colour**: what it shows at full, green unless another is picked. A
+  profile can override it per group of conditions; see [Colour](#colour).
+- **Backlight**, as for a sketch board's lights.
+
+Every VIRPIL light is a dimmer. A profile's brightness dims its colour in
+three steps, since each colour channel has four levels; zero turns it off.
+The converter writes only the LEDs that changed, one report per board.
+
+What it writes lasts only until the device is reset or unplugged, and
+nothing is saved to the device. When the converter stops it resets the
+device, so every LED goes back to the colours saved in VPC: set those to
+off in VPC to have the lights go dark when nothing is flying. An LED VPC
+also lights from a button, with "Simple LED's indication" or a button
+setting, is driven by both; clear it in VPC. The report itself is in
+[PROTOCOL-VIRPIL.md](PROTOCOL-VIRPIL.md).
+
+### Where they are kept
+
 They are kept apart from profiles, in the user's data folder:
 
-- `user-devices/boards.json` holds the boards, each found again by its USB
-  identity (serial number first, then the only board of its kind, then the
-  port it was last on).
+- `user-devices/boards.json` holds the devices. A sketch board is found
+  again by its USB identity (serial number first, then the only board of
+  its kind, then the port it was last on). A VIRPIL device is found by its
+  serial number in any USB port, even if VPC changes its product id, so two
+  of one model are told apart; one
+  with no serial number is found as the only one of its model plugged in.
 - `user-devices/bindings/<profile file name>.json` holds each profile's rows
   for those boards, joined to the profile by file name, as a `.base` is.
 
 So a shipped profile never names a user's board, and an update never sees
 one. Inside the editor the rows are bound like any panel's.
+
+### Adding, editing and removing
 
 - **Adding** binds lights in every profile that exists then, as picking a
   signal in the editor would. A light declared from an aircraft's signal
@@ -529,14 +617,16 @@ one. Inside the editor the rows are bound like any panel's.
   source, the row most of its backlights follow in the end. Anything else,
   and a light typed as a raw address, starts unbound. A row already there
   is kept unless it is a placeholder. A profile made later starts with the
-  lights unbound.
+  lights unbound. A VIRPIL light names no signal, so only its Backlight
+  box binds it.
 - **Editing** keeps each light's name underneath when its label changes, so
   every profile's rows stay bound. A light added, or newly marked Backlight,
   is bound as adding binds it. A light pointed at another signal has its
   row moved to the new one wherever the row is still exactly what its old
   signal gave; a row the user changed is theirs and stays. A light taken off
   loses its rows everywhere, and any row matching it is cleared. A board can
-  be edited unplugged.
+  be edited unplugged. A VIRPIL light moved to another board, LED or
+  colour keeps its rows, as a new label does.
 - **Removing** asks first and names the profiles that lose rows.
 - Adding, editing or removing one restarts a running converter, since the
   device list is read at start.
@@ -745,11 +835,13 @@ where most of the noise goes. A string field is the same problem inverted: six
 characters is three words, all changing at once, and counting per word would
 rank one edit of a scratchpad as three times busier than it is.
 
-**Arriving is not moving.** The stream re-exports its whole map several times a
-second, so the first sighting of a signal is a baseline and never a report. That
-takes about one export cycle to gather, and the panel says it is reading the
-cockpit until it is done, because before then an empty list means something
-different from what it means afterwards.
+**Arriving is not moving.** The stream keeps resending words that did not
+move, so the first sighting of a signal is a baseline and never a report. The
+panel says it is reading the cockpit until no new signal has appeared for half
+a second, because before then an empty list means something different from what
+it means afterwards. That is shorter than a full resync, up to 20 s on a large
+module, so a switch whose value has not come round yet is missed on its first
+throw (#183).
 
 **It listens only while the panel is open.** Pressing Learn joins the multicast
 group and closing the panel leaves it. The alternative, keeping the socket for

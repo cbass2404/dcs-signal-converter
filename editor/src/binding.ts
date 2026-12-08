@@ -8,6 +8,7 @@
 
 import { confirmAction } from "./confirm";
 import { flagSlot } from "./flags";
+import { colourName, colourOptions } from "./lamp-colours";
 import { noteEditor } from "./note";
 import { isLampSignal, storedSignal, storedSignals } from "./stored";
 import { hintFor, infoIcon, replacedNote, signalPicker } from "./typeahead";
@@ -340,6 +341,7 @@ function meaningfulPart(b: Binding): string {
     any_of: b.any_of ?? [],
     pick: b.pick ?? "brightest",
     blink: b.blink ?? "steady",
+    colour: b.colour ?? null,
     always: b.always ?? false,
     same_as: b.same_as ?? null,
     same_as_device: b.same_as_device ?? null,
@@ -429,7 +431,8 @@ function describeBinding(
     c.source
       ? `${c.source} ${describeTest(c.on_when, byId.get(c.source))}`
       : "an unfinished condition";
-  const flash = (g: { blink?: BlinkRate }): string => (g.blink ? `, ${FLASH_WORDS[g.blink]}` : "");
+  const flash = (g: { blink?: BlinkRate; colour?: string }): string =>
+    (g.blink ? `, ${FLASH_WORDS[g.blink]}` : "") + (g.colour ? `, in ${colourName(g.colour)}` : "");
   if (b.always) lines.push("Always on, reading no signal");
   else if (b.signal) {
     lines.push(`Lights by the shared conditions ${storedSignal(b.signal)?.name ?? b.signal}`);
@@ -456,6 +459,9 @@ function describeBinding(
     lines.push(`Any of these, ${how}:`);
     for (const g of groups) lines.push(`- ${g.conditions.map(condition).join(" and ")}${flash(g)}`);
   }
+  // The row's colour: its own conditions', always or a mirror's, and any
+  // alternative naming none.
+  if (b.colour) lines.push(`In ${colourName(b.colour)}`);
   if (b.on !== null) lines.push(`Lit at ${b.on}`);
   if (b.off !== 0) lines.push(`Off at ${b.off}`);
   if (b.note) lines.push(`Note: ${b.note}`);
@@ -477,6 +483,9 @@ function describeBinding(
 export function bindingEditor(opts: BindingEditorOptions): HTMLElement {
   const { binding, led, signals } = opts;
   const byId = new Map(signals.map((s) => [s.id, s]));
+  // The lamp's own colour, on a lamp that has colour. A stored signal's
+  // conditions are not a lamp's and carry none.
+  const ownColour = opts.conditionsOnly ? null : (led.colour ?? null);
   const host = el("div", { class: "binding" });
 
   // Keyed on the condition itself rather than its index, so deleting one does
@@ -517,6 +526,9 @@ export function bindingEditor(opts: BindingEditorOptions): HTMLElement {
       const blink = branches[0]?.blink;
       if (blink) binding.blink = blink;
       else delete binding.blink;
+      // Its colour too. One naming none goes on showing the row's.
+      const colour = branches[0]?.colour;
+      if (colour) binding.colour = colour;
       binding.any_of = [];
     }
     // Choosing between alternatives means nothing without two of them, and
@@ -819,9 +831,13 @@ export function bindingEditor(opts: BindingEditorOptions): HTMLElement {
       // The lamp's flash goes with its conditions into the first alternative.
       const first: Branch = { conditions: binding.conditions };
       if (binding.blink) first.blink = binding.blink;
+      // And its colour, so the new alternative starts at the lamp's own
+      // rather than quietly taking the first one's.
+      if (binding.colour) first.colour = binding.colour;
       binding.any_of = [first, { conditions: [fresh] }];
       binding.conditions = [];
       delete binding.blink;
+      delete binding.colour;
     } else {
       binding.any_of.push({ conditions: [fresh] });
     }
@@ -845,8 +861,64 @@ export function bindingEditor(opts: BindingEditorOptions): HTMLElement {
     add.title = "Another test that must also hold for this alternative to light the lamp.";
     add.addEventListener("click", () => addCondition(group));
     block.append(add);
-    if (group.conditions.length > 0) block.append(flashRow(flashOf(binding, group)));
+    if (group.conditions.length > 0) {
+      block.append(flashRow(flashOf(binding, group), colourFallback(alternatives)));
+    }
     return block;
+  }
+
+  /**
+   * What a block left at "the lamp's colour" shows, or null where no colour
+   * is offered: on a lamp without colour, and on the lamp's own conditions
+   * beside shared ones, whose colour is the row's, set under the shared
+   * conditions.
+   */
+  function colourFallback(alternatives: boolean): string | null {
+    if (!ownColour) return null;
+    if (!alternatives) return binding.signal ? null : ownColour;
+    return binding.colour ?? ownColour;
+  }
+
+  /** A colour for `holder`, or the colour it falls back to, named. */
+  function colourSelect(holder: { colour?: string }, fallback: string): HTMLSelectElement {
+    const pick = el("select", { class: "test" });
+    pick.append(el("option", { value: "" }, `the lamp's colour (${colourName(fallback)})`));
+    for (const [hex, name] of colourOptions(holder.colour)) {
+      pick.append(el("option", { value: hex }, name));
+    }
+    pick.value = holder.colour?.toUpperCase() ?? "";
+    pick.addEventListener("change", () => {
+      if (pick.value) holder.colour = pick.value;
+      else delete holder.colour;
+      committed();
+    });
+    return pick;
+  }
+
+  const COLOUR_INFO =
+    "On a light that has colour. The group lighting the lamp gives the colour, and between " +
+    "two holding at once the first listed wins, so list the one that matters most first. " +
+    "The lamp's colour is the one set for this light in User Devices. Dark is dark in any colour.";
+
+  /**
+   * The row's colour where it has no blocks to carry one: always on, matching
+   * another lamp, which keeps its own colour whatever that lamp shows, or lit
+   * by shared conditions, which carry none.
+   */
+  function colourRow(): HTMLElement {
+    return el(
+      "div",
+      { class: "meta with-info" },
+      "Lit in ",
+      colourSelect(binding, ownColour!),
+      infoIcon(
+        "About colour",
+        binding.same_as
+          ? "A lamp matching another takes its brightness and keeps its own colour, since the " +
+              "lamp it follows may have none."
+          : COLOUR_INFO,
+      ),
+    );
   }
 
   /**
@@ -854,7 +926,10 @@ export function bindingEditor(opts: BindingEditorOptions): HTMLElement {
    * stored signal's blocks it is the flash of every lamp lit by the signal.
    * No flash is not "steady": the lamp still follows a signal DCS flashes.
    */
-  function flashRow(holder: { blink?: BlinkRate }): HTMLElement {
+  function flashRow(
+    holder: { blink?: BlinkRate; colour?: string },
+    colour: string | null,
+  ): HTMLElement {
     const pick = el("select", { class: "test" });
     pick.append(
       el("option", { value: "" }, "as DCS shows it"),
@@ -867,7 +942,7 @@ export function bindingEditor(opts: BindingEditorOptions): HTMLElement {
       else delete holder.blink;
       committed();
     });
-    return el(
+    const row = el(
       "div",
       { class: "meta with-info" },
       "While this holds, the lamp is ",
@@ -879,6 +954,10 @@ export function bindingEditor(opts: BindingEditorOptions): HTMLElement {
           "against it and looks broken. Every lamp flashing at one rate flashes in step.",
       ),
     );
+    if (colour !== null) {
+      row.append(" in ", colourSelect(holder, colour), infoIcon("About colour", COLOUR_INFO));
+    }
+    return row;
   }
 
   function render(): void {
@@ -889,18 +968,21 @@ export function bindingEditor(opts: BindingEditorOptions): HTMLElement {
     // which one is in force.
     if (binding.always) {
       host.append(alwaysRow());
+      if (ownColour) host.append(colourRow());
       appendFooter();
       return;
     }
 
     if (binding.same_as) {
       host.append(mirrorRow(binding.same_as));
+      if (ownColour) host.append(colourRow());
       appendFooter();
       return;
     }
 
     if (binding.signal) {
       host.append(signalRow(binding.signal));
+      if (ownColour) host.append(colourRow());
       appendAdded();
       appendFooter();
       return;
@@ -1127,6 +1209,8 @@ export function bindingEditor(opts: BindingEditorOptions): HTMLElement {
     else delete binding.pick;
     if (to.blink) binding.blink = to.blink;
     else delete binding.blink;
+    if (to.colour) binding.colour = to.colour;
+    else delete binding.colour;
     binding.always = to.always ?? false;
     if (to.signal) binding.signal = to.signal;
     else delete binding.signal;

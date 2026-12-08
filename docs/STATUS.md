@@ -1,6 +1,6 @@
 # Project status
 
-Written 2026-09-16, last updated 2026-12-03. Enough context to resume cold.
+Written 2026-09-16, last updated 2026-12-08. Enough context to resume cold.
 
 ## Resume here
 
@@ -11,7 +11,7 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 694 passing
+cargo test --workspace            # expect 711 passing
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
@@ -2192,41 +2192,93 @@ than a shared vocabulary that fits neither. `devices` is the exception: it is
 discovery, so it asks every protocol and a newly plugged brand shows up there
 before anything can drive it.
 
-### What VIRPIL will need decided
+### VIRPIL: built and flown 2026-12-08
 
-Gear expected around January 2027; see the blocked item in
-[TODO.md](TODO.md). The transport is the easy part. These are not:
+Measured 2026-12-08 on a VPC Rotor TCS Plus base with the Dual SF (AH-64)
+grip, which arrived early, and built the same day on `beta.019-virpil`. The
+protocol, the grip's lamp map and every decision below with its reasons are
+in [PROTOCOL-VIRPIL.md](PROTOCOL-VIRPIL.md), "How the converter drives it".
 
-1. **Volatile or persistent?** VIRPIL's LED settings are configured in the VPC
-   Configuration Tool and saved to the device. If the only path to the LEDs is
-   writing that persistent config, this project cannot use it: that would mean
-   flash writes at signal rate, wearing the device and clobbering whatever the
-   user saved in VPC. It is exactly what `wctrl-hid`'s forbidden list refuses
-   and for the same reason. **The first thing a capture has to answer is
-   whether moving the brightness slider in VPC produces traffic immediately or
-   only on save to device.** Everything else waits on that.
+The short of it, decided with Cory:
 
-2. **RGB breaks the `u8`.** VIRPIL backlights are colour, and a lamp here is one
-   byte from `Led.max` through the binding's on/off values to the editor's
-   number inputs. The cheap answer, and the whole of "run the backlights through
-   the program", is a fixed colour per lamp in `data/devices.json` with the
-   backend scaling it by the brightness the engine already sends: no engine,
-   schema or editor change. Colour as a bindable signal, so a lamp turns red on
-   a caution, is a much larger separate feature and should stay one. The fixed
-   field is forward compatible with it either way.
+- **Every VIRPIL device is a user device**, added in User Devices with Type
+  "VIRPIL Controls device", found by its USB serial number. No presets, not
+  even for the grip measured here: adding it by hand is the test of the flow.
+- **Lights are declared per unit:** board (on-board, slave, extra), LED 1 to
+  20, colour (`RRGGBB`, green by default) and Backlight. Stored in
+  `user-devices/boards.json` as an inventory entry with protocol `virpil`
+  and `hid: HidPlace` (vid, pid, serial); part id is the board byte, index
+  the LED number, `Led.colour` the colour at full.
+- **Exit sends the reset report**, so the grip goes back to the VPC colours.
+- **Colour in the editor** is per light in the device form for now. Choosing
+  it per profile row is the next step, after the flight.
 
-3. **Capture is harder than it was here.** SimAppPro wrote `WWTHID.log` and
-   handed us the frames, which is what `docs/PROTOCOL-WINCTRL.md` is built on. VPC
-   almost certainly does not, so this means USBPcap and Wireshark: raw URBs,
-   with no vendor pretty-printing and no help separating a command channel from
-   routine HID polling. Two things already here transfer: `declares_output` in
-   `wctrl-hid` walks a report descriptor for an Output item, which says whether
-   host-to-device writes are even declared before any sniffing, and `devices`
-   with the vendor filter lifted reads the real ids off the hardware rather
-   than trusting a number from memory.
+Where it lives: `dsc_device::virpil` (finding units, building the entry,
+shared by the daemon and the editor), `crates/dsc-cli/src/panels/virpil.rs`
+(the backend), the `virpil_*` commands in `editor/src-tauri/src/boards.rs`,
+and `virpilForm` in `editor/src/user-devices.ts`. Removal, binding new
+backlights to the profile's backlight source, and the per-profile rows split
+are the sketch boards' code, unchanged.
+
+**Colour chosen by conditions** (planned, built and flown 2026-12-08:
+lights in different colours dimming together, two coloured groups on one
+light with the first listed winning, the editor's colour handling). For
+lights that are not backlights, such as RGB buttons and switches on a
+control panel, which have to change colour or go dark by cockpit state:
+
+- **Data.** An optional `colour` (`RRGGBB`) on a `Binding`, for its own
+  conditions or `always`, and on each `Branch`, beside `blink`, which is
+  already per block. A block without one shows the light's colour from User
+  Devices. Dark when no block holds, as any lamp is today.
+- **Which colour wins.** With Pick Brightest, the block giving the
+  brightest value, and **on a tie the first listed** (Cory), so list order
+  is priority. With Pick Latest, the latest block.
+- **`same_as` keeps its own colour, always** (Cory): the lamp it mirrors may
+  have no colour at all, such as a WinWing backlight. Stored signals'
+  alternatives carry no colour; the row's applies.
+- **Engine.** `LedWrite` gains `colour: Option<LampColour>` from the winning
+  block, and the change check compares value and colour, so a colour change
+  at one brightness is still written. Only the VIRPIL backend reads it.
+  Built as `Lit` (value and colour, no colour when dark) from
+  `Binding::resolve_lit_at` and `Profile::resolve_binding_lit_at`; the old
+  `resolve_at` API maps onto them, so nothing else changed. Tests in
+  `crates/dsc-engine/tests/lamp_colour.rs`.
+- **Editor.** `LedView.colour` tells the window a lamp has colour. A
+  Colour select follows each block's flash ("... in ..."), and always on,
+  matching and shared conditions get a "Lit in" line for the row's colour;
+  "the lamp's colour" leaves it unset. Colour moves with blink: into the
+  first alternative when one is added, back to the row when one is left.
+  The palette is `editor/src/lamp-colours.ts`, shared with User Devices.
+  Unsaved changes and Reset compare colour. A lamp naming a colour is left
+  out of the duplicates banner, since shared conditions carry none.
+- **Order changed** at Cory's word: the editor was built before a
+  hand-written row was flown, the engine being covered by tests.
+
+Flown 2026-12-08 by Cory: adding the grip, the backlights following the
+pit, the reset on exit, editing and removing it, and every colour case.
+
+Still open:
+
+- **Two units of one model.** Built for, by serial, and untested: there is
+  one unit here.
+- **The PID and the `L-` prefix.** Whether VPC's left/right setting changes
+  the PID. Matching by serial makes it harmless either way, but the doc
+  should say which.
+- **Firmware logic on the same lamps.** VPC's "Simple LED's indication" can
+  drive an LED from device state. Worth a short warning where it applies, not
+  a guard.
+- **Reports `0x03`, `0x04` and `0xFF`** were not explored, and might say
+  which grip is fitted.
+
+Three things learned about USBPcap on this machine while capturing it:
+`USBPcapCMD` needs an admin shell, Ctrl+C does not stop it (`Stop-Process
+-Name USBPcapCMD` does), and its file is readable only after an `icacls`
+grant from that admin shell.
 
 Findings observed on the wire are ours. Anything taken from decompiled VPC
-internals is not, and does not go in; see `THIRD_PARTY_NOTICES.md` for how the
+internals is not, and does not go in. Virpil-Communicator (GPL-3.0) was a lead
+for the capture and nothing more: no code or files come from it, so it needs
+no entry in `THIRD_PARTY_NOTICES.md`. See that file for how the
 WwDevicesDotnet port is attributed.
 
 ## Verified facts
@@ -2272,6 +2324,9 @@ Protocol and hardware detail is in `PROTOCOL-WINCTRL.md`; the config model is in
   arrived 67 times in 20 seconds, about every 300 ms. Documented the other way
   round until 2026-09-16, which produced a README rule telling users to start
   before entering the cockpit. There is no ordering requirement.
+  Corrected 2026-12-08: that was the metadata map only. Aircraft words are
+  resent two a frame, a full cycle of about 16 s on the AH-64D, so a late
+  start catches up over that cycle rather than within a second (#183).
 - **`dcs-signal listen` takes repeated `--watch` by signal name.** Watching a gauge
   alone cannot say which detent it was travelling towards; watching the lever
   beside it, on one timestamped timeline, is what caught both errors above.

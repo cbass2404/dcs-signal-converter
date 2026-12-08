@@ -2,7 +2,7 @@
 //!
 //! Everything here is the situation the feature exists for: a cockpit that is
 //! never still, where one thing the user just did has to be picked out of a
-//! stream that is re-sending its entire address space several times a second.
+//! stream that keeps re-sending words that did not move.
 //!
 //! Built on a fixture module rather than `data/catalogue`, which is generated
 //! per machine and not committed.
@@ -78,7 +78,7 @@ fn text_at(address: u16, s: &str) -> Vec<BiosWrite> {
 }
 
 /// One full export cycle: everything the module publishes, whether it moved or
-/// not. This is what the real stream does about three times a second.
+/// not. The real stream spreads this over its resync, two words a frame.
 fn sweep(word100: u16, altimeter: u16, scratchpad: &str) -> Vec<BiosWrite> {
     let mut out = text_at(0, "TEST_LEARN              ");
     out.push(w(100, word100));

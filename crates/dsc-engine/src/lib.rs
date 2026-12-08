@@ -18,8 +18,8 @@ use std::time::{Duration, Instant};
 
 use dsc_bios::{BiosState, Write};
 use dsc_config::{
-    Beat, Binding, Catalogue, DeviceInventory, Display, DisplayCatalogue, Module, Pick, Profile,
-    Screen, Transport, SEAT_SIGNAL,
+    Beat, Binding, Catalogue, DeviceInventory, Display, DisplayCatalogue, LampColour, Lit, Module,
+    Pick, Profile, Screen, Transport, SEAT_SIGNAL,
 };
 
 pub mod learn;
@@ -120,6 +120,20 @@ fn lcd_writes(
 pub struct LedWrite {
     pub id: LedId,
     pub value: u8,
+    /// The colour the profile asks for, on a lamp that has colour. `None`
+    /// is the lamp's own colour from its device, and always so when dark.
+    /// A backend whose lamps have no colour ignores it.
+    pub colour: Option<LampColour>,
+}
+
+impl LedWrite {
+    fn new(id: LedId, lit: Lit) -> LedWrite {
+        LedWrite {
+            id,
+            value: lit.value,
+            colour: lit.colour,
+        }
+    }
 }
 
 /// A number a paint converted for the glass: the signal, the count it arrived
@@ -217,8 +231,9 @@ pub struct Engine {
     /// Source address to indices into the active profile's bindings. Rebuilt on
     /// every profile change; the stream is far too hot to scan bindings per write.
     by_address: HashMap<u16, Vec<usize>>,
-    /// Last value written per LED, so we only write on change.
-    shadow: HashMap<LedId, u8>,
+    /// Last value and colour written per LED, so we only write on change. A
+    /// change of colour at one brightness is a change.
+    shadow: HashMap<LedId, Lit>,
     /// Cell and glyph maps for panels with glass.
     displays: DisplayCatalogue,
     /// What we believe is on each display, keyed by device and display. The
@@ -378,7 +393,8 @@ impl Engine {
     ///
     /// The signal state is deliberately kept. DCS-BIOS has already said what
     /// the cockpit looks like, and dropping it would blank the panel for a
-    /// second and wait for the next re-export to fill it back in.
+    /// second and wait up to a full DCS-BIOS resync, 16 s on the AH-64D, to
+    /// fill it back in.
     ///
     /// A full sweep follows rather than incremental writes, because a binding
     /// may have changed for a lamp whose signals have not moved, and a lamp
@@ -601,9 +617,9 @@ impl Engine {
     /// can be exercised deterministically in tests.
     pub fn ingest(&mut self, writes: &[Write], now: Instant) -> Batch {
         self.keep_beat(now);
-        // Only addresses whose value moved. The whole map is re-exported on a
-        // cycle, so without this every bound lamp would be re-resolved several
-        // times a second with nothing happening in the cockpit. The output was
+        // Only addresses whose value moved. DCS-BIOS resends unchanged words
+        // all the time, so without this bound lamps would be re-resolved with
+        // nothing happening in the cockpit. The output was
         // always the same either way, because the shadow suppresses a write
         // that would not change the lamp; this skips the work, not the write.
         let mut touched: Vec<u16> = Vec::new();
@@ -706,7 +722,7 @@ impl Engine {
         let mut ids: Vec<LedId> = self
             .shadow
             .iter()
-            .filter(|(_, v)| **v != 0)
+            .filter(|(_, v)| v.value != 0)
             .map(|(id, _)| id.clone())
             .collect();
         // HashMap order is not stable; callers and tests want a fixed sequence.
@@ -714,8 +730,8 @@ impl Engine {
 
         let mut writes = Vec::with_capacity(ids.len());
         for id in ids {
-            self.shadow.insert(id.clone(), 0);
-            writes.push(LedWrite { id, value: 0 });
+            self.shadow.insert(id.clone(), Lit::DARK);
+            writes.push(LedWrite::new(id, Lit::DARK));
         }
         let lcd = self.blank_displays();
         Batch {
@@ -849,9 +865,10 @@ impl Engine {
                     } else {
                         0
                     };
-                    if self.shadow.get(&id) != Some(&value) {
-                        self.shadow.insert(id.clone(), value);
-                        lamps.push(LedWrite { id, value });
+                    let lit = Lit::new(value, None);
+                    if self.shadow.get(&id) != Some(&lit) {
+                        self.shadow.insert(id.clone(), lit);
+                        lamps.push(LedWrite::new(id, lit));
                     }
                 }
                 let mut next = Screen::new(map);
@@ -1101,14 +1118,14 @@ impl Engine {
         let mut ids: Vec<LedId> = self
             .shadow
             .iter()
-            .filter(|(id, v)| **v != 0 && undriven.contains(&id.device))
+            .filter(|(id, v)| v.value != 0 && undriven.contains(&id.device))
             .map(|(id, _)| id.clone())
             .collect();
         ids.sort_by(|a, b| (&a.device, a.part_id, a.index).cmp(&(&b.device, b.part_id, b.index)));
         let mut writes = Vec::with_capacity(ids.len());
         for id in ids {
-            self.shadow.insert(id.clone(), 0);
-            writes.push(LedWrite { id, value: 0 });
+            self.shadow.insert(id.clone(), Lit::DARK);
+            writes.push(LedWrite::new(id, Lit::DARK));
         }
         let lcd = self.blank_screens(|d| undriven.contains(d));
         (writes, lcd)
@@ -1296,9 +1313,9 @@ impl Engine {
         let bound = self.resolve_all();
         let mut writes = Vec::new();
         for id in self.all_leds().into_iter().filter(|id| which(&id.device)) {
-            let value = bound.get(&id).copied().unwrap_or(0);
-            self.shadow.insert(id.clone(), value);
-            writes.push(LedWrite { id, value });
+            let lit = bound.get(&id).copied().unwrap_or(Lit::DARK);
+            self.shadow.insert(id.clone(), lit);
+            writes.push(LedWrite::new(id, lit));
         }
         writes
     }
@@ -1329,7 +1346,7 @@ impl Engine {
             return Vec::new();
         }
 
-        let resolved: Vec<(LedId, u8)> = {
+        let resolved: Vec<(LedId, Lit)> = {
             let profile = &self.profiles[active];
             let Some(module) = self.catalogue.module(&profile.module) else {
                 return Vec::new();
@@ -1350,17 +1367,17 @@ impl Engine {
         };
 
         let mut writes = Vec::new();
-        for (id, value) in resolved {
-            if self.shadow.get(&id).copied() == Some(value) {
+        for (id, lit) in resolved {
+            if self.shadow.get(&id).copied() == Some(lit) {
                 continue;
             }
-            self.shadow.insert(id.clone(), value);
-            writes.push(LedWrite { id, value });
+            self.shadow.insert(id.clone(), lit);
+            writes.push(LedWrite::new(id, lit));
         }
         writes
     }
 
-    fn resolve_all(&self) -> HashMap<LedId, u8> {
+    fn resolve_all(&self) -> HashMap<LedId, Lit> {
         let mut out = HashMap::new();
         let Some(i) = self.active else { return out };
         let profile = &self.profiles[i];
@@ -1402,7 +1419,7 @@ fn resolve(
     beat: Beat,
     profile: &Profile,
     b: &Binding,
-) -> Option<(LedId, u8)> {
+) -> Option<(LedId, Lit)> {
     let device = devices.device(&b.device)?;
     let (part, led) = device.led(&b.led)?;
     // A screen's lamp is written with its screen, by `paint`, which gates it
@@ -1413,7 +1430,7 @@ fn resolve(
 
     // Through the profile rather than the binding alone, because a lamp may
     // mirror another one and needs its sibling to resolve itself.
-    let value = profile.resolve_binding_at(
+    let value = profile.resolve_binding_lit_at(
         b,
         led,
         |source| {

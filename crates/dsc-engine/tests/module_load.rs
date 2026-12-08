@@ -517,6 +517,7 @@ fn an_unassigned_lamp_is_swept_off_and_never_driven() {
         signal: None,
         stored: None,
         joined: None,
+        colour: None,
         on: None,
         off: 0,
         note: "not decided yet".to_string(),
@@ -873,7 +874,7 @@ fn reloading_profiles_resweeps_against_the_state_already_known() {
 #[test]
 fn a_reload_keeps_the_signal_state() {
     // The reload must not clear what DCS-BIOS has already told us. Dropping it
-    // would blank the panel until the next re-export refilled it, which is the
+    // would blank the panel until the resync refilled it, which is the
     // exact flicker a reload exists to avoid.
     let mut e = flying();
     let batch = e.set_profiles(vec![profile()]);

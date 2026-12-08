@@ -36,6 +36,9 @@ pub struct LedView {
     pub governs: Vec<String>,
     pub part_id: u32,
     pub index: u8,
+    /// The lamp's own colour, `RRGGBB`, on a lamp that has colour. Its
+    /// presence is what offers a colour per block in the window.
+    pub colour: Option<String>,
 }
 
 impl LedView {
@@ -57,6 +60,7 @@ impl LedView {
             governs: led.governs.clone(),
             part_id,
             index: led.index,
+            colour: led.colour.map(|c| c.to_string()),
         }
     }
 }

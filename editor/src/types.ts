@@ -41,6 +41,8 @@ export interface Branch {
   conditions: Condition[];
   /** Flashes while it holds. Absent is steady. */
   blink?: BlinkRate;
+  /** RRGGBB while this alternative lights the lamp. Absent, the row's colour. */
+  colour?: string;
 }
 
 /** How fast a block of conditions flashes: twice or three times a second. */
@@ -75,6 +77,12 @@ export interface Binding {
    * alternative in `any_of` carries its own instead.
    */
   blink?: BlinkRate;
+  /**
+   * RRGGBB, on a lamp that has colour: while its own conditions hold, or
+   * always, and for any alternative naming none. On a lamp matching another,
+   * its colour whatever the other's. Absent, the lamp's own colour.
+   */
+  colour?: string;
   /** A stored signal of lamp conditions this lamp lights by, in place of its own. */
   signal?: string;
   /**
@@ -628,8 +636,13 @@ export interface SettingsView extends Settings {
 export interface SavedBoard {
   key: string;
   display_name: string;
+  /** Which form edits it. */
+  kind: "sketch" | "virpil";
   lamps: number;
-  /** The serial port it is on now, or was added on when it is not there. */
+  /**
+   * A sketch board's serial port, now or when added; a VIRPIL device's USB
+   * serial number.
+   */
   port: string | null;
   /** It is not plugged in now. */
   missing: boolean;
@@ -665,6 +678,44 @@ export interface SketchOutput {
   target: BiosTarget;
   /** Its lamp name, for a light the board already had; held through a new label. */
   name?: string;
+}
+
+/** A VIRPIL device plugged in now. */
+export interface VirpilUnit {
+  /** Its serial number, or its product id when it reports none. */
+  place: string;
+  /** What it calls itself, such as L-VPC Rotor TCS PLUS. */
+  what: string;
+  /** The added device found here, by name, if one is. */
+  taken_by: string | null;
+  taken_key: string | null;
+}
+
+/** Which board of a VIRPIL device an LED is on. */
+export type VirpilBoard = "on-board" | "slave" | "extra";
+
+/** One light of a VIRPIL device, as it is declared. */
+export interface VirpilLight {
+  label: string;
+  board: VirpilBoard;
+  /** 1 to 20, as VIRPIL's tool numbers them. */
+  led: number;
+  /** RRGGBB at full brightness. */
+  colour: string;
+  backlight: boolean;
+  /** Its lamp name, for a light the device already had; held through a new label. */
+  name?: string;
+}
+
+/** A VIRPIL device as it was added, for editing. */
+export interface VirpilSetup {
+  key: string;
+  display_name: string;
+  /** What it calls itself, when it is plugged in. */
+  what: string | null;
+  /** Its serial number; empty when it reports none. */
+  serial: string;
+  lights: (VirpilLight & { name: string })[];
 }
 
 /** A board as it was added, for editing. */
@@ -744,6 +795,8 @@ export interface Led {
   governs: string[];
   part_id: number;
   index: number;
+  /** The lamp's own colour, RRGGBB, on a lamp that has colour; absent otherwise. */
+  colour?: string | null;
 }
 
 /** A segment display, as far as the window needs to know about one. */

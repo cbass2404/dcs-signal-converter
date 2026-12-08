@@ -1935,6 +1935,8 @@
     "CDU_Kneeboard"
   ],
   "follows": {
+    "CarrierAce_MFD_L": "CarrierAce_MFD_C",
+    "CarrierAce_MFD_R": "CarrierAce_MFD_C",
     "MCDU_CoPilot": "MCDU_Captain",
     "MCDU_Observer": "MCDU_Captain",
     "PFP3N_CoPilot": "PFP3N_Captain",

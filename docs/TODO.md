@@ -12,7 +12,7 @@ numbers move and the words do not.
 
 ## Next
 
-- [ ] **VIRPIL devices.** Built 2026-12-08: every VIRPIL device is a user
+- [x] **VIRPIL devices.** Built 2026-12-08: every VIRPIL device is a user
       device, found by serial number, with its lights declared per unit.
       [STATUS.md](STATUS.md), "VIRPIL: built and flown 2026-12-08".
       Tracked in #124.
@@ -210,9 +210,21 @@ numbers move and the words do not.
       same way in several profiles listed once. `release.cmd` runs it at step
       0. [STATUS.md](STATUS.md), "Release notes"
 
+- [ ] **Say whether VPC's left/right setting changes a VIRPIL PID**, and
+      the `L-` prefix with it. Matching by serial makes it harmless; the
+      protocol doc should say which. [STATUS.md](STATUS.md), "VIRPIL: built
+      and flown 2026-12-08", Still open.
+
 ## Smaller
 
-- [ ] **Open a DCS-BIOS PR for the Mosquito `GUN_MASTER`.** Found
+- [ ] **A short warning where VPC firmware drives the same LED** ("Simple
+      LED's indication"), not a guard.
+      [STATUS.md](STATUS.md), "VIRPIL: built and flown 2026-12-08".
+- [x] ~~**Decide on `la-7.json`'s missing MFD L and R follows.**~~ Added
+      2026-12-08 for beta.019, with a CHANGELOG.md entry.
+
+- [x] ~~**Open a DCS-BIOS PR for the Mosquito `GUN_MASTER`.**~~ Merged as
+      DCS-BIOS #1921 and released in v0.11.8 (Cory). Found
       2026-09-27: it never leaves 1 (ARMED). `Mosquito.lua:120` defines it as
       `defineTumb(..., 121, 2, { -1, 1 }, ...)`, but the module's
       `clickabledata.lua` moves argument 121 over `{0, 1}`, so safe (0)
@@ -260,7 +272,25 @@ numbers move and the words do not.
       [STATUS.md](STATUS.md), "Editing". Flown by Cory 2026-12-03, adding
       and editing a board while flying.
 
+- [ ] **See an airliner panel on a real panel.** Added 2026-12-08 from
+      WwDevicesDotnet, every lamp `verified: false` in `winctrl.json`. When
+      an owner reports back, confirm the part ids and lamps, then mark them
+      verified. [PROTOCOL-WINCTRL.md](PROTOCOL-WINCTRL.md), "The airliner
+      frontpanels".
+
+- [ ] **Two VIRPIL units of one model side by side.** Built for, by serial,
+      and untested: there is one unit here.
+
 ## Deferred, not scheduled
+
+- [ ] **A main-loop pass of about 160 ms with real panels attached.** Seen
+      in the beta.017 and beta.019 runs, 2026-12-08; not the post-load hold,
+      which a dry run puts at 1 ms. Waits for a live run with the log kept,
+      alongside the AH-64D load issue (#183). #190.
+
+- [ ] **The airliner panels' segment displays** and keys. #187.
+- [ ] **VIRPIL reports `0x03`, `0x04` and `0xFF`**, unexplored; they might
+      say which grip is fitted.
 
 - [ ] **Profile inheritance.** Leaning no for v1.
       [STATUS.md](STATUS.md), "Open threads"
@@ -271,9 +301,9 @@ numbers move and the words do not.
       the bottom. [STATUS.md](STATUS.md), "Open threads"
 - [ ] **Switches on a DCS-BIOS sketch board.** Its switches come up the
       same COM port as text commands. Passthrough to DCS-BIOS (UDP 7778) as
-      DCSBIOSBridge does is the next feature branch, captured from a real
-      board first; translating them per aircraft, as lights are, is its own
-      enhancement. [STATUS.md](STATUS.md), "Resume here". Our own board
+      DCSBIOSBridge does is #188, captured from a real board first, and
+      waits on a board with a serial switch; translating them per aircraft, as lights are, is its own
+      enhancement, #171. [STATUS.md](STATUS.md), "Resume here". Our own board
       protocol (DSC) was dropped 2026-12-03 in favour of stock sketches; the
       reasons are in the same place.
 - [x] ~~**The 175 ms pass at mission start.**~~ Gone 2026-09-30: it was

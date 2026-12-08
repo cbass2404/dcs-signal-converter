@@ -42,6 +42,13 @@ unless this says what moved.
   and the indicators themselves are left for you to bind. An RMP-32 under
   its R or C name copies the L one, as the MFDs do.
 
+### Changed
+
+- **La-7: the MFD L and R follow the MFD C**, as they do in every other
+  profile. The La-7 shipped without that, so each MFD ran on its own rows.
+  If you have not changed which panel follows which in your La-7 profile,
+  the update sets it for you.
+
 ### Security
 
 - **Dependency security updates.** Two libraries the app is built on had

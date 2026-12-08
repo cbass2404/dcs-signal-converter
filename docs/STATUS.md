@@ -2192,7 +2192,7 @@ than a shared vocabulary that fits neither. `devices` is the exception: it is
 discovery, so it asks every protocol and a newly plugged brand shows up there
 before anything can drive it.
 
-### VIRPIL: built 2026-12-08, not yet flown
+### VIRPIL: built and flown 2026-12-08
 
 Measured 2026-12-08 on a VPC Rotor TCS Plus base with the Dual SF (AH-64)
 grip, which arrived early, and built the same day on `beta.019-virpil`. The
@@ -2220,8 +2220,9 @@ and `virpilForm` in `editor/src/user-devices.ts`. Removal, binding new
 backlights to the profile's backlight source, and the per-profile rows split
 are the sketch boards' code, unchanged.
 
-**Colour chosen by conditions** (planned and built 2026-12-08, editor
-included; not flown). For
+**Colour chosen by conditions** (planned, built and flown 2026-12-08:
+lights in different colours dimming together, two coloured groups on one
+light with the first listed winning, the editor's colour handling). For
 lights that are not backlights, such as RGB buttons and switches on a
 control panel, which have to change colour or go dark by cockpit state:
 
@@ -2253,7 +2254,10 @@ control panel, which have to change colour or go dark by cockpit state:
 - **Order changed** at Cory's word: the editor was built before a
   hand-written row was flown, the engine being covered by tests.
 
-Open, for after the flight:
+Flown 2026-12-08 by Cory: adding the grip, the backlights following the
+pit, the reset on exit, editing and removing it, and every colour case.
+
+Still open:
 
 - **Two units of one model.** Built for, by serial, and untested: there is
   one unit here.

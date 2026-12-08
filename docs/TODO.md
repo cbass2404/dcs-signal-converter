@@ -14,19 +14,19 @@ numbers move and the words do not.
 
 - [ ] **VIRPIL devices.** Built 2026-12-08: every VIRPIL device is a user
       device, found by serial number, with its lights declared per unit.
-      [STATUS.md](STATUS.md), "VIRPIL: built 2026-12-08, not yet flown".
+      [STATUS.md](STATUS.md), "VIRPIL: built and flown 2026-12-08".
       Tracked in #124.
-      - [ ] Add the Rotor TCS Plus with the Dual SF grip in User Devices,
+      - [x] Add the Rotor TCS Plus with the Dual SF grip in User Devices,
             Type "VIRPIL Controls device": the eight lights of
             PROTOCOL-VIRPIL.md on the slave board, all backlights.
-      - [ ] Fly it: the grip follows each aircraft's backlight source in
-            three steps, and goes back to the VPC colours when the
-            converter stops.
-      - [ ] Edit it: rename a light, move one to another LED, change a
+      - [x] Fly it: the grip follows the backlight source with the other
+            panels (Cory, 2026-12-08).
+      - [x] Watch it go back to the VPC colours when the converter stops.
+      - [x] Edit it: rename a light, move one to another LED, change a
             colour; every profile's rows stay bound. Remove it: its rows go.
       - [ ] Then: the README, CONFIG.md "User devices" and the site page.
 
-- [ ] **Colour chosen by conditions** for VIRPIL lights that are not
+- [x] **Colour chosen by conditions** for VIRPIL lights that are not
       backlights: a colour per block of a row, first listed wins a tie,
       `same_as` keeps its own colour. Planned 2026-12-08.
       [STATUS.md](STATUS.md), "Colour chosen by conditions".
@@ -34,8 +34,11 @@ numbers move and the words do not.
       - [x] The VIRPIL backend uses the block's colour.
       - [x] Editor: a Colour select beside each block's flash, a "Lit in"
             line for always, matching and shared conditions.
-      - [ ] Fly it: a non-backlight light on the grip with two colours in
-            the editor, the first listed winning while both hold.
+      - [x] Fly it: lights on one device in different colours, set with
+            "Lit in", dimming with the rest (Cory, 2026-12-08).
+      - [x] Fly a light with two coloured groups: each group's colour, the
+            first listed while both hold, dark with neither. The colour moving
+            into the first group and Undo on a colour change, seen too.
       - [x] CONFIG.md "Colour", docs/language.html, changelog.
 
 - [x] ~~**Decide on skipping unchanged key reports.**~~ Kept 2026-09-30:

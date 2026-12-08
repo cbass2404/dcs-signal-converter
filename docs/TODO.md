@@ -28,13 +28,15 @@ numbers move and the words do not.
 
 - [ ] **Colour chosen by conditions** for VIRPIL lights that are not
       backlights: a colour per block of a row, first listed wins a tie,
-      `same_as` keeps its own colour. Planned 2026-12-08, not built.
-      [STATUS.md](STATUS.md), "Next: colour chosen by conditions".
-      - [ ] Data and engine, with tests.
-      - [ ] The VIRPIL backend uses the block's colour.
-      - [ ] Fly a hand-written colour row.
-      - [ ] Editor: a Colour select beside each block's Blink control.
-      - [ ] CONFIG.md, docs/language.html, changelog.
+      `same_as` keeps its own colour. Planned 2026-12-08.
+      [STATUS.md](STATUS.md), "Colour chosen by conditions".
+      - [x] Data and engine, with tests.
+      - [x] The VIRPIL backend uses the block's colour.
+      - [ ] Fly a hand-written colour row, in
+            `user-devices/bindings/<profile file>.json`.
+      - [ ] Editor: a Colour select beside each block's Blink control, and
+            colour in `meaningfulPart`.
+      - [x] CONFIG.md "Colour", docs/language.html, changelog.
 
 - [x] ~~**Decide on skipping unchanged key reports.**~~ Kept 2026-09-30:
       the readers went from 0.42 to 0.50% of a core to 0.28 to 0.37%, the

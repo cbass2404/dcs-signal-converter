@@ -25,6 +25,11 @@ unless this says what moved.
   found by its serial number, so two of the same model work side by side,
   in any USB port. When the converter stops, every LED goes back to the
   colours saved in VPC.
+- **A light's colour can follow the cockpit.** On a VIRPIL light, each group
+  of conditions in a profile can name a colour, so an RGB button can be red
+  for a caution, green for the gear and dark otherwise. Between groups
+  holding at once, the one listed first wins. The editor does not offer it
+  yet; see "Colour" in docs/CONFIG.md for writing it by hand.
 
 ### Security
 

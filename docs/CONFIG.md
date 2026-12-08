@@ -360,6 +360,42 @@ which waits no longer than that for a datagram. Held to the 40 ms frame grid,
 each turn would land up to a frame late by a different amount and the flash
 would look uneven.
 
+## Colour
+
+On a light that has colour, a VIRPIL device's for now, `colour` is set per
+block of conditions as `blink` is: on the row, for its own `conditions` or
+`always`, and on each alternative in `any_of`. Six hex digits, `RRGGBB`; a
+VIRPIL light shows each channel at one of four levels (`00`, `40`, `80`,
+`FF`), and anything between goes to the nearest.
+
+```jsonc
+{ "device": "Control_Panel", "led": "Gear_Button",
+  "any_of": [
+    { "conditions": [ { "source": "MASTER_CAUTION", "on_when": { "equals": 1 } } ],
+      "colour": "FF0000" },
+    { "conditions": [ { "source": "GEAR_DOWN", "on_when": { "equals": 1 } } ],
+      "colour": "00FF00" } ] }
+```
+
+- **Which colour shows.** The block that lights the lamp gives the colour:
+  the brightest, and **between two equally bright the first listed**, so
+  list order is priority. With `"pick": "latest"`, the block that moved
+  last. Above, caution and gear together show red.
+- **A block naming none** shows the row's `colour`, and a row naming none
+  shows the light's own colour from User Devices.
+- **Dark has no colour.** Off is written once, whichever colour went out.
+- **A lamp matching another (`same_as`) keeps its own colour**, set by its
+  row's `colour`: the lamp it follows may have none, such as a backlight on
+  a panel that is not RGB-lit.
+- **Stored signals** carry no colour; the lamp row's applies to them.
+- Ignored on a lamp without colour. Absent, nothing is written, so no
+  profile changed when this arrived.
+
+The editor does not offer it yet, so for now it is written by hand. A
+VIRPIL device is one you added, so its rows are in
+`user-devices/bindings/<profile file name>.json`, not the profile itself;
+see [User devices](#user-devices).
+
 ## The editor window
 
 Nothing fancy. A profile list, and one profile open at a time.

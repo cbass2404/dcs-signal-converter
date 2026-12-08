@@ -625,6 +625,17 @@
           #1a1d21;
         box-shadow: 0 0 calc(var(--v) * 22px) rgba(70, 220, 110, calc(var(--v) * 0.8));
       }
+      /* a light that has colour: --rgb is the colour the group lighting it names */
+      .lens.rgb {
+        --rgb: 0, 255, 0;
+        background:
+          linear-gradient(
+            rgba(var(--rgb), calc(var(--v) * 0.95)),
+            rgba(var(--rgb), calc(var(--v) * 0.8))
+          ),
+          #1a1d21;
+        box-shadow: 0 0 calc(var(--v) * 22px) rgba(var(--rgb), calc(var(--v) * 0.8));
+      }
       .lamp .val {
         font-family: "IBM Plex Mono", monospace;
         font-size: 0.76rem;
@@ -1224,6 +1235,17 @@
                 steady: where the cockpit lamp already flashes, its signal does too and the lamp
                 follows it, and a flash on top beats against it.
               </p>
+              <p>
+                On a light that has colour, such as an RGB button on a VIRPIL panel, each group can
+                also name the colour it lights the lamp in. The brightest group still wins, and
+                <strong>between two equally bright groups the first listed wins</strong>, so the
+                order is the priority: list the caution's colour first. A group naming no colour
+                shows the row's, and a row naming none shows the light's own colour from User
+                Devices. Dark is dark in any colour. A lamp matching another keeps its own colour,
+                since the lamp it follows may have none. The editor does not offer it yet, so for
+                now a colour is written by hand, in the rows file the user devices folder keeps for
+                each profile.
+              </p>
             </div>
 
             <div class="demo" id="demo-and">
@@ -1418,6 +1440,42 @@
                     </div>
                   </div>
                   <pre id="f-json"></pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="demo" id="demo-colour">
+              <div class="demo-head">
+                <span class="t">Colour: red for a caution, green for the gear</span
+                ><span class="try">Try it</span>
+              </div>
+              <div class="demo-body">
+                <div class="controls">
+                  <p class="say">
+                    One RGB button, red while the master caution is lit and green while the gear is
+                    down. Both at once, the caution is listed first and wins. Neither, it is dark.
+                  </p>
+                  <div class="row">
+                    <span class="lbl">Caution</span
+                    ><button type="button" class="chip" id="c-caution" aria-pressed="false">
+                      MASTER CAUTION
+                    </button>
+                  </div>
+                  <div class="row">
+                    <span class="lbl">Gear</span
+                    ><button type="button" class="chip" id="c-gear" aria-pressed="true">
+                      GEAR DOWN
+                    </button>
+                  </div>
+                </div>
+                <div class="out">
+                  <div class="lamps">
+                    <div class="lamp">
+                      <div class="lens rgb" id="c-lens">BTN</div>
+                      <span class="val" id="c-out"></span>
+                    </div>
+                  </div>
+                  <pre id="c-json"></pre>
                 </div>
               </div>
             </div>
@@ -3061,6 +3119,35 @@
         draw();
       })();
 
+      // ---- colour
+      (() => {
+        const caution = toggle($("c-caution"), draw);
+        const gear = toggle($("c-gear"), draw);
+        // Listed in this order: the first holding wins a tie.
+        const groups = [
+          { source: "MASTER_CAUTION", colour: "FF0000", name: "red", on: caution },
+          { source: "GEAR_DOWN", colour: "00FF00", name: "green", on: gear },
+        ];
+        function draw() {
+          const winner = groups.find((g) => g.on());
+          const lens = $("c-lens");
+          if (winner) {
+            const [r, g, b] = [0, 2, 4].map((i) => parseInt(winner.colour.slice(i, i + 2), 16));
+            lens.style.setProperty("--rgb", `${r}, ${g}, ${b}`);
+          }
+          glow(lens, winner ? 1 : 0, 1);
+          $("c-out").textContent = winner ? winner.name : "off";
+          $("c-json").textContent = json({
+            led: "BUTTON",
+            any_of: groups.map((g) => ({
+              conditions: [{ source: g.source, on_when: { equals: 1 } }],
+              colour: g.colour,
+            })),
+          });
+        }
+        draw();
+      })();
+
       // ---- match another lamp
       (() => {
         const fl = seg("m-floor", draw);
@@ -4493,6 +4580,13 @@
             'blink: "slow", "fast"',
             "Lamp, alternative, shared conditions",
             "The group flashes while it holds: slowly is twice a second, fast three times, each lit for half its time and every lamp in step. Absent, the lamp shows as DCS shows it, following its signal. Only for a lamp DCS keeps steady.",
+            "combining",
+          ],
+          [
+            "Colour",
+            'colour: "RRGGBB"',
+            "Lamp, alternative",
+            "On a light that has colour, the colour it shows while this group lights it. Between equally bright alternatives the first listed wins. Absent, the row's colour, else the light's own from User Devices. A lamp matching another keeps its own.",
             "combining",
           ],
           [

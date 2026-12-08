@@ -161,8 +161,8 @@ impl Protocol for Virpil {
 struct VirpilPanel {
     dev: HidDevice,
     key: String,
-    /// Each lamp's colour at full and its range, by part (board) and index
-    /// (LED number).
+    /// Each lamp's own colour at full and its range, by part (board) and
+    /// index (LED number). A profile row naming a colour overrides it.
     lamps: HashMap<(u32, u8), (LampColour, u8)>,
     /// The byte each LED was last sent.
     shown: HashMap<(u32, u8), u8>,
@@ -187,7 +187,7 @@ impl Panel for VirpilPanel {
     /// Collected for the flush, which writes one report per board changed.
     fn set_lamp(&mut self, w: &LedWrite) -> Result<()> {
         let at = (w.id.part_id, w.id.index);
-        let Some(&(colour, max)) = self.lamps.get(&at) else {
+        let Some(&(own, max)) = self.lamps.get(&at) else {
             bail!(
                 "{} has no LED {} on board {:#x}",
                 self.key,
@@ -195,7 +195,9 @@ impl Panel for VirpilPanel {
                 w.id.part_id
             );
         };
-        let byte = colour_byte(colour, w.value, max);
+        // The profile's colour for the block lighting it, else the light's
+        // own from User Devices.
+        let byte = colour_byte(w.colour.unwrap_or(own), w.value, max);
         let board = w.id.part_id as u8;
         let slot = usize::from(w.id.index - 1);
         let queued = self.pending.get(&board).is_some_and(|l| l[slot] != 0);

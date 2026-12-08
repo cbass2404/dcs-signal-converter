@@ -326,6 +326,7 @@ mod tests {
                 index,
             },
             value,
+            colour: None,
         }
     }
 

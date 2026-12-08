@@ -2220,7 +2220,8 @@ and `virpilForm` in `editor/src/user-devices.ts`. Removal, binding new
 backlights to the profile's backlight source, and the per-profile rows split
 are the sketch boards' code, unchanged.
 
-**Next: colour chosen by conditions** (planned 2026-12-08, not built). For
+**Colour chosen by conditions** (planned 2026-12-08; data, engine and
+backend built the same day, editor not yet, not flown). For
 lights that are not backlights, such as RGB buttons and switches on a
 control panel, which have to change colour or go dark by cockpit state:
 
@@ -2237,6 +2238,14 @@ control panel, which have to change colour or go dark by cockpit state:
 - **Engine.** `LedWrite` gains `colour: Option<LampColour>` from the winning
   block, and the change check compares value and colour, so a colour change
   at one brightness is still written. Only the VIRPIL backend reads it.
+  Built as `Lit` (value and colour, no colour when dark) from
+  `Binding::resolve_lit_at` and `Profile::resolve_binding_lit_at`; the old
+  `resolve_at` API maps onto them, so nothing else changed. Tests in
+  `crates/dsc-engine/tests/lamp_colour.rs`.
+- **The editor keeps a hand-written colour** when it saves other changes,
+  since it edits rows in place, but its unsaved-changes check
+  (`meaningfulPart` in `binding.ts`) does not compare colour yet: fix that
+  with the Colour control.
 - **Order.** Data and engine with tests on static fixtures, then the
   backend, then a hand-written row flown, then the editor: a Colour select
   beside each block's Blink control, only on lamps that have colour.

@@ -873,7 +873,7 @@ fn reloading_profiles_resweeps_against_the_state_already_known() {
 #[test]
 fn a_reload_keeps_the_signal_state() {
     // The reload must not clear what DCS-BIOS has already told us. Dropping it
-    // would blank the panel until the next re-export refilled it, which is the
+    // would blank the panel until the resync refilled it, which is the
     // exact flicker a reload exists to avoid.
     let mut e = flying();
     let batch = e.set_profiles(vec![profile()]);

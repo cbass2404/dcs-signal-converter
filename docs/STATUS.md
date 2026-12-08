@@ -2272,6 +2272,9 @@ Protocol and hardware detail is in `PROTOCOL-WINCTRL.md`; the config model is in
   arrived 67 times in 20 seconds, about every 300 ms. Documented the other way
   round until 2026-09-16, which produced a README rule telling users to start
   before entering the cockpit. There is no ordering requirement.
+  Corrected 2026-12-08: that was the metadata map only. Aircraft words are
+  resent two a frame, a full cycle of about 16 s on the AH-64D, so a late
+  start catches up over that cycle rather than within a second (#183).
 - **`dcs-signal listen` takes repeated `--watch` by signal name.** Watching a gauge
   alone cannot say which detent it was travelling towards; watching the lever
   beside it, on one timestamped timeline, is what caught both errors above.

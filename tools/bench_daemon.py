@@ -8,7 +8,8 @@
 No DCS needed. The tool plays a synthetic DCS-BIOS export stream onto the
 multicast group (239.255.50.10:5010), shaped like the real one: a frame every
 1/--hz seconds carrying the words that moved, plus the whole module map
-re-exported every 300 ms. Values are random within each output's mask and
+re-exported every 300 ms, a heavier load than DCS-BIOS's own resync of two
+words a frame. Values are random within each output's mask and
 max_value, taken from the generated catalogue, so the engine sees every kind of
 signal it would in flight.
 

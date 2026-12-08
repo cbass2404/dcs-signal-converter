@@ -295,7 +295,7 @@ enum Command {
         #[arg(long)]
         seconds: Option<u64>,
         /// Exit once the export stream has been quiet this long, having seen it
-        /// at least once. Meant for the DCS hook: DCS-BIOS re-exports several
+        /// at least once. Meant for the DCS hook: DCS-BIOS sends a frame 30
         /// times a second while a mission is loaded, so lasting silence means
         /// the mission ended or DCS is gone, and the panels should not be left
         /// lit either way.
@@ -320,7 +320,7 @@ enum Command {
     /// place.
     ///
     /// Steps one signal through the values given, holding each and sending
-    /// it again as DCS-BIOS re-exports, then sets it to 0. Only that signal's
+    /// it again while held, then sets it to 0. Only that signal's
     /// word and the end of update are sent, never the rest of the stream.
     /// One program can hold a COM port: close DCSBIOSBridge, or take this
     /// port out of it, first.
@@ -1852,7 +1852,8 @@ fn bios_serial(
         println!("  {signal} = {label}");
         let until = Instant::now() + Duration::from_secs(hold);
         while Instant::now() < until && running.load(Ordering::SeqCst) {
-            // As DCS-BIOS does: the whole map again every few hundred ms.
+            // Every word again, so a board that reset has it all. DCS-BIOS
+            // resends its map too, but only two words a frame.
             let frame = image.frame_all();
             if first {
                 println!("    frame {}", hex_bytes(&frame));

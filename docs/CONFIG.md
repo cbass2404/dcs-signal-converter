@@ -95,13 +95,20 @@ entire state is re-sent immediately after load. The daemon waits for that flood
 to settle before sweeping, then switches to writing individual LEDs as values
 change.
 
-**A daemon started mid-flight syncs too.** This was written the other way round,
-on the assumption that the stream carries deltas only and the aircraft name is a
-one-shot on module load. Measured 2026-09-16: word 0 of `_ACFT_NAME` arrived 67
-times in 20 seconds, roughly every 300 ms, so DCS-BIOS re-exports on a cycle. A
-daemon started mid-mission sees the name almost immediately, treats it as an
-aircraft change because it had none, and sweeps once the stream settles. No
-re-slot, no mission restart, and no manual resync command is needed.
+**A daemon started mid-flight syncs too.** DCS-BIOS sends what changed and,
+besides, resends two unchanged words a frame in rotation, so a module's whole
+map comes round once every `words / 2 / 30` seconds: about 8 s for the A-10C,
+16 s for the AH-64D, 20 s for the F-15E. The metadata map holding `_ACFT_NAME`
+is tiny and comes round almost every frame. A daemon started mid-mission sees
+the name at once, treats it as an aircraft change because it had none, and
+sweeps once the stream settles; each signal it has not heard yet is corrected
+when the resync reaches it. No re-slot, no mission restart, and no manual
+resync command is needed.
+
+The 2026-09-16 measurement, `_ACFT_NAME` arriving every 300 ms, was read as the
+whole map resending that often. It was only the metadata map. Corrected
+2026-12-08 from the DCS-BIOS source (`MemoryMap:autosyncStep`) and an AH-64D log
+whose seat and caution lamps first arrived 18 s after load (#183).
 
 **Profiles are reloaded while the daemon runs.** The profile directory is polled
 twice a second, and a change is acted on only once the directory has looked the
@@ -111,7 +118,7 @@ half-written profile nearly impossible rather than merely unlikely.
 
 A reload keeps the signal state and then sweeps every lamp, rather than waiting
 for signals to move. Both halves matter. Keeping the state means the panel is
-not blanked while DCS-BIOS gets around to re-exporting it; sweeping means a lamp
+not blanked while DCS-BIOS gets around to resending it; sweeping means a lamp
 whose binding changed is corrected even though nothing it reads has moved, and a
 lamp that just became unassigned is driven off. An incremental update would
 notice neither.
@@ -745,11 +752,13 @@ where most of the noise goes. A string field is the same problem inverted: six
 characters is three words, all changing at once, and counting per word would
 rank one edit of a scratchpad as three times busier than it is.
 
-**Arriving is not moving.** The stream re-exports its whole map several times a
-second, so the first sighting of a signal is a baseline and never a report. That
-takes about one export cycle to gather, and the panel says it is reading the
-cockpit until it is done, because before then an empty list means something
-different from what it means afterwards.
+**Arriving is not moving.** The stream keeps resending words that did not
+move, so the first sighting of a signal is a baseline and never a report. The
+panel says it is reading the cockpit until no new signal has appeared for half
+a second, because before then an empty list means something different from what
+it means afterwards. That is shorter than a full resync, up to 20 s on a large
+module, so a switch whose value has not come round yet is missed on its first
+throw (#183).
 
 **It listens only while the panel is open.** Pressing Learn joins the multicast
 group and closing the panel leaves it. The alternative, keeping the socket for

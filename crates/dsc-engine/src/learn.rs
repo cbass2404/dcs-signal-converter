@@ -10,8 +10,8 @@
 //! tested against a synthetic stream with no DCS and no window.
 //!
 //! **What makes this work at all** is that `BiosState::apply` reports whether a
-//! word actually moved. DCS-BIOS re-exports its entire map several times a
-//! second, so "arrived" is worthless and "changed" is everything.
+//! word actually moved. DCS-BIOS resends unchanged words all the time, so
+//! "arrived" is worthless and "changed" is everything.
 //!
 //! **What makes it usable** is ranking by how often a signal moved. A cockpit
 //! in flight is never still: gauges, clocks, needles and engine instruments
@@ -31,9 +31,10 @@ use crate::{ACFT_NAME_ADDRESS, ACFT_NAME_LEN};
 /// How long the stream must go without showing an address we have never seen
 /// before the baseline is taken as complete.
 ///
-/// DCS-BIOS re-exports the whole map roughly every 300 ms, so one quiet period
-/// of this length means every address the module publishes has been seen once
-/// and every signal now has something to be compared against.
+/// Shorter than it should be. This assumed DCS-BIOS resent the whole map every
+/// 300 ms; it resends two words a frame, a full cycle of about 16 s on the
+/// AH-64D. A word not yet seen when its switch is thrown takes the new value
+/// as its baseline, so that first throw is not reported. Tracked in #183.
 pub const DEFAULT_BASELINE_QUIET: Duration = Duration::from_millis(500);
 
 enum Reading {
@@ -168,7 +169,7 @@ impl Watcher {
                 self.last_new = Some(at);
             }
             // Only a word that actually moved is worth looking at. Everything
-            // else in the stream is the periodic re-export, which is most of it.
+            // else in the stream is a resend of an unchanged word.
             if !self.state.apply(*w) {
                 continue;
             }

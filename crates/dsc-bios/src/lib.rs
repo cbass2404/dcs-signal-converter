@@ -9,20 +9,28 @@
 //!
 //! `55 55 55 55` is the frame sync.
 //!
-//! **The whole map is re-exported on a cycle**, not only what changed. Measured
-//! at roughly every 300 ms: word 0 of `_ACFT_NAME`, which never moves during a
-//! flight, arrived 67 times in 20 seconds. A client that connects mid-flight
-//! therefore has a complete picture within about a second and needs no re-slot.
+//! **What changed goes at once; the rest comes round slowly.** Each export
+//! frame, 30 a second by default, carries the words whose value moved, and
+//! `MemoryMap:autosyncStep` marks two more dirty so they go again whether they
+//! moved or not. A module's whole map is therefore resent once every
+//! `words / 2 / 30` seconds: 7.5 s for the A-10C, 16 s for the AH-64D, nearly
+//! 20 s for the F-15E. The metadata map that carries `_ACFT_NAME` is a few
+//! words, so it comes round almost every frame. That word was once measured
+//! arriving every 300 ms and taken for the whole map, which it is not (#183).
 //!
 //! Two consequences. The daemon can be started at any time, including mid
-//! mission. And most writes carry a value the address already holds, which is
-//! why `BiosState::apply` reports whether the word actually moved: re-resolving
-//! every bound lamp three times a second for a cockpit sitting still is work
-//! nobody asked for.
+//! mission: the aircraft is known within a frame, and every signal it reads
+//! arrives within one resync cycle. Until a word arrives nothing is held for
+//! it, so a lamp it gates stays off and a seat-bound field stays blank. And
+//! many writes carry a value the address already holds, the resync's and the
+//! unchanged neighbours `flushData` packs in between two changed words, which
+//! is why `BiosState::apply` reports whether the word actually moved.
 //!
-//! On aircraft change DCS-BIOS also marks every entry dirty (`BIOSStateMachine`
-//! calls `memoryMap:clearValues()`), so the whole module state arrives at once
-//! after load. That flood is what the engine syncs against.
+//! On aircraft change DCS-BIOS also sets every value back to nil
+//! (`BIOSStateMachine` calls `memoryMap:clearValues()`), so each is sent as
+//! soon as the module's export hooks next produce it. That flood is what the
+//! engine syncs against. A value that stays nil, such as one a multiplayer
+//! server withholds, is never sent, not even by the resync.
 
 use std::collections::HashMap;
 use std::io;
@@ -173,9 +181,9 @@ impl BiosState {
 
     /// Store one word, reporting whether it actually changed.
     ///
-    /// DCS-BIOS re-exports its whole map on a cycle rather than sending only
-    /// what moved, so most writes carry a value the address already holds.
-    /// Telling the two apart is what lets a caller skip work for a cockpit
+    /// DCS-BIOS also resends words that did not move: its slow resync, and
+    /// the unchanged neighbours it packs between two changed words. Telling
+    /// those from a real change is what lets a caller skip work for a cockpit
     /// that is sitting still, which is most of the time.
     pub fn apply(&mut self, write: Write) -> bool {
         self.words.insert(write.address, write.value) != Some(write.value)
@@ -314,9 +322,9 @@ impl Image {
         Some(self.encode(dirty.into_iter()))
     }
 
-    /// A frame carrying every word held, changed or not, as DCS-BIOS re-sends
-    /// its whole map on a cycle: a board that was reset, or missed a frame,
-    /// has everything again from this one.
+    /// A frame carrying every word held, changed or not: a board that was
+    /// reset, or missed a frame, has everything again from this one. DCS-BIOS
+    /// gets there too, but only two words a frame.
     pub fn frame_all(&mut self) -> Vec<u8> {
         self.dirty.clear();
         let all: Vec<u16> = self.words.keys().copied().collect();
@@ -475,7 +483,7 @@ mod tests {
     #[test]
     fn apply_reports_whether_the_word_moved() {
         // The export stream re-sends unchanged words constantly, and the engine
-        // uses this to tell a real change from the periodic re-export. Getting
+        // uses this to tell a real change from a resend. Getting
         // it wrong the optimistic way would freeze lamps on a genuine change.
         let mut state = BiosState::new();
         let w = Write {

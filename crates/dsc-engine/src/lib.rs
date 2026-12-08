@@ -378,7 +378,8 @@ impl Engine {
     ///
     /// The signal state is deliberately kept. DCS-BIOS has already said what
     /// the cockpit looks like, and dropping it would blank the panel for a
-    /// second and wait for the next re-export to fill it back in.
+    /// second and wait up to a full DCS-BIOS resync, 16 s on the AH-64D, to
+    /// fill it back in.
     ///
     /// A full sweep follows rather than incremental writes, because a binding
     /// may have changed for a lamp whose signals have not moved, and a lamp
@@ -601,9 +602,9 @@ impl Engine {
     /// can be exercised deterministically in tests.
     pub fn ingest(&mut self, writes: &[Write], now: Instant) -> Batch {
         self.keep_beat(now);
-        // Only addresses whose value moved. The whole map is re-exported on a
-        // cycle, so without this every bound lamp would be re-resolved several
-        // times a second with nothing happening in the cockpit. The output was
+        // Only addresses whose value moved. DCS-BIOS resends unchanged words
+        // all the time, so without this bound lamps would be re-resolved with
+        // nothing happening in the cockpit. The output was
         // always the same either way, because the shadow suppresses a write
         // that would not change the lamp; this skips the work, not the write.
         let mut touched: Vec<u16> = Vec::new();

@@ -25,9 +25,10 @@ use dsc_engine::{LcdWrite, LedWrite};
 
 use super::{Found, Panel, Protocol, Sent};
 
-/// How often everything held goes again, changed or not. DCS-BIOS re-sends
-/// its whole map every few hundred ms; this only has to catch a board that
-/// reset or dropped bytes, so once a second is plenty.
+/// How often everything held goes again, changed or not. DCS-BIOS resends
+/// its map only two words a frame, up to 20 s for a large module; a board that
+/// reset or dropped bytes should not wait that long, and once a second is
+/// plenty.
 const RESEND_EVERY: Duration = Duration::from_secs(1);
 
 pub struct Sketch {

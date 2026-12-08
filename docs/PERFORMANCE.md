@@ -84,8 +84,9 @@ see [A controller button as the page modifier](#a-controller-button-as-the-page-
 - **idle:** no stream at all, which is the daemon waiting for DCS. With no
   aircraft loaded it reads no page keys and writes nothing.
 - **typical:** 30 frames a second. Each frame moves 20 integer outputs and
-  one text field, and the whole map is re-exported every 300 ms, the same
-  cycle DCS-BIOS uses (see `crates/dsc-bios`).
+  one text field, and the whole map is re-exported every 300 ms. That is
+  heavier than DCS-BIOS, which resends two words a frame (see
+  `crates/dsc-bios`).
 - **stress:** 60 frames a second, and every output in the module takes a new
   random value in every frame. Every bound lamp and every display field
   changes every frame, which no real cockpit does.

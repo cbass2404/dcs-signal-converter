@@ -644,6 +644,70 @@ pub struct Led {
     /// On a DCS-BIOS sketch, the field this output writes. See [`BiosTarget`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bios: Option<BiosTarget>,
+    /// On a lamp that shows a colour, the colour it shows at full. The
+    /// brightness the engine sends scales it. Absent on a lamp whose colour
+    /// is fixed by its hardware, and on a VIRPIL lamp means
+    /// [`LampColour::GREEN`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<LampColour>,
+}
+
+/// A lamp's colour, written in files as six hex digits, `RRGGBB`, the way
+/// VIRPIL's own LED tool takes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct LampColour {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+}
+
+impl LampColour {
+    /// What a VIRPIL lamp shows when nobody chose: the colour of a panel
+    /// that is not RGB-lit.
+    pub const GREEN: LampColour = LampColour {
+        r: 0,
+        g: 0xFF,
+        b: 0,
+    };
+}
+
+impl std::fmt::Display for LampColour {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:02X}{:02X}{:02X}", self.r, self.g, self.b)
+    }
+}
+
+impl std::str::FromStr for LampColour {
+    type Err = String;
+
+    /// Six hex digits, with or without a leading `#`.
+    fn from_str(s: &str) -> std::result::Result<Self, String> {
+        let hex = s.trim().trim_start_matches('#');
+        let byte = |at: usize| {
+            hex.get(at..at + 2)
+                .and_then(|h| u8::from_str_radix(h, 16).ok())
+        };
+        match (hex.len(), byte(0), byte(2), byte(4)) {
+            (6, Some(r), Some(g), Some(b)) => Ok(LampColour { r, g, b }),
+            _ => Err(format!(
+                "{s:?} is not a colour: give six hex digits, RRGGBB"
+            )),
+        }
+    }
+}
+
+impl Serialize for LampColour {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> std::result::Result<S::Ok, S::Error> {
+        s.serialize_str(&self.to_string())
+    }
+}
+
+impl<'de> Deserialize<'de> for LampColour {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        String::deserialize(d)?
+            .parse()
+            .map_err(serde::de::Error::custom)
+    }
 }
 
 /// Where a DCS-BIOS sketch reads an output: the word, and the field of it,
@@ -691,6 +755,21 @@ impl BiosTarget {
     pub fn lamp_max(&self) -> u8 {
         self.field_max().min(255) as u8
     }
+}
+
+/// How to find a HID device again, whichever port it is in: its USB
+/// identity. Kept for a device the user added, which a shipped entry cannot
+/// describe because two of the same model look the same but for the serial.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HidPlace {
+    pub vid: u16,
+    /// The product id it had when added. A hint only where the serial
+    /// number decides: VIRPIL's tool can change a device's id.
+    pub pid: u16,
+    /// What USB reports as its serial number. Empty when it reports none:
+    /// it is then found only while it is the one device of its id.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub serial_number: String,
 }
 
 /// How to find a board on a COM port again, whatever number Windows gives
@@ -776,6 +855,18 @@ pub const TC_PROTOCOL: &str = "tc";
 /// ever a user's board. See crates/dsc-cli/src/panels/sketch.rs.
 pub const SKETCH_PROTOCOL: &str = "dcs-bios-sketch";
 
+/// The protocol of a VIRPIL Controls device: lamp colours in a vendor
+/// feature report. Only ever a user's device, found by its serial number.
+/// See crates/dsc-cli/src/panels/virpil.rs and docs/PROTOCOL-VIRPIL.md.
+pub const VIRPIL_PROTOCOL: &str = "virpil";
+
+/// VIRPIL Controls' vendor id.
+pub const VIRPIL_VENDOR_ID: u16 = 0x3344;
+
+/// The usage page of the interface a VIRPIL device takes LED commands on.
+/// Its joystick interface, on the generic desktop page, takes none.
+pub const VIRPIL_USAGE_PAGE: u16 = 0xFF00;
+
 /// Microchip's vendor id, which Total Controls builds on. Other makers use it
 /// too, so a device is only theirs if its manufacturer string is also
 /// [`TC_MANUFACTURER`].
@@ -821,6 +912,10 @@ pub struct DeviceSpec {
     /// boards by USB identity rather than by asking them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub serial: Option<SerialPlace>,
+    /// Where a HID device the user added is found, for a protocol that
+    /// finds devices by USB identity, serial number first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hid: Option<HidPlace>,
     /// Loaded from the user's own folder rather than shipped. Set by
     /// [`DeviceInventory::load_with_user`], never read from a file: a board
     /// cannot make itself shipped, or a shipped one the user's, by saying so.
@@ -5139,6 +5234,27 @@ mod tests {
             lights_display: false,
             backlight: false,
             bios: None,
+            colour: None,
+        }
+    }
+
+    #[test]
+    fn a_colour_is_six_hex_digits_both_ways() {
+        let c: LampColour = "#00ff40".parse().unwrap();
+        assert_eq!(
+            c,
+            LampColour {
+                r: 0,
+                g: 0xFF,
+                b: 0x40
+            }
+        );
+        assert_eq!(c.to_string(), "00FF40");
+        let json = serde_json::to_string(&c).unwrap();
+        assert_eq!(json, r#""00FF40""#);
+        assert_eq!(serde_json::from_str::<LampColour>(&json).unwrap(), c);
+        for bad in ["", "00FF4", "00FF400", "GG0000", "#"] {
+            assert!(bad.parse::<LampColour>().is_err(), "{bad:?}");
         }
     }
 

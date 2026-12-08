@@ -1,11 +1,11 @@
 // User devices, beside New profile on the Profiles page.
 //
-// Boards the user owns that this release does not ship. For now that is a
-// board running a stock DCS-BIOS Arduino sketch, which cannot say what it
-// has, so its lights are declared here one by one. The dialog lists the
-// boards added, each with a pencil to edit it and a trash can to remove it,
-// and New device under the list. New and edit open the same form in the
-// dialog, with Cancel and Save in a bar along its foot.
+// Devices the user owns that this release does not ship: a board running a
+// stock DCS-BIOS Arduino sketch, or a VIRPIL Controls device. Neither can say
+// what it has, so its lights are declared here one by one. The dialog lists
+// the devices added, each with a pencil to edit it and a trash can to remove
+// it, and New device under the list. New and edit open a form for the
+// device's type in the dialog, with Cancel and Save in a bar along its foot.
 
 import {
   biosTarget,
@@ -19,6 +19,11 @@ import {
   sketchCheck,
   sketchEdit,
   sketchPorts,
+  virpilAdd,
+  virpilCheck,
+  virpilEdit,
+  virpilSetup,
+  virpilUnits,
 } from "./api";
 import { iconButton } from "./binding";
 import { confirmAction } from "./confirm";
@@ -32,7 +37,17 @@ import type {
   SignalView,
   SketchOutput,
   SketchPort,
+  VirpilBoard,
+  VirpilLight,
+  VirpilSetup,
+  VirpilUnit,
 } from "./types";
+
+/** The types of device the dialog adds. */
+type Kind = "sketch" | "virpil";
+
+/** A device being edited, with the setup its form starts from. */
+type Editing = { kind: "sketch"; setup: BoardSetup } | { kind: "virpil"; setup: VirpilSetup };
 
 /**
  * Open the dialog. Resolves once it is closed: true when a board was added,
@@ -60,6 +75,8 @@ export function showUserDevices(): Promise<boolean> {
 
     let changed = false;
     let inForm = false;
+    // The type New device opens on: one with a device free to add.
+    let preferred: Kind = "sketch";
     let done = false;
     const finish = (): void => {
       if (done) return;
@@ -84,23 +101,26 @@ export function showUserDevices(): Promise<boolean> {
       list.className = "profiles";
       const add = button("New device");
       add.addEventListener("click", () => void showForm(null));
-      // New device waits for a board plugged in that is not added yet, and
+      // New device waits for a device plugged in that is not added yet, and
       // says why under it while it waits.
       add.disabled = true;
       const why = note("");
       why.classList.add("bad");
       why.hidden = true;
       body.replaceChildren(list, add, why);
-      void sketchPorts().then(
-        (ports) => {
-          if (ports.some((p) => !p.taken_key)) {
+      void Promise.all([sketchPorts(), virpilUnits()]).then(
+        ([ports, units]) => {
+          const freeSketch = ports.some((p) => !p.taken_key);
+          const freeVirpil = units.some((u) => !u.taken_key);
+          preferred = freeVirpil && !freeSketch ? "virpil" : "sketch";
+          if (freeSketch || freeVirpil) {
             add.disabled = false;
             return;
           }
           why.textContent =
-            ports.length > 0
-              ? "Every board plugged in is already added."
-              : "No USB serial board is plugged in.";
+            ports.length + units.length > 0
+              ? "Every device plugged in is already added."
+              : "No USB serial board or VIRPIL device is plugged in.";
           why.hidden = false;
         },
         (e: unknown) => say(String(e), true),
@@ -129,16 +149,21 @@ export function showUserDevices(): Promise<boolean> {
       strong.textContent = b.display_name;
       const meta = document.createElement("span");
       meta.className = "meta";
+      const where = b.kind === "virpil" ? `, serial ${b.port}` : `, on ${b.port}`;
       meta.textContent = `${b.lamps} ${b.lamps === 1 ? "light" : "lights"}${
-        b.missing ? ", not plugged in" : b.port ? `, on ${b.port}` : ""
+        b.missing ? ", not plugged in" : b.port ? where : ""
       }`;
       text.append(strong, document.createElement("br"), meta);
       const actions = document.createElement("div");
       actions.className = "row-actions";
       actions.append(
         iconButton("pencil", "✎", `Edit ${b.display_name}`, () => {
-          void boardSetup(b.key).then(
-            (setup) => showForm(setup),
+          const opened: Promise<Editing> =
+            b.kind === "virpil"
+              ? virpilSetup(b.key).then((setup) => ({ kind: "virpil", setup }))
+              : boardSetup(b.key).then((setup) => ({ kind: "sketch", setup }));
+          void opened.then(
+            (edit) => showForm(edit),
             (e: unknown) => say(String(e), true),
           );
         }),
@@ -171,22 +196,36 @@ export function showUserDevices(): Promise<boolean> {
       }
     };
 
-    const showForm = (setup: BoardSetup | null): void => {
+    // A new device's type picks its form; changing it starts the form again.
+    const showForm = (edit: Editing | null, kind: Kind = edit?.kind ?? preferred): void => {
       inForm = true;
-      h2.textContent = setup ? `Edit ${setup.display_name}` : "New device";
+      h2.textContent = edit ? `Edit ${edit.setup.display_name}` : "New device";
       say("");
       const cancel = button("Cancel");
-      const save = button(setup ? "Save" : "Add device", "primary");
+      const save = button(edit ? "Save" : "Add device", "primary");
       cancel.addEventListener("click", showList);
       bar.replaceChildren(cancel, save);
-      const form = sketchForm(setup, say, save, () => {
+      const saved = (): void => {
         changed = true;
         finish();
-      });
+      };
+      const form =
+        kind === "virpil"
+          ? virpilForm(edit?.kind === "virpil" ? edit.setup : null, say, save, saved)
+          : sketchForm(edit?.kind === "sketch" ? edit.setup : null, say, save, saved);
       const parts: HTMLElement[] = [];
-      // Only one type so far; an edited board stays the type it is.
-      if (!setup) {
-        parts.push(choice<"sketch">("Type", [["sketch", "DCS-BIOS Arduino sketch"]], "sketch")[0]);
+      // An edited device stays the type it is.
+      if (!edit) {
+        const [typeField, type] = choice<Kind>(
+          "Type",
+          [
+            ["sketch", "DCS-BIOS Arduino sketch"],
+            ["virpil", "VIRPIL Controls device"],
+          ],
+          kind,
+        );
+        type.addEventListener("change", () => showForm(null, type.value as Kind));
+        parts.push(typeField);
       }
       body.replaceChildren(...parts, form.node);
       dialog.scrollTop = 0;
@@ -615,6 +654,299 @@ function sketchForm(
         })();
       } else if (rows.length === 0) {
         void addRow();
+      }
+    },
+  };
+}
+
+const VIRPIL_NOTE =
+  "A VIRPIL device cannot say what its LEDs light, so each light is declared here: its board and LED number, as VIRPIL's VPC_LED_Control.exe numbers them, and its colour at full. The brightness a profile gives a light dims its colour in three steps. The device is found by its serial number, in whichever USB port. When the converter stops, every LED goes back to the colours saved in VPC.";
+
+const VIRPIL_BOARDS: [VirpilBoard, string][] = [
+  ["slave", "Slave (a grip or add-on board)"],
+  ["on-board", "On-board (the board on the USB cable)"],
+  ["extra", "Extra"],
+];
+
+/** The colours offered, at full: each channel one of VIRPIL's four levels. */
+const VIRPIL_COLOURS: [string, string][] = [
+  ["00FF00", "Green"],
+  ["FF0000", "Red"],
+  ["FF8000", "Amber"],
+  ["FFFF00", "Yellow"],
+  ["FFFFFF", "White"],
+  ["0000FF", "Blue"],
+  ["00FFFF", "Cyan"],
+  ["FF00FF", "Magenta"],
+];
+
+/** A colour as the confirm says it: its name, or its hex when it has none. */
+const colourName = (hex: string): string =>
+  VIRPIL_COLOURS.find(([h]) => h === hex.toUpperCase())?.[1] ?? hex.toUpperCase();
+
+/** Where a VIRPIL light is, as the confirm says it. */
+const virpilAt = (l: VirpilLight): string => `${l.board} LED ${l.led}`;
+
+/** One line per light: its name, where it is, its colour, whether it is a backlight. */
+function virpilLine(l: VirpilLight): string {
+  return `- ${l.label.trim()}: ${virpilAt(l)}, ${colourName(l.colour)}${l.backlight ? ", backlight" : ""}`;
+}
+
+/** What an edit of a VIRPIL device changes, as `editSummary` says it for a board. */
+function virpilSummary(
+  setup: VirpilSetup,
+  name: string,
+  lights: VirpilLight[],
+): { paras: string[]; flagged: string[] } {
+  const paras: string[] = [];
+  const flagged: string[] = [];
+  if (name.trim() !== setup.display_name) {
+    paras.push(`Name: ${name.trim()} (was ${setup.display_name})`);
+  }
+  const before = new Map(setup.lights.map((l) => [l.name, l]));
+  const changed: string[] = [];
+  const added: string[] = [];
+  for (const l of lights) {
+    const was = l.name ? before.get(l.name) : undefined;
+    if (!was) {
+      added.push(virpilLine(l));
+      continue;
+    }
+    const what: string[] = [];
+    if (l.label.trim() !== was.label) what.push(`renamed from ${was.label}`);
+    if (l.board !== was.board || l.led !== was.led) {
+      what.push(`now ${virpilAt(l)}, was ${virpilAt(was)}`);
+    }
+    if (l.colour.toUpperCase() !== was.colour.toUpperCase()) {
+      what.push(`now ${colourName(l.colour)}, was ${colourName(was.colour)}`);
+    }
+    if (l.backlight !== was.backlight) {
+      what.push(l.backlight ? "now a backlight" : "no longer a backlight");
+    }
+    if (what.length > 0) changed.push(`- ${l.label.trim()}: ${what.join("; ")}`);
+  }
+  const kept = new Set(lights.map((l) => l.name).filter(Boolean));
+  const removed = setup.lights.filter((l) => !kept.has(l.name)).map((l) => `- ${l.label}`);
+  if (changed.length > 0) paras.push(`Changed:\n${changed.join("\n")}`);
+  if (added.length > 0) paras.push(`Added:\n${added.join("\n")}`);
+  if (removed.length > 0) {
+    paras.push(`Removed, and taken out of every profile that binds them:\n${removed.join("\n")}`);
+    flagged.push(...removed);
+  }
+  return { paras, flagged };
+}
+
+/** One VIRPIL light being declared, and how to read it back. */
+interface VirpilRow {
+  node: HTMLElement;
+  read: () => VirpilLight;
+}
+
+/**
+ * A VIRPIL device, new or as `setup` has it: which device plugged in it is,
+ * a name, and each light: its board, LED number and colour. Nothing opens
+ * the device.
+ *
+ * An edited device stays the device it is: the picker shows it, locked, and
+ * saves with no place, so it can be edited while it is not plugged in. Its
+ * lights carry their lamp names, so every profile's rows stay bound through
+ * a new label, LED or colour.
+ */
+function virpilForm(
+  setup: VirpilSetup | null,
+  say: (text: string, bad?: boolean) => void,
+  save: HTMLButtonElement,
+  saved: () => void,
+): { node: HTMLDivElement; show: () => void } {
+  const node = document.createElement("div");
+  const [unitField, unit] = choice<string>("Device", [], "");
+  const [nameField, name] = textField("Name", "as the profile page will list it");
+  const lights = document.createElement("div");
+  const more = document.createElement("button");
+  more.className = "add";
+  more.textContent = "+ light";
+  node.append(unitField, nameField, note(VIRPIL_NOTE), lights, more);
+
+  // The VIRPIL devices there now, less those already added as another.
+  let units: VirpilUnit[] = [];
+  const rows: VirpilRow[] = [];
+  // The name the device reports, until the user types their own.
+  let named = !!setup;
+  if (setup) name.value = setup.display_name;
+
+  const sync = (): void => {
+    const chosen = !!setup || units.some((u) => u.place === unit.value);
+    save.disabled = !chosen || rows.length === 0;
+  };
+
+  const drawUnits = (): void => {
+    const was = unit.value;
+    unit.replaceChildren();
+    const option = (value: string, text: string): void => {
+      const o = document.createElement("option");
+      o.value = value;
+      o.textContent = text;
+      unit.append(o);
+    };
+    if (setup) {
+      const serial = setup.serial ? `serial ${setup.serial}` : "no serial number";
+      option("", setup.what ? `${setup.what} (${serial})` : `Not plugged in (${serial})`);
+      unit.disabled = true;
+      sync();
+      return;
+    }
+    for (const u of units) option(u.place, `${u.what || "VIRPIL device"} (${u.place})`);
+    unit.value = units.some((u) => u.place === was) ? was : (units[0]?.place ?? "");
+    if (!named) name.value = units.find((u) => u.place === unit.value)?.what ?? "";
+    sync();
+  };
+
+  const newRow = (from?: VirpilLight): VirpilRow => {
+    const box = document.createElement("div");
+    box.className = "sketch-light";
+    const [labelField, label] = textField("Light", "what it lights, as printed on the grip");
+    const [boardField, board] = choice<VirpilBoard>("Board", VIRPIL_BOARDS, from?.board ?? "slave");
+    const leds: [string, string][] = Array.from({ length: 20 }, (_, i) => [
+      String(i + 1),
+      String(i + 1),
+    ]);
+    const [ledField, led] = choice<string>("LED", leds, String(from?.led ?? 1));
+    const colour0 = (from?.colour ?? "00FF00").toUpperCase();
+    const colours = VIRPIL_COLOURS.some(([h]) => h === colour0)
+      ? VIRPIL_COLOURS
+      : [...VIRPIL_COLOURS, [colour0, colour0] as [string, string]];
+    const [colourField, colour] = choice<string>("Colour", colours, colour0);
+    const where = document.createElement("div");
+    where.className = "sketch-where";
+    where.append(boardField, ledField, colourField);
+    const backlightBox = document.createElement("input");
+    backlightBox.type = "checkbox";
+    backlightBox.checked = from?.backlight ?? true;
+    const backlight = document.createElement("label");
+    backlight.className = "meta";
+    backlight.append(
+      backlightBox,
+      " Backlight: in every profile, follows what its other backlights follow",
+    );
+    const drop = document.createElement("button");
+    drop.className = "icon danger";
+    drop.title = "Remove this light";
+    drop.textContent = "×";
+    const head = document.createElement("div");
+    head.className = "sketch-head";
+    head.append(labelField, drop);
+    box.append(head, where, backlight);
+    if (from) label.value = from.label;
+
+    const read = (): VirpilLight => {
+      const out: VirpilLight = {
+        label: label.value,
+        board: board.value as VirpilBoard,
+        led: Number(led.value),
+        colour: colour.value,
+        backlight: backlightBox.checked,
+      };
+      if (from?.name) out.name = from.name;
+      return out;
+    };
+    const row: VirpilRow = { node: box, read };
+    drop.addEventListener("click", () => {
+      rows.splice(rows.indexOf(row), 1);
+      box.remove();
+      sync();
+    });
+    return row;
+  };
+
+  const addRow = (from?: VirpilLight): void => {
+    const row = newRow(from);
+    rows.push(row);
+    lights.append(row.node);
+    sync();
+  };
+
+  // A new light starts on the board and colour of the one above it, at the
+  // next LED, since a grip's lights are usually declared in order.
+  const addNext = (): void => {
+    const above = rows[rows.length - 1]?.read();
+    addRow(
+      above && {
+        label: "",
+        board: above.board,
+        led: Math.min(above.led + 1, 20),
+        colour: above.colour,
+        backlight: above.backlight,
+      },
+    );
+  };
+
+  const loadUnits = async (): Promise<void> => {
+    try {
+      const all = await virpilUnits();
+      units = all.filter((u) => !u.taken_key || u.taken_key === setup?.key);
+      drawUnits();
+      if (units.length === 0 && !setup)
+        say("No VIRPIL device that is not already added is plugged in.", true);
+    } catch (e) {
+      say(String(e), true);
+    }
+  };
+
+  name.addEventListener("input", () => {
+    named = name.value.trim() !== "";
+  });
+  unit.addEventListener("change", drawUnits);
+  more.addEventListener("click", addNext);
+  save.addEventListener("click", () => {
+    save.disabled = true;
+    void confirmAndSave(rows.map((r) => r.read())).finally(sync);
+  });
+
+  const unitText = (): string => {
+    const chosen = units.find((u) => u.place === unit.value);
+    return `${chosen?.what || "VIRPIL device"} (${unit.value})`;
+  };
+
+  // Checked first, so a refusal comes before the summary, then summed up for
+  // the user to confirm: the whole device when new, what changed when edited.
+  const confirmAndSave = async (declared: VirpilLight[]): Promise<void> => {
+    try {
+      await virpilCheck(setup?.key ?? null, name.value, setup ? "" : unit.value, declared);
+      const restart = "A running converter restarts to drive it: the panels blink once.";
+      if (setup) {
+        const { paras, flagged } = virpilSummary(setup, name.value, declared);
+        if (paras.length === 0) {
+          say("Nothing has changed.");
+          return;
+        }
+        const message = [`Save ${name.value.trim()}?`, ...paras, restart].join("\n\n");
+        if (!(await confirmAction(message, "Save", flagged, false, true))) return;
+        await virpilEdit(setup.key, name.value, "", declared);
+      } else {
+        const message = [
+          `Add ${name.value.trim()}?`,
+          `Device: ${unitText()}`,
+          `Lights:\n${declared.map(virpilLine).join("\n")}`,
+          restart,
+        ].join("\n\n");
+        if (!(await confirmAction(message, "Add device", [], false, true))) return;
+        await virpilAdd(name.value, unit.value, declared);
+      }
+      saved();
+    } catch (e) {
+      say(String(e), true);
+    }
+  };
+
+  save.disabled = true;
+  return {
+    node,
+    show: () => {
+      void loadUnits();
+      if (setup) {
+        for (const light of setup.lights) addRow(light);
+      } else if (rows.length === 0) {
+        addRow();
       }
     },
   };

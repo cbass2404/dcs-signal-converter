@@ -1,6 +1,6 @@
 # Project status
 
-Written 2026-09-16, last updated 2026-12-03. Enough context to resume cold.
+Written 2026-09-16, last updated 2026-12-08. Enough context to resume cold.
 
 ## Resume here
 
@@ -11,7 +11,7 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 694 passing
+cargo test --workspace            # expect 711 passing
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
@@ -2192,53 +2192,51 @@ than a shared vocabulary that fits neither. `devices` is the exception: it is
 discovery, so it asks every protocol and a newly plugged brand shows up there
 before anything can drive it.
 
-### VIRPIL: measured, not yet driven
+### VIRPIL: built 2026-12-08, not yet flown
 
 Measured 2026-12-08 on a VPC Rotor TCS Plus base with the Dual SF (AH-64)
-grip, which arrived early. The protocol and the grip's lamp map are in
-[PROTOCOL-VIRPIL.md](PROTOCOL-VIRPIL.md). The three questions this section
-used to hold now have answers:
+grip, which arrived early, and built the same day on `beta.019-virpil`. The
+protocol, the grip's lamp map and every decision below with its reasons are
+in [PROTOCOL-VIRPIL.md](PROTOCOL-VIRPIL.md), "How the converter drives it".
 
-1. **Volatile or persistent? Volatile.** An LED write is one Feature report
-   that the device acts on at once and forgets on unplug, and a reset report
-   puts back the colours saved in VPC. Nothing touches the saved
-   configuration, so writing at signal rate is safe. It also offers a better
-   exit than WinCtrl has: reset hands the grip back to the user's own VPC
-   colours instead of turning it dark. Which of the two a clean exit does is
-   still to decide.
+The short of it, decided with Cory:
 
-2. **RGB still breaks the `u8`, but less than feared.** A colour is two bits
-   per channel, 64 colours in all. The fixed-colour plan stands: a colour per
-   lamp in the device data, scaled by the brightness the engine already
-   sends. With four levels per channel a scaled backlight dims in only three
-   steps above off, which suits indicators (on or off) fine and backlights
-   coarsely. Colour as a bindable signal stays a separate feature.
+- **Every VIRPIL device is a user device**, added in User Devices with Type
+  "VIRPIL Controls device", found by its USB serial number. No presets, not
+  even for the grip measured here: adding it by hand is the test of the flow.
+- **Lights are declared per unit:** board (on-board, slave, extra), LED 1 to
+  20, colour (`RRGGBB`, green by default) and Backlight. Stored in
+  `user-devices/boards.json` as an inventory entry with protocol `virpil`
+  and `hid: HidPlace` (vid, pid, serial); part id is the board byte, index
+  the LED number, `Led.colour` the colour at full.
+- **Exit sends the reset report**, so the grip goes back to the VPC colours.
+- **Colour in the editor** is per light in the device form for now. Choosing
+  it per profile row is the next step, after the flight.
 
-3. **The capture was easier than feared.** VPC ships `VPC_LED_Control.exe`,
-   a command-line LED tool, so there was no need to tease commands out of
-   the configuration tool. USBPcap recorded what it sent; the doc has the
-   method. Three things learned about USBPcap on this machine: `USBPcapCMD`
-   needs an admin shell, Ctrl+C does not stop it (`Stop-Process -Name
-   USBPcapCMD` does), and its file is readable only after an `icacls` grant
-   from that admin shell.
+Where it lives: `dsc_device::virpil` (finding units, building the entry,
+shared by the daemon and the editor), `crates/dsc-cli/src/panels/virpil.rs`
+(the backend), the `virpil_*` commands in `editor/src-tauri/src/boards.rs`,
+and `virpilForm` in `editor/src/user-devices.ts`. Removal, binding new
+backlights to the profile's backlight source, and the per-profile rows split
+are the sketch boards' code, unchanged.
 
-What the backend has to settle, beyond the exit question:
+Open, for after the flight:
 
-- **Which interface.** Pick the vendor one by usage page `0xFF00`.
-  `declares_output` says no to both interfaces, because the channel is
-  Feature-only.
-- **One report per board.** A report carries all 20 LEDs of one board, and
-  `00` leaves an LED alone, so a pass's changes collect into one write per
-  board in `flush`, which is what the `Panel` trait already allows.
-- **The grip is swappable, the PID is not.** The PID names the base, but the
-  lamps belong to whichever grip is plugged in, and the same base takes other
-  grips. The device data has to describe a base and a grip as separate things
-  and say which grip is fitted, probably from the user, since nothing seen so
-  far tells the host. Reports `0x03`, `0x04` and `0xFF` were not explored and
-  might.
+- **Two units of one model.** Built for, by serial, and untested: there is
+  one unit here.
+- **The PID and the `L-` prefix.** Whether VPC's left/right setting changes
+  the PID. Matching by serial makes it harmless either way, but the doc
+  should say which.
 - **Firmware logic on the same lamps.** VPC's "Simple LED's indication" can
   drive an LED from device state. Worth a short warning where it applies, not
   a guard.
+- **Reports `0x03`, `0x04` and `0xFF`** were not explored, and might say
+  which grip is fitted.
+
+Three things learned about USBPcap on this machine while capturing it:
+`USBPcapCMD` needs an admin shell, Ctrl+C does not stop it (`Stop-Process
+-Name USBPcapCMD` does), and its file is readable only after an `icacls`
+grant from that admin shell.
 
 Findings observed on the wire are ours. Anything taken from decompiled VPC
 internals is not, and does not go in. Virpil-Communicator (GPL-3.0) was a lead

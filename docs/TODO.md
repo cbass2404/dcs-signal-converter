@@ -12,17 +12,20 @@ numbers move and the words do not.
 
 ## Next
 
-- [ ] **VIRPIL backlights.** Unblocked 2026-12-08: the Rotor TCS Plus and
-      Dual SF grip are here and the LED channel is measured, see
-      [PROTOCOL-VIRPIL.md](PROTOCOL-VIRPIL.md). Writes are volatile, so the
-      feasibility question is closed. Next is the backend: a module in
-      `crates/dsc-cli/src/panels/` and a name in `panels::all()`, backlights
-      only, a fixed colour per lamp scaled by the engine's brightness. CLI
-      and dev paths first, no editor UI until it has run on the grip. The
-      open design points (exit by reset or dark, base and grip as separate
-      things in the device data) are in "VIRPIL: measured, not yet driven"
-      in STATUS.md. Colour as a bindable signal is a separate, much larger
-      feature and is not part of this. Tracked in #124.
+- [ ] **VIRPIL devices.** Built 2026-12-08: every VIRPIL device is a user
+      device, found by serial number, with its lights declared per unit.
+      [STATUS.md](STATUS.md), "VIRPIL: built 2026-12-08, not yet flown".
+      Tracked in #124.
+      - [ ] Add the Rotor TCS Plus with the Dual SF grip in User Devices,
+            Type "VIRPIL Controls device": the eight lights of
+            PROTOCOL-VIRPIL.md on the slave board, all backlights.
+      - [ ] Fly it: the grip follows each aircraft's backlight source in
+            three steps, and goes back to the VPC colours when the
+            converter stops.
+      - [ ] Edit it: rename a light, move one to another LED, change a
+            colour; every profile's rows stay bound. Remove it: its rows go.
+      - [ ] Then: the README, CONFIG.md "User devices" and the site page,
+            and colour chosen per profile row in the editor.
 
 - [x] ~~**Decide on skipping unchanged key reports.**~~ Kept 2026-09-30:
       the readers went from 0.42 to 0.50% of a core to 0.28 to 0.37%, the

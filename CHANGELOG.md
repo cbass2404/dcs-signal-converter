@@ -15,6 +15,17 @@ unless this says what moved.
 
 ## 1.0.0-beta.019
 
+### Added
+
+- **VIRPIL Controls devices.** Add one under **User Devices** with the type
+  VIRPIL Controls device, and say what each of its LEDs lights: the board
+  it is on, its LED number (as VIRPIL's `VPC_LED_Control.exe` numbers them)
+  and its colour, green unless you pick another. Its backlights then follow
+  each profile's other backlights, dimming in three steps. Each device is
+  found by its serial number, so two of the same model work side by side,
+  in any USB port. When the converter stops, every LED goes back to the
+  colours saved in VPC.
+
 ### Security
 
 - **Dependency security updates.** Two libraries the app is built on had

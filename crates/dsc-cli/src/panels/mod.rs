@@ -25,6 +25,7 @@ use dsc_engine::{LcdWrite, LedWrite};
 
 mod sketch;
 mod tc;
+mod virpil;
 mod wctrl;
 mod web;
 mod writer;
@@ -41,6 +42,7 @@ pub fn all() -> Result<Vec<Box<dyn Protocol>>> {
         Box::new(web::Web::new()),
         Box::new(tc::Tc::new()?),
         Box::new(sketch::Sketch::new()),
+        Box::new(virpil::Virpil::new()?),
     ])
 }
 

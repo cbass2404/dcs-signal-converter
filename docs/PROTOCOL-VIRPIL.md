@@ -2,8 +2,9 @@
 
 The LED channel on VIRPIL devices, measured 2026-12-08 on a VPC Rotor TCS
 Plus base with the Dual SF (AH-64) collective grip. Everything here was seen
-on the wire with USBPcap or on the hardware; nothing is inferred. No backend
-drives it yet.
+on the wire with USBPcap or on the hardware; nothing is inferred. The
+`virpil` backend in `crates/dsc-cli/src/panels/virpil.rs` drives it, for
+devices the user adds; see [How the converter drives it](#how-the-converter-drives-it).
 
 ## Identity
 
@@ -14,6 +15,11 @@ drives it yet.
 The manufacturer string carries the firmware date: `VIRPIL Controls
 20261027` on this unit. A grip has no USB identity of its own; its lamps are
 addressed through the base it is plugged into.
+
+The unit reports a USB serial number, `080B2200` on this one. Windows names
+the composite device `USB\VID_3344&PID_832E\080B2200`, which it does only
+for a device with a serial of its own, and hidapi reads the same string from
+the LED interface.
 
 The device is a composite of two HID interfaces:
 
@@ -98,6 +104,54 @@ The VPC Software Suite installs `tools\VPC_LED_Control.exe`, run as
 whole layout: id 0 is the reset, 1-20 the on-board LEDs, 21-40 the slave LEDs,
 41 on the extra board. Its colour arguments map to the four levels, so `FF 00
 00` sends `83`.
+
+## How the converter drives it
+
+Built 2026-12-08, not yet flown. What was decided, and why.
+
+**Every VIRPIL device is one the user adds**, in User Devices, the way a
+DCS-BIOS sketch board is, and none ships in `data/devices`. Three things made
+that the answer. Two control panels of one model share a PID and a product
+string, so a shipped entry could not tell them apart. A base takes whichever
+grip is fitted, and nothing seen so far tells the host which. And nobody here
+owns the whole range, so the user has to be able to describe a device nobody
+has measured. Dropped: a shipped entry per base and grip, with a second grip
+a second entry on the same PID; grips as shipped data of their own, picked
+in settings; and presets that prefill a unit. Cory chose no presets, so even
+the measured grip is added by hand, which is how the flow gets tested.
+
+**Found by serial number.** The serial decides, whatever the PID is now,
+because the PID is probably not fixed per model: ViLA, a VIRPIL LED tool by
+the author of Virpil-Communicator, documents pairs such as `825B` and `025B`
+for one control panel, and this unit's product string starts `L-`, which
+looks like a left/right setting. Neither is checked yet. A device with no
+serial number is found only while it is the one device of its PID.
+
+**A unit is an inventory entry.** Each board in use is a part whose id is
+the board byte (`0x66`, `0x67`, `0x68`), and each light's index is its LED
+number, 1 to 20, so the backend reads where to write straight off the lamp.
+Every light is a dimmer; the user marks which are backlights.
+
+**Colour per light**, saved as `RRGGBB` with each byte `00`, `40`, `80` or
+`FF` as VIRPIL's own tool takes them, and green when none is given: the
+colour of most panels that are not RGB-lit. The brightness the engine sends
+picks a step, 0 off and then thirds of the range for dim, medium and full,
+and each channel's level is scaled to that step, rounding up. Rounding up
+keeps a faint colour lit at dim. The cost is that four levels cannot hold
+every hue dimmed: amber (`FF8000`) at medium rounds red and green to the
+same level.
+
+**Writes.** A pass's changes collect into one report per board in `flush`,
+holding only the LEDs that changed, since `00` leaves the rest alone. A
+value the LED already shows is not sent again. Writes are volatile, so there
+is no settling as the Total Controls backend has, and no periodic resend.
+
+**Exit by reset.** When the converter stops it sends the reset report, so
+the user gets back the colours saved in VPC rather than a dark grip.
+Dropped: leaving every lamp off, as the other panels do.
+
+ViLA resets every device when it starts. We do not: until the first write
+the lamps still show the VPC colours, so there is nothing to put back.
 
 The board values and the colour packing first came from the README of
 Virpil-Communicator (charliefoxtwo, GPL-3.0), which describes firmware

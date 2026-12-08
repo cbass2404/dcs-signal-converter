@@ -94,7 +94,8 @@ fn devices() -> Reply<Vec<DeviceView>> {
 /// Only devices on a protocol this build can list are ever reported; any other
 /// reads as not found, which is true as far as the editor can tell. A web
 /// device is not plugged in at all, so it is always there. A DCS-BIOS sketch
-/// board is found by its USB identity, as the converter finds it.
+/// board and a VIRPIL device are found by their USB identity, as the
+/// converter finds them.
 #[tauri::command]
 fn connected_devices() -> Reply<Vec<String>> {
     let paths = Paths::resolve();
@@ -115,6 +116,7 @@ fn connected_devices() -> Reply<Vec<String>> {
     // Found as the converter finds them, so the window and the converter
     // agree on whether one is plugged in. Listing ports opens none.
     let usb_ports = dsc_device::sketch::usb_ports();
+    let virpil_units = dsc_device::virpil::units(&api);
     Ok(inv
         .devices
         .iter()
@@ -126,6 +128,10 @@ fn connected_devices() -> Reply<Vec<String>> {
                     && d.serial
                         .as_ref()
                         .is_some_and(|p| dsc_device::sketch::find(p, &usb_ports).is_some()))
+                || (d.protocol == dsc_config::VIRPIL_PROTOCOL
+                    && d.hid
+                        .as_ref()
+                        .is_some_and(|p| dsc_device::virpil::find(p, &virpil_units).is_some()))
         })
         .map(|d| d.key.clone())
         .collect())
@@ -696,6 +702,11 @@ fn main() {
             boards::sketch_add,
             boards::sketch_edit,
             boards::sketch_check,
+            boards::virpil_units,
+            boards::virpil_setup,
+            boards::virpil_check,
+            boards::virpil_add,
+            boards::virpil_edit,
             open_profile,
             default_profile,
             create_profile,

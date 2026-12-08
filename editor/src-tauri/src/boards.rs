@@ -1,15 +1,18 @@
-//! Boards the user adds. For now these are boards running a stock DCS-BIOS
-//! Arduino sketch, which cannot say what they have, so the user declares
-//! them light by light. Each is kept in the user's own devices folder.
+//! Devices the user adds: boards running a stock DCS-BIOS Arduino sketch,
+//! and VIRPIL Controls devices. Neither can say what lights it has, so the
+//! user declares them light by light. Each is kept in the user's own devices
+//! folder.
 //!
-//! Nothing here opens a port: a sketch has nothing to ask, and opening a
-//! serial port can reset the board.
+//! Nothing here opens a port or a device: a sketch has nothing to ask, and
+//! opening a serial port can reset the board. A VIRPIL device is only
+//! listed, from what Windows already holds.
 
 use std::collections::BTreeMap;
 
 use dsc_config::paths::Paths;
 use dsc_config::user_devices;
 use dsc_device::sketch::{self as sketch, UsbPort};
+use dsc_device::virpil;
 
 use crate::{fail, Reply};
 
@@ -18,21 +21,38 @@ use crate::{fail, Reply};
 pub struct SavedBoard {
     pub key: String,
     pub display_name: String,
+    /// `sketch` or `virpil`: which form edits it.
+    pub kind: &'static str,
     pub lamps: usize,
-    /// The serial port it is on now, or was added on when it is not there.
+    /// A sketch board's serial port, now or when added; a VIRPIL device's
+    /// USB serial number.
     pub port: Option<String>,
     /// It is not plugged in now.
     pub missing: bool,
 }
 
-/// A board as the window lists it, found among `usb` as the converter finds
-/// it, wherever Windows put it this time. One with no serial place, such as
-/// a board of a protocol since dropped, is never found.
-fn saved(spec: &dsc_config::DeviceSpec, usb: &[UsbPort]) -> SavedBoard {
+/// A board as the window lists it, found among `usb` or `units` as the
+/// converter finds it, wherever Windows put it this time. One with no place,
+/// such as a board of a protocol since dropped, is never found.
+fn saved(spec: &dsc_config::DeviceSpec, usb: &[UsbPort], units: &[virpil::Unit]) -> SavedBoard {
+    if spec.protocol == dsc_config::VIRPIL_PROTOCOL {
+        let place = spec.hid.as_ref();
+        return SavedBoard {
+            key: spec.key.clone(),
+            display_name: spec.display_name.clone(),
+            kind: "virpil",
+            lamps: spec.leds().count(),
+            missing: place.and_then(|p| virpil::find(p, units)).is_none(),
+            port: place
+                .map(|p| p.serial_number.clone())
+                .filter(|s| !s.is_empty()),
+        };
+    }
     let found = spec.serial.as_ref().and_then(|p| sketch::find(p, usb));
     SavedBoard {
         key: spec.key.clone(),
         display_name: spec.display_name.clone(),
+        kind: "sketch",
         lamps: spec.leds().count(),
         missing: found.is_none(),
         port: found
@@ -46,10 +66,11 @@ fn saved(spec: &dsc_config::DeviceSpec, usb: &[UsbPort]) -> SavedBoard {
 pub fn boards_list() -> Reply<Vec<SavedBoard>> {
     let paths = Paths::resolve();
     let usb = sketch::usb_ports();
+    let units = virpil_units_now()?;
     Ok(user_devices::read(&paths.user_devices)
         .map_err(|e| fail("reading the added boards", e))?
         .iter()
-        .map(|spec| saved(spec, &usb))
+        .map(|spec| saved(spec, &usb, &units))
         .collect())
 }
 
@@ -308,7 +329,7 @@ pub fn sketch_add(name: String, place: String, outputs: Vec<SketchOutput>) -> Re
     user_devices::save(&paths.user_devices, &spec).map_err(|e| fail("saving the board", e))?;
     let lamps: Vec<&dsc_config::Led> = spec.leds().map(|(_, led)| led).collect();
     bind_lights(&paths, &spec.key, &lamps, &[])?;
-    Ok(saved(&spec, &usb))
+    Ok(saved(&spec, &usb, &[]))
 }
 
 /// Keep the board `key` as now declared. Its key and the lamp names of the
@@ -358,7 +379,280 @@ pub fn sketch_edit(
         }
     }
     bind_lights(&paths, &spec.key, &fresh, &repointed)?;
-    Ok(saved(&spec, &usb))
+    Ok(saved(&spec, &usb, &[]))
+}
+
+// ------------------------------------------------------------------ VIRPIL
+
+/// Every VIRPIL device plugged in now. Lists, opens nothing.
+fn virpil_units_now() -> Reply<Vec<virpil::Unit>> {
+    let api = hidapi::HidApi::new().map_err(|e| format!("looking for VIRPIL devices: {e}"))?;
+    Ok(virpil::units(&api))
+}
+
+/// What the window picks a VIRPIL device by: its serial number, or for one
+/// that reports none, its product id.
+fn virpil_ident(serial: &str, pid: u16) -> String {
+    if serial.is_empty() {
+        format!("pid 0x{pid:04x}")
+    } else {
+        serial.to_string()
+    }
+}
+
+/// A VIRPIL device plugged in now, for one to be added.
+#[derive(serde::Serialize)]
+pub struct VirpilUnit {
+    /// What `virpil_add` takes: the serial number, or the product id for a
+    /// device that reports none.
+    pub place: String,
+    /// What it calls itself, such as `L-VPC Rotor TCS PLUS`.
+    pub what: String,
+    /// The added device found here, by name, if one is.
+    pub taken_by: Option<String>,
+    pub taken_key: Option<String>,
+}
+
+/// Every VIRPIL device plugged in now. Opens nothing.
+#[tauri::command]
+pub fn virpil_units() -> Reply<Vec<VirpilUnit>> {
+    let paths = Paths::resolve();
+    let units = virpil_units_now()?;
+    let added =
+        user_devices::read(&paths.user_devices).map_err(|e| fail("reading the added boards", e))?;
+    Ok(units
+        .iter()
+        .map(|u| {
+            let on = added.iter().find(|d| {
+                d.hid
+                    .as_ref()
+                    .and_then(|p| virpil::find(p, &units))
+                    .is_some_and(|f| f.path == u.path)
+            });
+            VirpilUnit {
+                place: virpil_ident(&u.serial_number, u.pid),
+                what: u.product.clone(),
+                taken_by: on.map(|d| d.display_name.clone()),
+                taken_key: on.map(|d| d.key.clone()),
+            }
+        })
+        .collect())
+}
+
+/// One light of a VIRPIL device, as the window declares it and is given it.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct VirpilLight {
+    pub label: String,
+    /// `on-board`, `slave` or `extra`.
+    pub board: String,
+    /// 1 to 20.
+    pub led: u8,
+    /// `RRGGBB` at full.
+    pub colour: String,
+    #[serde(default)]
+    pub backlight: bool,
+    /// Its lamp name, for a light the device already had.
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
+/// A VIRPIL device as it was added, for the window to edit.
+#[derive(serde::Serialize)]
+pub struct VirpilSetup {
+    pub key: String,
+    pub display_name: String,
+    /// What it calls itself, when it is plugged in.
+    pub what: Option<String>,
+    /// Its serial number, empty when it reports none.
+    pub serial: String,
+    pub lights: Vec<VirpilLight>,
+}
+
+/// The VIRPIL device `key` as it was added. Opens nothing.
+#[tauri::command]
+pub fn virpil_setup(key: String) -> Reply<VirpilSetup> {
+    let paths = Paths::resolve();
+    let added =
+        user_devices::read(&paths.user_devices).map_err(|e| fail("reading the added boards", e))?;
+    let spec = added
+        .iter()
+        .find(|d| d.key == key)
+        .ok_or("That device is no longer added.")?;
+    let units = virpil_units_now()?;
+    let place = spec.hid.as_ref();
+    Ok(VirpilSetup {
+        key: spec.key.clone(),
+        display_name: spec.display_name.clone(),
+        what: place
+            .and_then(|p| virpil::find(p, &units))
+            .map(|u| u.product.clone()),
+        serial: place.map(|p| p.serial_number.clone()).unwrap_or_default(),
+        lights: virpil::lights_of(spec)
+            .into_iter()
+            .map(|l| VirpilLight {
+                label: l.label,
+                board: l.board.name().to_string(),
+                led: l.led,
+                colour: l.colour.to_string(),
+                backlight: l.backlight,
+                name: l.name,
+            })
+            .collect(),
+    })
+}
+
+/// The VIRPIL device `virpil_add` or `virpil_edit` would keep, checked as
+/// they check it, and the device as it was, when `editing` names one. An
+/// edited device given no `place` stays where it is, plugged in or not.
+fn virpil_device(
+    paths: &Paths,
+    editing: Option<&str>,
+    name: &str,
+    place: &str,
+    lights: Vec<VirpilLight>,
+) -> Reply<(dsc_config::DeviceSpec, Option<dsc_config::DeviceSpec>)> {
+    let added =
+        user_devices::read(&paths.user_devices).map_err(|e| fail("reading the added boards", e))?;
+    let old = match editing {
+        Some(key) => Some(
+            added
+                .iter()
+                .find(|d| d.key == key)
+                .cloned()
+                .ok_or("That device is no longer added.")?,
+        ),
+        None => None,
+    };
+    let others: Vec<&dsc_config::DeviceSpec> = added
+        .iter()
+        .filter(|d| Some(d.key.as_str()) != editing)
+        .collect();
+    let units = virpil_units_now()?;
+    let at = match old.as_ref().and_then(|o| o.hid.clone()) {
+        Some(kept) if place.is_empty() => kept,
+        _ => {
+            let unit = units
+                .iter()
+                .find(|u| virpil_ident(&u.serial_number, u.pid) == place)
+                .ok_or_else(|| format!("{place} is not plugged in now."))?;
+            if let Some(same) = others.iter().find(|d| {
+                d.hid
+                    .as_ref()
+                    .and_then(|p| virpil::find(p, &units))
+                    .is_some_and(|f| f.path == unit.path)
+            }) {
+                return Err(format!(
+                    "That device is already added as {}. Remove it first to add it again.",
+                    same.display_name
+                ));
+            }
+            virpil::place_of(unit)
+        }
+    };
+    let mut declared = Vec::with_capacity(lights.len());
+    for (i, l) in lights.into_iter().enumerate() {
+        let board = virpil::Board::from_name(&l.board)
+            .ok_or_else(|| format!("Light {}: {:?} is no board.", i + 1, l.board))?;
+        let colour = l
+            .colour
+            .parse::<dsc_config::LampColour>()
+            .map_err(|e| format!("Light {}: {e}", i + 1))?;
+        declared.push(virpil::Light {
+            label: l.label,
+            board,
+            led: l.led,
+            colour,
+            backlight: l.backlight,
+            name: l.name,
+        });
+    }
+    let mut spec = virpil::spec(name, at, &declared).map_err(|e| e.to_string())?;
+    let (shipped, _) = paths
+        .inventory()
+        .map_err(|e| fail("reading the inventory", e))?;
+    if shipped.device(&spec.key).is_some_and(|d| !d.user) {
+        return Err(format!(
+            "{} is the name of a device this release ships. Give the device another name.",
+            spec.display_name
+        ));
+    }
+    if let Some(same) = others.iter().find(|d| d.key == spec.key) {
+        return Err(format!(
+            "You already have a device called {}. Give this one another name, or remove that one first.",
+            same.display_name
+        ));
+    }
+    // Every profile's rows name the device by its key, so a renamed device
+    // keeps the key it was added with.
+    if let Some(old) = &old {
+        spec.key = old.key.clone();
+    }
+    Ok((spec, old))
+}
+
+/// Check a VIRPIL device as adding or editing it would, refused the same
+/// way. With `key`, the device it names is being edited. Writes nothing.
+#[tauri::command]
+pub fn virpil_check(
+    key: Option<String>,
+    name: String,
+    place: String,
+    lights: Vec<VirpilLight>,
+) -> Reply<()> {
+    let paths = Paths::resolve();
+    virpil_device(&paths, key.as_deref(), &name, &place, lights).map(|_| ())
+}
+
+/// Keep the VIRPIL device at `place` with the lights declared. Its
+/// backlights follow each profile's backlights, as an added board's do.
+#[tauri::command]
+pub fn virpil_add(name: String, place: String, lights: Vec<VirpilLight>) -> Reply<SavedBoard> {
+    let paths = Paths::resolve();
+    let (spec, _) = virpil_device(&paths, None, &name, &place, lights)?;
+    user_devices::save(&paths.user_devices, &spec).map_err(|e| fail("saving the device", e))?;
+    let lamps: Vec<&dsc_config::Led> = spec.leds().map(|(_, led)| led).collect();
+    bind_lights(&paths, &spec.key, &lamps, &[])?;
+    Ok(saved(&spec, &[], &virpil_units_now()?))
+}
+
+/// Keep the VIRPIL device `key` as now declared. Its key and the lamp names
+/// of the lights it had hold, so every profile's rows stay bound through a
+/// new label, LED or colour. A light taken off comes out of every profile;
+/// one added, or newly made a backlight, is bound as an added device's are.
+#[tauri::command]
+pub fn virpil_edit(
+    key: String,
+    name: String,
+    place: String,
+    lights: Vec<VirpilLight>,
+) -> Reply<SavedBoard> {
+    let paths = Paths::resolve();
+    let kept: std::collections::BTreeSet<String> =
+        lights.iter().filter_map(|l| l.name.clone()).collect();
+    let (spec, old) = virpil_device(&paths, Some(&key), &name, &place, lights)?;
+    let old = old.ok_or("That device is no longer added.")?;
+    let gone: std::collections::BTreeSet<String> = old
+        .leds()
+        .map(|(_, led)| led.name.clone())
+        .filter(|n| !kept.contains(n))
+        .collect();
+    drop_lamps(&paths, &key, &gone)?;
+    user_devices::save(&paths.user_devices, &spec).map_err(|e| fail("saving the device", e))?;
+    let before: BTreeMap<&str, &dsc_config::Led> = old
+        .leds()
+        .map(|(_, led)| (led.name.as_str(), led))
+        .filter(|(name, _)| kept.contains(*name))
+        .collect();
+    let fresh: Vec<&dsc_config::Led> = spec
+        .leds()
+        .map(|(_, led)| led)
+        .filter(|led| match before.get(led.name.as_str()) {
+            None => true,
+            Some(was) => led.backlight && !was.backlight,
+        })
+        .collect();
+    bind_lights(&paths, &spec.key, &fresh, &[])?;
+    Ok(saved(&spec, &[], &virpil_units_now()?))
 }
 
 /// Every profile in the active folder, as its file and the profile, joined

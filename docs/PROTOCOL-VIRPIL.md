@@ -8,9 +8,9 @@ devices the user adds; see [How the converter drives it](#how-the-converter-driv
 
 ## Identity
 
-| Device               | VID      | PID      | Product string         |
-| -------------------- | -------- | -------- | ---------------------- |
-| VPC Rotor TCS Plus   | `0x3344` | `0x832E` | `L-VPC Rotor TCS PLUS` |
+| Device             | VID      | PID      | Product string         |
+| ------------------ | -------- | -------- | ---------------------- |
+| VPC Rotor TCS Plus | `0x3344` | `0x832E` | `L-VPC Rotor TCS PLUS` |
 
 The manufacturer string carries the firmware date: `VIRPIL Controls
 20261027` on this unit. A grip has no USB identity of its own; its lamps are
@@ -38,20 +38,20 @@ Because neither interface declares an Output item, `declares_output` in
 One SetFeature of report `0x02`, 37 bytes with the id. The device acks each
 in about 1.2 ms.
 
-| Byte  | Meaning                                         |
-| ----- | ----------------------------------------------- |
-| 0     | `02`, the report id                             |
-| 1     | the board, below                                |
-| 2-4   | `00`                                            |
+| Byte  | Meaning                                          |
+| ----- | ------------------------------------------------ |
+| 0     | `02`, the report id                              |
+| 1     | the board, below                                 |
+| 2-4   | `00`                                             |
 | 5-24  | LEDs 1 to 20 of that board, one colour byte each |
-| 25-36 | `00`                                            |
+| 25-36 | `00`                                             |
 
-| Board | What it addresses                                                   |
-| ----- | ------------------------------------------------------------------- |
-| `64`  | reset: every LED back to the colours saved in the VPC profile       |
-| `66`  | on-board: the board on the USB cable                                |
-| `67`  | slave: an add-board plugged into it, here the grip                  |
-| `68`  | extra: seen from the vendor tool, nothing on this unit answers it   |
+| Board | What it addresses                                                 |
+| ----- | ----------------------------------------------------------------- |
+| `64`  | reset: every LED back to the colours saved in the VPC profile     |
+| `66`  | on-board: the board on the USB cable                              |
+| `67`  | slave: an add-board plugged into it, here the grip                |
+| `68`  | extra: seen from the vendor tool, nothing on this unit answers it |
 
 A colour byte is `1 0 bb gg rr`: two bits per channel, so four levels each
 (off and three steps), and bit 7 set.
@@ -67,24 +67,29 @@ saved configuration, so writing at signal rate is safe, and a clean exit
 can hand the lamps back to the user's own colours with one reset rather than
 turning them dark.
 
+The reset was seen bringing back both kinds of profile: the grip's saved
+green, and later, with the profile's colours set to none, every LED dark.
+A profile set to none is how a user keeps the lamps off when nothing is
+driving them, and the reset honours it.
+
 ## The Dual SF (AH-64) grip
 
 The VPC Configuration Tool's OUT/LED page lists it as `Slave1 = [AH64] VPC
 Dual-SF Grip` with positions 01-10 marked, but only eight have a lamp. Each
 was found by giving it its own colour:
 
-| LED | Lights                                              |
-| --- | --------------------------------------------------- |
-| 1   | ND / RESET / NU                                     |
-| 2   | TADS / PNVS                                         |
-| 3   | B/S and PLRT                                        |
+| LED | Lights                                               |
+| --- | ---------------------------------------------------- |
+| 1   | ND / RESET / NU                                      |
+| 2   | TADS / PNVS                                          |
+| 3   | B/S and PLRT                                         |
 | 4   | ON / OFF / STOW toggle and the EXT / L / R / RET hat |
-| 5   | nothing                                             |
-| 6   | HMD / FCR / LINK / TADS hat                         |
-| 7   | CURSOR                                              |
-| 8   | RTM / RMAP / ATM / TRM hat                          |
-| 9   | N / W / M hat                                       |
-| 10  | nothing                                             |
+| 5   | nothing                                              |
+| 6   | HMD / FCR / LINK / TADS hat                          |
+| 7   | CURSOR                                               |
+| 8   | RTM / RMAP / ATM / TRM hat                           |
+| 9   | N / W / M hat                                        |
+| 10  | nothing                                              |
 
 Each LED lights both its ring and the printed labels around it. The base
 itself has no lamps; its on-board positions are empty.
@@ -154,8 +159,7 @@ ViLA resets every device when it starts. We do not: until the first write
 the lamps still show the VPC colours, so there is nothing to put back.
 
 The board values and the colour packing first came from the README of
-Virpil-Communicator (charliefoxtwo, GPL-3.0), which describes firmware
-20210102. It was used only as a lead for the capture; no code or files come
+Virpil-Communicator (charliefoxtwo, GPL-3.0), which describes firmware 20210102. It was used only as a lead for the capture; no code or files come
 from it. Two things it says no longer hold on 20261027: its report is 38
 bytes ending in `F0`, and byte 2 carries a command id. On the wire byte 2 is
 `00`, and the report is 37 bytes.

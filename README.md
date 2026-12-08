@@ -71,6 +71,8 @@ a profile can bind one you do not own without harm.
 - MCDU (Captain, Co-Pilot and Observer)
 - PFP-3N, PFP-7 and PFP-4 (Captain, Co-Pilot and Observer), not yet tried on
   a real panel here
+- FCU-32 with or without its EFIS-32s, PAP-3, AGP-32, PDC-3N (L and R) and
+  RMP-32 (L, R and C): lamps only, not yet tried on a real panel here
 
 Which lamps each one has is in [docs/PROTOCOL-WINCTRL.md](docs/PROTOCOL-WINCTRL.md).
 

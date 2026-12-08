@@ -31,6 +31,16 @@ unless this says what moved.
   holding at once, the one listed first wins. Pick it in the editor beside
   "While this holds, the lamp is"; a light left at the lamp's colour shows
   the one set in User Devices, and a lamp matching another keeps its own.
+- **WinWing airliner panels: FCU-32 with or without its EFIS-32s, PAP-3,
+  AGP-32, PDC-3N (L and R) and RMP-32 (L, R and C).** Their lamps can be
+  bound like any other panel's: the backlights, the autopilot, EFIS, gear,
+  brake and radio indicators. Their displays stay dark for now. None has
+  been tried on a real panel here yet; the lamp layout comes from Landre's
+  WCtrlDcsBiosBridge, so please report anything that lights the wrong lamp.
+  Every shipped profile has gained rows for them: backlights follow the
+  profile's other backlights, each indicator brightness is held at full,
+  and the indicators themselves are left for you to bind. An RMP-32 under
+  its R or C name copies the L one, as the MFDs do.
 
 ### Security
 

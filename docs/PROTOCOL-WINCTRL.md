@@ -445,6 +445,74 @@ about ten keys and adds CLB, CRZ, DES and N1 LIMIT. A key at byte `b`, flag
 bit `n` is button `(b - 1) * 8 + n + 1`, which is how the MCDU's captured LSKs
 number.
 
+### The airliner frontpanels: FCU-32, EFIS-32, PAP-3, AGP-32, PDC-3N, RMP-32
+
+**Not captured here.** Added 2026-12-08 from Landre's WwDevicesDotnet at
+`b6f1fdb` (the pin in WCtrlDcsBiosBridge `c81bf96`): `SupportedDevices.cs` and
+`Winctrl/FcuAndEfis`, `Pap3`, `Agp32`, `Pdc3nm` and `Rmp32`. Landre flies all
+of them in MSFS with his bridge, and confirmed the RMP-32's lamps on an RMP L.
+Every lamp is still `verified: false` in `winctrl.json` until a panel is seen
+here. SimAppPro's `DeviceConfig.js` was no help: it gives each of these the
+same placeholder table, Backlight 0 and Screen_Backlight 1, and nothing more.
+
+Every lamp is our `SET_LEDX` frame unchanged. The library writes it as
+`02 {prefix} 00 00 03 49 {index} {value}`, and its two-byte prefix is the part
+id low byte first, as with the PFPs.
+
+| Panel                  | USB id                         | Parts                 |
+| ---------------------- | ------------------------------ | --------------------- |
+| FCU-32                 | `0xbb10`                       | FCU `0xbb10`          |
+| FCU-32 + EFIS-32 L     | `0xbc1d`                       | FCU, EFIS L `0xbf0d`  |
+| FCU-32 + EFIS-32 R     | `0xbc1e`                       | FCU, EFIS R `0xbf0e`  |
+| FCU-32 + both EFIS-32s | `0xba01`                       | FCU, EFIS L, EFIS R   |
+| PAP-3                  | `0xbf0f`                       | lamps on `0x00000001` |
+| AGP-32                 | `0xbb80`                       | `0xbb80`              |
+| PDC-3N L / R           | `0xbb61` / `0xbb62`            | `0xbb60`              |
+| RMP-32 L / R / C       | `0xbb83` / `0xbb84` / `0xbb85` | `0xbb82`              |
+
+SimAppPro names the same part ids (`FCU`, `EFIS_320_L`, `EFIS_320_R`,
+`MCP_73` for the PAP-3, `PDC_3N`, `AGP`, `RMP_32`), which is the cross-check
+on the prefixes.
+
+**The FCU is four devices.** An EFIS has no USB port of its own; it plugs into
+the FCU, and the FCU's USB id changes with what is fitted. A profile binds
+lamps by device, and a device has one USB id, so each combination is its own
+entry, and the EFIS lamps carry an `EFIS_L_` or `EFIS_R_` prefix so names stay
+unique when both are fitted. They are not one panel under several names, so
+none follows another.
+
+**The PAP-3's lamps go to part 1**, the broadcast id, because that is what the
+library sends and Landre marked it verified on hardware. Its display uses
+`0xbf0f`. Whether `0xbf0f` would also take the lamps is untested; broadcast
+was kept because it is the one that has been flown. A broadcast reaches every
+part on the interface, which only matters if something is chained behind the
+PAP-3.
+
+**The RMP-32 is one panel under three names**, like the MFD, so R and C follow
+L in every default. The PDC-3N's L and R are two physical panels and do not
+follow each other.
+
+Each lit panel has the same three dimmers: index 0 the key backlight, index 1
+the segment displays, and an indicator gate (index 2, or `0x11` on the FCU and
+EFIS) that the library's shared notes say blanks every indicator at 0. The
+gate is held at full in the defaults, as the MCDU's Marker Light is. The
+display backlight is left off, because nothing here draws on those displays
+yet: each is an F0 stream of its own, not taken on.
+
+| Panel      | Indicators, by index |
+| ---------- | -------------------- |
+| FCU        | 3 LOC, 5 AP1, 7 AP2, 9 A/THR, 11 EXPED, 13 APPR |
+| EFIS L / R | 3 FD, 4 LS, 5 CSTR, 6 WPT, 7 VOR.D, 8 NDB, 9 ARPT |
+| PAP-3      | 3 N1, 4 SPEED, 5 VNAV, 6 LVL CHG, 7 HDG SEL, 8 LNAV, 9 VOR LOC, 10 APP, 11 ALT HOLD, 12 V/S, 13 CMD A, 14 CWS A, 15 CMD B, 16 CWS B, 17 A/T ARM, 18 F/D L, 19 F/D R |
+| AGP-32     | 3-5 gear 1-3 UNLK, 6 BRK FAN HOT, 7-9 gear 1-3 DOWN, 10 BRK FAN ON, 11-13 AUTO BRK LO/MED/MAX DECEL, 14-16 AUTO BRK LO/MED/MAX ON, 17 TERR ON ND, 18 gear handle DOWN (red) |
+| RMP-32     | 3 SEL, then the triangle above 4 VHF1, 5 VHF2, 6 VHF3, 7 LOAD, 8 HF1, 9 HF2, 10 AM, 11 NAV, 12 VOR, 13 ILS, 14 GLS, 15 MLS, 16 ADF |
+| PDC-3N     | none: index 0, the backlight, is its only lamp |
+
+Left out on purpose: the FCU's even indices between its indicators, which
+nothing documents, and its index `0x1e`, a second brightness the library
+calls the yellow LED backlight without saying what it lights. Both wait for
+someone to see them on a panel.
+
 ## Driving a segment display
 
 `SET_LCDS` (`0x4c`) writes four bytes of a device-side bitmap. It is volatile,

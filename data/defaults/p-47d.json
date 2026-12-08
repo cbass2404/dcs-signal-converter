@@ -10,6 +10,106 @@
   "module": "P-47D",
   "bindings": [
     {
+      "device": "AGP_32",
+      "led": "Backlight",
+      "conditions": [],
+      "same_as": "INST_PNL_Backlight",
+      "same_as_device": "CarrierAce_MFD_C"
+    },
+    {
+      "device": "AGP_32",
+      "led": "Screen_Backlight",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "Marker_Light",
+      "conditions": [],
+      "always": true,
+      "off": 255,
+      "note": "Held at full, because at 0 it hides the lamps beneath it. To follow a cockpit dimmer instead, keep the value at zero at full, since a dark cockpit means daylight."
+    },
+    {
+      "device": "AGP_32",
+      "led": "GEAR1_UNLK",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "GEAR2_UNLK",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "GEAR3_UNLK",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "BRK_FAN_HOT",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "GEAR1_DOWN",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "GEAR2_DOWN",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "GEAR3_DOWN",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "BRK_FAN_ON",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "AUTO_BRK_LO_DECEL",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "AUTO_BRK_MED_DECEL",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "AUTO_BRK_MAX_DECEL",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "AUTO_BRK_LO_ON",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "AUTO_BRK_MED_ON",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "AUTO_BRK_MAX_ON",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "TERR_ON_ND",
+      "conditions": []
+    },
+    {
+      "device": "AGP_32",
+      "led": "GEAR_DOWN_RED",
+      "conditions": []
+    },
+    {
       "device": "TC_APACHE_MPD_CENTER",
       "led": "Backlight",
       "conditions": [],
@@ -76,6 +176,426 @@
       "conditions": [],
       "same_as": "INST_PNL_Backlight",
       "same_as_device": "CarrierAce_MFD_C"
+    },
+    {
+      "device": "FCU_32",
+      "led": "Backlight",
+      "conditions": [],
+      "same_as": "INST_PNL_Backlight",
+      "same_as_device": "CarrierAce_MFD_C"
+    },
+    {
+      "device": "FCU_32",
+      "led": "Screen_Backlight",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32",
+      "led": "LOC",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32",
+      "led": "AP1",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32",
+      "led": "AP2",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32",
+      "led": "A/THR",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32",
+      "led": "EXPED",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32",
+      "led": "APPR",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32",
+      "led": "Marker_Light",
+      "conditions": [],
+      "always": true,
+      "off": 255,
+      "note": "Held at full, because at 0 it hides the lamps beneath it. To follow a cockpit dimmer instead, keep the value at zero at full, since a dark cockpit means daylight."
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "Backlight",
+      "conditions": [],
+      "same_as": "INST_PNL_Backlight",
+      "same_as_device": "CarrierAce_MFD_C"
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "Screen_Backlight",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "LOC",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "AP1",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "AP2",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "A/THR",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EXPED",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "APPR",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "Marker_Light",
+      "conditions": [],
+      "always": true,
+      "off": 255,
+      "note": "Held at full, because at 0 it hides the lamps beneath it. To follow a cockpit dimmer instead, keep the value at zero at full, since a dark cockpit means daylight."
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_L_Backlight",
+      "conditions": [],
+      "same_as": "INST_PNL_Backlight",
+      "same_as_device": "CarrierAce_MFD_C"
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_L_Screen_Backlight",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_L_FD",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_L_LS",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_L_CSTR",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_L_WPT",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_L_VOR.D",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_L_NDB",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_L_ARPT",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_L_Marker_Light",
+      "conditions": [],
+      "always": true,
+      "off": 255,
+      "note": "Held at full, because at 0 it hides the lamps beneath it. To follow a cockpit dimmer instead, keep the value at zero at full, since a dark cockpit means daylight."
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_R_Backlight",
+      "conditions": [],
+      "same_as": "INST_PNL_Backlight",
+      "same_as_device": "CarrierAce_MFD_C"
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_R_Screen_Backlight",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_R_FD",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_R_LS",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_R_CSTR",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_R_WPT",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_R_VOR.D",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_R_NDB",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_R_ARPT",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_LR",
+      "led": "EFIS_R_Marker_Light",
+      "conditions": [],
+      "always": true,
+      "off": 255,
+      "note": "Held at full, because at 0 it hides the lamps beneath it. To follow a cockpit dimmer instead, keep the value at zero at full, since a dark cockpit means daylight."
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "Backlight",
+      "conditions": [],
+      "same_as": "INST_PNL_Backlight",
+      "same_as_device": "CarrierAce_MFD_C"
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "Screen_Backlight",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "LOC",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "AP1",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "AP2",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "A/THR",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "EXPED",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "APPR",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "Marker_Light",
+      "conditions": [],
+      "always": true,
+      "off": 255,
+      "note": "Held at full, because at 0 it hides the lamps beneath it. To follow a cockpit dimmer instead, keep the value at zero at full, since a dark cockpit means daylight."
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "EFIS_L_Backlight",
+      "conditions": [],
+      "same_as": "INST_PNL_Backlight",
+      "same_as_device": "CarrierAce_MFD_C"
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "EFIS_L_Screen_Backlight",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "EFIS_L_FD",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "EFIS_L_LS",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "EFIS_L_CSTR",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "EFIS_L_WPT",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "EFIS_L_VOR.D",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "EFIS_L_NDB",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "EFIS_L_ARPT",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_L",
+      "led": "EFIS_L_Marker_Light",
+      "conditions": [],
+      "always": true,
+      "off": 255,
+      "note": "Held at full, because at 0 it hides the lamps beneath it. To follow a cockpit dimmer instead, keep the value at zero at full, since a dark cockpit means daylight."
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "Backlight",
+      "conditions": [],
+      "same_as": "INST_PNL_Backlight",
+      "same_as_device": "CarrierAce_MFD_C"
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "Screen_Backlight",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "LOC",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "AP1",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "AP2",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "A/THR",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "EXPED",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "APPR",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "Marker_Light",
+      "conditions": [],
+      "always": true,
+      "off": 255,
+      "note": "Held at full, because at 0 it hides the lamps beneath it. To follow a cockpit dimmer instead, keep the value at zero at full, since a dark cockpit means daylight."
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "EFIS_R_Backlight",
+      "conditions": [],
+      "same_as": "INST_PNL_Backlight",
+      "same_as_device": "CarrierAce_MFD_C"
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "EFIS_R_Screen_Backlight",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "EFIS_R_FD",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "EFIS_R_LS",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "EFIS_R_CSTR",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "EFIS_R_WPT",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "EFIS_R_VOR.D",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "EFIS_R_NDB",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "EFIS_R_ARPT",
+      "conditions": []
+    },
+    {
+      "device": "FCU_32_EFIS_R",
+      "led": "EFIS_R_Marker_Light",
+      "conditions": [],
+      "always": true,
+      "off": 255,
+      "note": "Held at full, because at 0 it hides the lamps beneath it. To follow a cockpit dimmer instead, keep the value at zero at full, since a dark cockpit means daylight."
     },
     {
       "device": "CDU_Kneeboard",
@@ -337,6 +857,125 @@
       "led": "A/G",
       "conditions": [],
       "signal": "leo0uv"
+    },
+    {
+      "device": "PAP_3",
+      "led": "Backlight",
+      "conditions": [],
+      "same_as": "INST_PNL_Backlight",
+      "same_as_device": "CarrierAce_MFD_C"
+    },
+    {
+      "device": "PAP_3",
+      "led": "Screen_Backlight",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "Marker_Light",
+      "conditions": [],
+      "always": true,
+      "off": 255,
+      "note": "Held at full, because at 0 it hides the lamps beneath it. To follow a cockpit dimmer instead, keep the value at zero at full, since a dark cockpit means daylight."
+    },
+    {
+      "device": "PAP_3",
+      "led": "N1",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "SPEED",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "VNAV",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "LVL_CHG",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "HDG_SEL",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "LNAV",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "VOR_LOC",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "APP",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "ALT_HOLD",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "V/S",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "CMD_A",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "CWS_A",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "CMD_B",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "CWS_B",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "A/T_ARM",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "FD_L",
+      "conditions": []
+    },
+    {
+      "device": "PAP_3",
+      "led": "FD_R",
+      "conditions": []
+    },
+    {
+      "device": "PDC_3N_L",
+      "led": "Backlight",
+      "conditions": [],
+      "same_as": "INST_PNL_Backlight",
+      "same_as_device": "CarrierAce_MFD_C"
+    },
+    {
+      "device": "PDC_3N_R",
+      "led": "Backlight",
+      "conditions": [],
+      "same_as": "INST_PNL_Backlight",
+      "same_as_device": "CarrierAce_MFD_C"
     },
     {
       "device": "PFP3N_Captain",
@@ -959,6 +1598,266 @@
       "conditions": []
     },
     {
+      "device": "RMP_32_C",
+      "led": "Backlight",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "Screen_Backlight",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "Marker_Light",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "SEL",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "VHF1",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "VHF2",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "VHF3",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "LOAD",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "HF1",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "HF2",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "AM",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "NAV",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "VOR",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "ILS",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "GLS",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "MLS",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_C",
+      "led": "ADF",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "Backlight",
+      "conditions": [],
+      "same_as": "INST_PNL_Backlight",
+      "same_as_device": "CarrierAce_MFD_C"
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "Screen_Backlight",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "Marker_Light",
+      "conditions": [],
+      "always": true,
+      "off": 255,
+      "note": "Held at full, because at 0 it hides the lamps beneath it. To follow a cockpit dimmer instead, keep the value at zero at full, since a dark cockpit means daylight."
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "SEL",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "VHF1",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "VHF2",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "VHF3",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "LOAD",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "HF1",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "HF2",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "AM",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "NAV",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "VOR",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "ILS",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "GLS",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "MLS",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_L",
+      "led": "ADF",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "Backlight",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "Screen_Backlight",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "Marker_Light",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "SEL",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "VHF1",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "VHF2",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "VHF3",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "LOAD",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "HF1",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "HF2",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "AM",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "NAV",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "VOR",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "ILS",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "GLS",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "MLS",
+      "conditions": []
+    },
+    {
+      "device": "RMP_32_R",
+      "led": "ADF",
+      "conditions": []
+    },
+    {
       "device": "ViperAce_ICP",
       "led": "Backlight",
       "conditions": [],
@@ -988,6 +1887,8 @@
     "PFP4_Observer": "PFP4_Captain",
     "PFP7_CoPilot": "PFP7_Captain",
     "PFP7_Observer": "PFP7_Captain",
+    "RMP_32_C": "RMP_32_L",
+    "RMP_32_R": "RMP_32_L",
     "TC_APACHE_MPD_CENTER": "TC_APACHE_MPD_LEFT",
     "TC_APACHE_MPD_RIGHT": "TC_APACHE_MPD_LEFT"
   }

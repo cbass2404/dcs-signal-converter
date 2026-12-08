@@ -11,7 +11,7 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 711 passing
+cargo test --workspace            # expect 719 passing
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
@@ -23,9 +23,15 @@ its CI refuses a PR that moves one), and new outputs only ever get new
 addresses. Nothing needs doing after a clone: every command that
 reads the catalogue builds it first if it is missing or out of date (see below).
 
-**Ready to ship in beta.018: DCS-BIOS sketch boards as user devices
-(#170). Lights, adding and editing are done and flown; next is switches, on
-the next feature branch.**
+**Ready to ship in beta.019: VIRPIL Controls devices, colour chosen by
+conditions, and the WinCtrl airliner panels.** VIRPIL is built and flown, see
+"VIRPIL: built and flown 2026-12-08". The airliner panels are lamps only and
+not yet seen on a panel, see "WinCtrl airliner panels". Both are under
+"Making room for other brands" below.
+
+**Shipped in beta.018: DCS-BIOS sketch boards as user devices (#170).
+Lights, adding and editing are done and flown; switches are #188 and #171,
+both waiting on a board with a serial switch.**
 
 Hornet Sim Shop panels are game controllers plus a stock DCS-BIOS Arduino
 sketch on a COM port (VID 2355 PID 8071, serial `HIDND`, COM3 here, USB name
@@ -127,7 +133,7 @@ A-10C II):**
 **User Devices flown 2026-12-03:** Cory added and edited a board while
 flying, with every change above. Next is switches.
 
-**Switches (next feature branch).** A sketch's switches come up
+**Switches (#188).** A sketch's switches come up
 the same port as text commands (`UFC_1 1`). Pass them through verbatim to
 DCS-BIOS on 127.0.0.1:7778, as DCSBIOSBridge does: a reader thread on a
 clone of the open port, lines shape-checked only. Order: line splitter and
@@ -135,8 +141,7 @@ tests, `dcs-signal bios-serial --listen` to capture a real board first (Cory
 has none with a serial switch yet), then forwarding. Open: whether a profile
 that leaves the board off still forwards its switches (leaning yes).
 Translating switches per aircraft, as lights are, is a separate enhancement;
-its issue text was drafted 2026-12-03 for Cory to file (`gh` was not logged
-in here).
+that is #171.
 
 **Also open:** text outputs on sketch boards (7-segment, LCD) wait for the
 next release. Profiles `claims::write_new` deletes when emptied keep their
@@ -2210,8 +2215,8 @@ The short of it, decided with Cory:
   and `hid: HidPlace` (vid, pid, serial); part id is the board byte, index
   the LED number, `Led.colour` the colour at full.
 - **Exit sends the reset report**, so the grip goes back to the VPC colours.
-- **Colour in the editor** is per light in the device form for now. Choosing
-  it per profile row is the next step, after the flight.
+- **Colour** is set per light in the device form, and per block of a
+  profile row since the same day: "Colour chosen by conditions" below.
 
 Where it lives: `dsc_device::virpil` (finding units, building the entry,
 shared by the daemon and the editor), `crates/dsc-cli/src/panels/virpil.rs`
@@ -2299,9 +2304,9 @@ No aircraft keeps them disabled with blank rows, as it does every panel.
 Checked by loading all 53 defaults against the new inventory with
 `Profile::problems`: none.
 
-Open: their segment displays (an F0 stream per panel, documented in the
-library) and their keys. `la-7.json` was already missing the MFD L and R
-follows the other defaults have; not touched here.
+Open: their segment displays (#187; an F0 stream per panel, documented in
+the library) and their keys. `la-7.json` was missing the MFD L and R
+follows the other defaults have; added the same day, for beta.019.
 
 ## Verified facts
 
@@ -2401,7 +2406,7 @@ crates/dsc-cli        `dcs-signal`  devices/parts/led/blink/sweep/listen/learn/r
 data/catalogue        51 modules, generated, version-stamped
 data/devices/        one file per maker; every connected panel verified, each names its protocol
 tools/                HID probe, WWTHID log parser and tail, release,
-                      version and snapshot scripts, the DCS-BIOS nightly
+                      version and changed-defaults scripts, the DCS-BIOS nightly
                       fetch, daemon benchmark (docs/PERFORMANCE.md), DED
                       font generator
 ```

@@ -112,7 +112,7 @@ whole layout: id 0 is the reset, 1-20 the on-board LEDs, 21-40 the slave LEDs,
 
 ## How the converter drives it
 
-Built 2026-12-08, not yet flown. What was decided, and why.
+Built and flown 2026-12-08. What was decided, and why.
 
 **Every VIRPIL device is one the user adds**, in User Devices, the way a
 DCS-BIOS sketch board is, and none ships in `data/devices`. Three things made

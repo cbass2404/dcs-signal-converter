@@ -283,6 +283,11 @@ numbers move and the words do not.
 
 ## Deferred, not scheduled
 
+- [ ] **A main-loop pass of about 160 ms with real panels attached.** Seen
+      in the beta.017 and beta.019 runs, 2026-12-08; not the post-load hold,
+      which a dry run puts at 1 ms. Waits for a live run with the log kept,
+      alongside the AH-64D load issue (#183). #190.
+
 - [ ] **The airliner panels' segment displays** and keys. #187.
 - [ ] **VIRPIL reports `0x03`, `0x04` and `0xFF`**, unexplored; they might
       say which grip is fitted.

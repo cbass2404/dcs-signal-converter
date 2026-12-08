@@ -139,12 +139,15 @@ export interface LampDuplicate {
 
 /**
  * A lamp's logic, or null for one with nothing to share: unassigned, always
- * on, matching another lamp, already lit by shared conditions, or with a
- * condition still waiting for its signal, which shared conditions refuse.
+ * on, matching another lamp, already lit by shared conditions, with a
+ * condition still waiting for its signal, which shared conditions refuse, or
+ * naming a colour, which is the lamp's own and has no place in shared
+ * conditions.
  */
 function logicOf(b: Binding): LampLogic | null {
   if (b.always || b.same_as || b.signal) return null;
   const alternatives = b.any_of ?? [];
+  if (b.colour || alternatives.some((a) => a.colour)) return null;
   const blocks = alternatives.length > 0 ? alternatives.map((a) => a.conditions) : [b.conditions];
   if (blocks.every((c) => c.length === 0)) return null;
   if (blocks.some((c) => c.some((x) => !x.source))) return null;

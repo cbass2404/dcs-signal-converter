@@ -28,8 +28,9 @@ unless this says what moved.
 - **A light's colour can follow the cockpit.** On a VIRPIL light, each group
   of conditions in a profile can name a colour, so an RGB button can be red
   for a caution, green for the gear and dark otherwise. Between groups
-  holding at once, the one listed first wins. The editor does not offer it
-  yet; see "Colour" in docs/CONFIG.md for writing it by hand.
+  holding at once, the one listed first wins. Pick it in the editor beside
+  "While this holds, the lamp is"; a light left at the lamp's colour shows
+  the one set in User Devices, and a lamp matching another keeps its own.
 
 ### Security
 

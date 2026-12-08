@@ -32,10 +32,10 @@ numbers move and the words do not.
       [STATUS.md](STATUS.md), "Colour chosen by conditions".
       - [x] Data and engine, with tests.
       - [x] The VIRPIL backend uses the block's colour.
-      - [ ] Fly a hand-written colour row, in
-            `user-devices/bindings/<profile file>.json`.
-      - [ ] Editor: a Colour select beside each block's Blink control, and
-            colour in `meaningfulPart`.
+      - [x] Editor: a Colour select beside each block's flash, a "Lit in"
+            line for always, matching and shared conditions.
+      - [ ] Fly it: a non-backlight light on the grip with two colours in
+            the editor, the first listed winning while both hold.
       - [x] CONFIG.md "Colour", docs/language.html, changelog.
 
 - [x] ~~**Decide on skipping unchanged key reports.**~~ Kept 2026-09-30:

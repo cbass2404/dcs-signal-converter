@@ -27,6 +27,7 @@ import {
 } from "./api";
 import { iconButton } from "./binding";
 import { confirmAction } from "./confirm";
+import { colourName, colourOptions } from "./lamp-colours";
 import { choice, note } from "./settings";
 import { signalPicker } from "./typeahead";
 import type {
@@ -668,22 +669,6 @@ const VIRPIL_BOARDS: [VirpilBoard, string][] = [
   ["extra", "Extra"],
 ];
 
-/** The colours offered, at full: each channel one of VIRPIL's four levels. */
-const VIRPIL_COLOURS: [string, string][] = [
-  ["00FF00", "Green"],
-  ["FF0000", "Red"],
-  ["FF8000", "Amber"],
-  ["FFFF00", "Yellow"],
-  ["FFFFFF", "White"],
-  ["0000FF", "Blue"],
-  ["00FFFF", "Cyan"],
-  ["FF00FF", "Magenta"],
-];
-
-/** A colour as the confirm says it: its name, or its hex when it has none. */
-const colourName = (hex: string): string =>
-  VIRPIL_COLOURS.find(([h]) => h === hex.toUpperCase())?.[1] ?? hex.toUpperCase();
-
 /** Where a VIRPIL light is, as the confirm says it. */
 const virpilAt = (l: VirpilLight): string => `${l.board} LED ${l.led}`;
 
@@ -812,10 +797,7 @@ function virpilForm(
     ]);
     const [ledField, led] = choice<string>("LED", leds, String(from?.led ?? 1));
     const colour0 = (from?.colour ?? "00FF00").toUpperCase();
-    const colours = VIRPIL_COLOURS.some(([h]) => h === colour0)
-      ? VIRPIL_COLOURS
-      : [...VIRPIL_COLOURS, [colour0, colour0] as [string, string]];
-    const [colourField, colour] = choice<string>("Colour", colours, colour0);
+    const [colourField, colour] = choice<string>("Colour", colourOptions(colour0), colour0);
     const where = document.createElement("div");
     where.className = "sketch-where";
     where.append(boardField, ledField, colourField);

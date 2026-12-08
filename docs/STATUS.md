@@ -2220,8 +2220,8 @@ and `virpilForm` in `editor/src/user-devices.ts`. Removal, binding new
 backlights to the profile's backlight source, and the per-profile rows split
 are the sketch boards' code, unchanged.
 
-**Colour chosen by conditions** (planned 2026-12-08; data, engine and
-backend built the same day, editor not yet, not flown). For
+**Colour chosen by conditions** (planned and built 2026-12-08, editor
+included; not flown). For
 lights that are not backlights, such as RGB buttons and switches on a
 control panel, which have to change colour or go dark by cockpit state:
 
@@ -2242,14 +2242,16 @@ control panel, which have to change colour or go dark by cockpit state:
   `Binding::resolve_lit_at` and `Profile::resolve_binding_lit_at`; the old
   `resolve_at` API maps onto them, so nothing else changed. Tests in
   `crates/dsc-engine/tests/lamp_colour.rs`.
-- **The editor keeps a hand-written colour** when it saves other changes,
-  since it edits rows in place, but its unsaved-changes check
-  (`meaningfulPart` in `binding.ts`) does not compare colour yet: fix that
-  with the Colour control.
-- **Order.** Data and engine with tests on static fixtures, then the
-  backend, then a hand-written row flown, then the editor: a Colour select
-  beside each block's Blink control, only on lamps that have colour.
-  CONFIG.md and docs/language.html with the logic.
+- **Editor.** `LedView.colour` tells the window a lamp has colour. A
+  Colour select follows each block's flash ("... in ..."), and always on,
+  matching and shared conditions get a "Lit in" line for the row's colour;
+  "the lamp's colour" leaves it unset. Colour moves with blink: into the
+  first alternative when one is added, back to the row when one is left.
+  The palette is `editor/src/lamp-colours.ts`, shared with User Devices.
+  Unsaved changes and Reset compare colour. A lamp naming a colour is left
+  out of the duplicates banner, since shared conditions carry none.
+- **Order changed** at Cory's word: the editor was built before a
+  hand-written row was flown, the engine being covered by tests.
 
 Open, for after the flight:
 

@@ -391,10 +391,16 @@ VIRPIL light shows each channel at one of four levels (`00`, `40`, `80`,
 - Ignored on a lamp without colour. Absent, nothing is written, so no
   profile changed when this arrived.
 
-The editor does not offer it yet, so for now it is written by hand. A
-VIRPIL device is one you added, so its rows are in
-`user-devices/bindings/<profile file name>.json`, not the profile itself;
-see [User devices](#user-devices).
+In the editor it sits beside the flash, at the end of each block: "While
+this holds, the lamp is ... in ...", where "the lamp's colour" leaves it
+unset. Always on, matching another lamp and shared conditions have a "Lit
+in" line of their own for the row's colour. Offered only on a light that
+has colour. A lamp naming a colour is left out of the duplicate check that
+offers shared conditions, since shared conditions carry none.
+
+Written by hand, remember a VIRPIL device is one you added, so its rows are
+in `user-devices/bindings/<profile file name>.json`, not the profile
+itself; see [User devices](#user-devices).
 
 ## The editor window
 

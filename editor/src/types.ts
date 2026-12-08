@@ -41,6 +41,8 @@ export interface Branch {
   conditions: Condition[];
   /** Flashes while it holds. Absent is steady. */
   blink?: BlinkRate;
+  /** RRGGBB while this alternative lights the lamp. Absent, the row's colour. */
+  colour?: string;
 }
 
 /** How fast a block of conditions flashes: twice or three times a second. */
@@ -75,6 +77,12 @@ export interface Binding {
    * alternative in `any_of` carries its own instead.
    */
   blink?: BlinkRate;
+  /**
+   * RRGGBB, on a lamp that has colour: while its own conditions hold, or
+   * always, and for any alternative naming none. On a lamp matching another,
+   * its colour whatever the other's. Absent, the lamp's own colour.
+   */
+  colour?: string;
   /** A stored signal of lamp conditions this lamp lights by, in place of its own. */
   signal?: string;
   /**
@@ -787,6 +795,8 @@ export interface Led {
   governs: string[];
   part_id: number;
   index: number;
+  /** The lamp's own colour, RRGGBB, on a lamp that has colour; absent otherwise. */
+  colour?: string | null;
 }
 
 /** A segment display, as far as the window needs to know about one. */

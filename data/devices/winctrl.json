@@ -1,6 +1,6 @@
 {
   "_comment": "Device and LED inventory. Indices and names come from SimAppPro's www/js/DeviceConfig.js; part ids come from a broadcast ONLINE_HEARTBEAT. See docs/PROTOCOL-WINCTRL.md.",
-  "_status": "PTO2 and Orion Throttle Base II both fully verified 2026-09-16. Indices 0/1/2 are dimmers taking 0-255. Indices 4-17 are indicators taking 0 or 1 only; a value of 255 is out of range and is silently ignored (it acks, and nothing lights). CarrierAce UFC + HUD verified 2026-09-17: three dimmers and a segment display, no indicators. CarrierAce MFD verified 2026-09-18: one dimmer, under three names and PIDs. Orion Combat Rudder Pedals verified 2026-09-18: three dimmers at 0, 1 and 3; index 2 writes both pedal lights and is left alone.",
+  "_status": "PTO2 and Orion Throttle Base II both fully verified 2026-09-16. Indices 0/1/2 are dimmers taking 0-255. Indices 4-17 are indicators taking 0 or 1 only; a value of 255 is out of range and is silently ignored (it acks, and nothing lights). CarrierAce UFC + HUD verified 2026-09-17: three dimmers and a segment display, no indicators. CarrierAce MFD verified 2026-09-18: one dimmer, under three names and PIDs. Orion Combat Rudder Pedals verified 2026-09-18: three dimmers at 0, 1 and 3; index 2 writes both pedal lights and is left alone. FCU-32 with its EFIS-32s, PAP-3, AGP-32, PDC-3N and RMP-32 added 2026-12-08 from Landre's WwDevicesDotnet, which he flies in MSFS; none of their lamps has been seen on a panel here.",
   "_evidence": {
     "dimmer": "Indices 0, 1 and 2 observed taking 1, 2, 11, 13, 20, 22, 111, 137, 200, 222 and 255 from SimAppPro's sliders.",
     "indicator": "SimAppPro only ever sends 0 or 1 to indices 4..17. Confirmed on hardware: 1 lights, 0 clears, 255 does nothing.",
@@ -5765,6 +5765,1771 @@
       ],
       "_notes": [
         "The same hardware as PFP4_Captain under its OBSERVER name, PID 0xbb3c. See that entry's notes."
+      ]
+    },
+    {
+      "key": "FCU_32",
+      "display_name": "FCU-32",
+      "protocol": "wctrl",
+      "usb_pid": 47888,
+      "parts": [
+        {
+          "part_id": 47888,
+          "name": "FCU",
+          "leds": [
+            {
+              "index": 0,
+              "name": "Backlight",
+              "label": "Key backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the key legends. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 1,
+              "name": "Screen_Backlight",
+              "label": "Display backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "note": "Lights the segment displays. Nothing here draws on them yet, so the defaults leave it off. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 3,
+              "name": "LOC",
+              "label": "LOC",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 5,
+              "name": "AP1",
+              "label": "AP1",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 7,
+              "name": "AP2",
+              "label": "AP2",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 9,
+              "name": "A/THR",
+              "label": "A/THR",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 11,
+              "name": "EXPED",
+              "label": "EXPED",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 13,
+              "name": "APPR",
+              "label": "APPR",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 17,
+              "name": "Marker_Light",
+              "label": "Indicator brightness",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "governs": ["LOC", "AP1", "AP2", "A/THR", "EXPED", "APPR"],
+              "note": "Holds every indicator on this part: at 0 none of them shows, whatever it is sent. That is the library's shared illumination rule; the gate itself has not been isolated here. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            }
+          ]
+        }
+      ],
+      "_notes": [
+        "The FCU is the only one with a USB port; an EFIS plugs into it, and the USB id says which are fitted: FCU alone 0xbb10, with the left EFIS 0xbc1d, with the right 0xbc1e, with both 0xba01. Each is its own entry here because a profile can only bind lamps its device has. The FCU always answers as part 0xbb10, the left EFIS as 0xbf0d and the right as 0xbf0e, the same ids SimAppPro gives them.",
+        "Lamps are Landre's WwDevicesDotnet (Winctrl/FcuAndEfis, Andrew Whewell's notes carried on by Landre), which Landre flies in MSFS with his bridge. SimAppPro's own table for these parts lists only Backlight 0 and Screen_Backlight 1. Nothing here has been seen on a panel.",
+        "FCU indicators sit on odd indices only: 3 LOC, 5 AP1, 7 AP2, 9 A/THR, 11 EXPED, 13 APPR. What the even indices between them do is unknown and nothing addresses them.",
+        "Index 0x1e on the FCU is a second brightness the library calls the yellow LED backlight. It is left out until someone sees what it lights.",
+        "The speed, heading, altitude, vertical speed and baro displays are a separate F0 stream, not lamps. Not supported yet."
+      ]
+    },
+    {
+      "key": "FCU_32_EFIS_L",
+      "display_name": "FCU-32 + EFIS L",
+      "protocol": "wctrl",
+      "usb_pid": 48157,
+      "parts": [
+        {
+          "part_id": 47888,
+          "name": "FCU",
+          "leds": [
+            {
+              "index": 0,
+              "name": "Backlight",
+              "label": "Key backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the key legends. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 1,
+              "name": "Screen_Backlight",
+              "label": "Display backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "note": "Lights the segment displays. Nothing here draws on them yet, so the defaults leave it off. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 3,
+              "name": "LOC",
+              "label": "LOC",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 5,
+              "name": "AP1",
+              "label": "AP1",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 7,
+              "name": "AP2",
+              "label": "AP2",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 9,
+              "name": "A/THR",
+              "label": "A/THR",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 11,
+              "name": "EXPED",
+              "label": "EXPED",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 13,
+              "name": "APPR",
+              "label": "APPR",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 17,
+              "name": "Marker_Light",
+              "label": "Indicator brightness",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "governs": ["LOC", "AP1", "AP2", "A/THR", "EXPED", "APPR"],
+              "note": "Holds every indicator on this part: at 0 none of them shows, whatever it is sent. That is the library's shared illumination rule; the gate itself has not been isolated here. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            }
+          ]
+        },
+        {
+          "part_id": 48909,
+          "name": "EFIS_32_L",
+          "leds": [
+            {
+              "index": 0,
+              "name": "EFIS_L_Backlight",
+              "label": "Key backlight (EFIS L)",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the key legends. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 1,
+              "name": "EFIS_L_Screen_Backlight",
+              "label": "Display backlight (EFIS L)",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "note": "Lights the segment displays. Nothing here draws on them yet, so the defaults leave it off. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 3,
+              "name": "EFIS_L_FD",
+              "label": "FD (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 4,
+              "name": "EFIS_L_LS",
+              "label": "LS (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 5,
+              "name": "EFIS_L_CSTR",
+              "label": "CSTR (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 6,
+              "name": "EFIS_L_WPT",
+              "label": "WPT (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 7,
+              "name": "EFIS_L_VOR.D",
+              "label": "VOR.D (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 8,
+              "name": "EFIS_L_NDB",
+              "label": "NDB (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 9,
+              "name": "EFIS_L_ARPT",
+              "label": "ARPT (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 17,
+              "name": "EFIS_L_Marker_Light",
+              "label": "Indicator brightness (EFIS L)",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "governs": ["EFIS_L_FD", "EFIS_L_LS", "EFIS_L_CSTR", "EFIS_L_WPT", "EFIS_L_VOR.D", "EFIS_L_NDB", "EFIS_L_ARPT"],
+              "note": "Holds every indicator on this part: at 0 none of them shows, whatever it is sent. That is the library's shared illumination rule; the gate itself has not been isolated here. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            }
+          ]
+        }
+      ],
+      "_notes": [
+        "The FCU-32 under USB id 0xbc1d. See FCU_32's notes."
+      ]
+    },
+    {
+      "key": "FCU_32_EFIS_R",
+      "display_name": "FCU-32 + EFIS R",
+      "protocol": "wctrl",
+      "usb_pid": 48158,
+      "parts": [
+        {
+          "part_id": 47888,
+          "name": "FCU",
+          "leds": [
+            {
+              "index": 0,
+              "name": "Backlight",
+              "label": "Key backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the key legends. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 1,
+              "name": "Screen_Backlight",
+              "label": "Display backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "note": "Lights the segment displays. Nothing here draws on them yet, so the defaults leave it off. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 3,
+              "name": "LOC",
+              "label": "LOC",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 5,
+              "name": "AP1",
+              "label": "AP1",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 7,
+              "name": "AP2",
+              "label": "AP2",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 9,
+              "name": "A/THR",
+              "label": "A/THR",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 11,
+              "name": "EXPED",
+              "label": "EXPED",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 13,
+              "name": "APPR",
+              "label": "APPR",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 17,
+              "name": "Marker_Light",
+              "label": "Indicator brightness",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "governs": ["LOC", "AP1", "AP2", "A/THR", "EXPED", "APPR"],
+              "note": "Holds every indicator on this part: at 0 none of them shows, whatever it is sent. That is the library's shared illumination rule; the gate itself has not been isolated here. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            }
+          ]
+        },
+        {
+          "part_id": 48910,
+          "name": "EFIS_32_R",
+          "leds": [
+            {
+              "index": 0,
+              "name": "EFIS_R_Backlight",
+              "label": "Key backlight (EFIS R)",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the key legends. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 1,
+              "name": "EFIS_R_Screen_Backlight",
+              "label": "Display backlight (EFIS R)",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "note": "Lights the segment displays. Nothing here draws on them yet, so the defaults leave it off. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 3,
+              "name": "EFIS_R_FD",
+              "label": "FD (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 4,
+              "name": "EFIS_R_LS",
+              "label": "LS (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 5,
+              "name": "EFIS_R_CSTR",
+              "label": "CSTR (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 6,
+              "name": "EFIS_R_WPT",
+              "label": "WPT (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 7,
+              "name": "EFIS_R_VOR.D",
+              "label": "VOR.D (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 8,
+              "name": "EFIS_R_NDB",
+              "label": "NDB (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 9,
+              "name": "EFIS_R_ARPT",
+              "label": "ARPT (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 17,
+              "name": "EFIS_R_Marker_Light",
+              "label": "Indicator brightness (EFIS R)",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "governs": ["EFIS_R_FD", "EFIS_R_LS", "EFIS_R_CSTR", "EFIS_R_WPT", "EFIS_R_VOR.D", "EFIS_R_NDB", "EFIS_R_ARPT"],
+              "note": "Holds every indicator on this part: at 0 none of them shows, whatever it is sent. That is the library's shared illumination rule; the gate itself has not been isolated here. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            }
+          ]
+        }
+      ],
+      "_notes": [
+        "The FCU-32 under USB id 0xbc1e. See FCU_32's notes."
+      ]
+    },
+    {
+      "key": "FCU_32_EFIS_LR",
+      "display_name": "FCU-32 + both EFIS",
+      "protocol": "wctrl",
+      "usb_pid": 47617,
+      "parts": [
+        {
+          "part_id": 47888,
+          "name": "FCU",
+          "leds": [
+            {
+              "index": 0,
+              "name": "Backlight",
+              "label": "Key backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the key legends. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 1,
+              "name": "Screen_Backlight",
+              "label": "Display backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "note": "Lights the segment displays. Nothing here draws on them yet, so the defaults leave it off. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 3,
+              "name": "LOC",
+              "label": "LOC",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 5,
+              "name": "AP1",
+              "label": "AP1",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 7,
+              "name": "AP2",
+              "label": "AP2",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 9,
+              "name": "A/THR",
+              "label": "A/THR",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 11,
+              "name": "EXPED",
+              "label": "EXPED",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 13,
+              "name": "APPR",
+              "label": "APPR",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 17,
+              "name": "Marker_Light",
+              "label": "Indicator brightness",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "governs": ["LOC", "AP1", "AP2", "A/THR", "EXPED", "APPR"],
+              "note": "Holds every indicator on this part: at 0 none of them shows, whatever it is sent. That is the library's shared illumination rule; the gate itself has not been isolated here. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            }
+          ]
+        },
+        {
+          "part_id": 48909,
+          "name": "EFIS_32_L",
+          "leds": [
+            {
+              "index": 0,
+              "name": "EFIS_L_Backlight",
+              "label": "Key backlight (EFIS L)",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the key legends. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 1,
+              "name": "EFIS_L_Screen_Backlight",
+              "label": "Display backlight (EFIS L)",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "note": "Lights the segment displays. Nothing here draws on them yet, so the defaults leave it off. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 3,
+              "name": "EFIS_L_FD",
+              "label": "FD (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 4,
+              "name": "EFIS_L_LS",
+              "label": "LS (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 5,
+              "name": "EFIS_L_CSTR",
+              "label": "CSTR (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 6,
+              "name": "EFIS_L_WPT",
+              "label": "WPT (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 7,
+              "name": "EFIS_L_VOR.D",
+              "label": "VOR.D (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 8,
+              "name": "EFIS_L_NDB",
+              "label": "NDB (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 9,
+              "name": "EFIS_L_ARPT",
+              "label": "ARPT (EFIS L)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 17,
+              "name": "EFIS_L_Marker_Light",
+              "label": "Indicator brightness (EFIS L)",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "governs": ["EFIS_L_FD", "EFIS_L_LS", "EFIS_L_CSTR", "EFIS_L_WPT", "EFIS_L_VOR.D", "EFIS_L_NDB", "EFIS_L_ARPT"],
+              "note": "Holds every indicator on this part: at 0 none of them shows, whatever it is sent. That is the library's shared illumination rule; the gate itself has not been isolated here. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            }
+          ]
+        },
+        {
+          "part_id": 48910,
+          "name": "EFIS_32_R",
+          "leds": [
+            {
+              "index": 0,
+              "name": "EFIS_R_Backlight",
+              "label": "Key backlight (EFIS R)",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the key legends. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 1,
+              "name": "EFIS_R_Screen_Backlight",
+              "label": "Display backlight (EFIS R)",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "note": "Lights the segment displays. Nothing here draws on them yet, so the defaults leave it off. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 3,
+              "name": "EFIS_R_FD",
+              "label": "FD (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 4,
+              "name": "EFIS_R_LS",
+              "label": "LS (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 5,
+              "name": "EFIS_R_CSTR",
+              "label": "CSTR (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 6,
+              "name": "EFIS_R_WPT",
+              "label": "WPT (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 7,
+              "name": "EFIS_R_VOR.D",
+              "label": "VOR.D (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 8,
+              "name": "EFIS_R_NDB",
+              "label": "NDB (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 9,
+              "name": "EFIS_R_ARPT",
+              "label": "ARPT (EFIS R)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 17,
+              "name": "EFIS_R_Marker_Light",
+              "label": "Indicator brightness (EFIS R)",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "governs": ["EFIS_R_FD", "EFIS_R_LS", "EFIS_R_CSTR", "EFIS_R_WPT", "EFIS_R_VOR.D", "EFIS_R_NDB", "EFIS_R_ARPT"],
+              "note": "Holds every indicator on this part: at 0 none of them shows, whatever it is sent. That is the library's shared illumination rule; the gate itself has not been isolated here. From Landre's WwDevicesDotnet (Winctrl/FcuAndEfis), which Landre flies in MSFS. Not yet seen on a panel here."
+            }
+          ]
+        }
+      ],
+      "_notes": [
+        "The FCU-32 under USB id 0xba01. See FCU_32's notes."
+      ]
+    },
+    {
+      "key": "PAP_3",
+      "display_name": "PAP-3",
+      "protocol": "wctrl",
+      "usb_pid": 48911,
+      "parts": [
+        {
+          "part_id": 1,
+          "name": "MCP_73",
+          "leds": [
+            {
+              "index": 0,
+              "name": "Backlight",
+              "label": "Key backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the key legends. From Landre's WwDevicesDotnet (Winctrl/Pap3), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 1,
+              "name": "Screen_Backlight",
+              "label": "Display backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "note": "Lights the segment displays. Nothing here draws on them yet, so the defaults leave it off. From Landre's WwDevicesDotnet (Winctrl/Pap3), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 2,
+              "name": "Marker_Light",
+              "label": "Indicator brightness",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "governs": ["N1", "SPEED", "VNAV", "LVL_CHG", "HDG_SEL", "LNAV", "VOR_LOC", "APP", "ALT_HOLD", "V/S", "CMD_A", "CWS_A", "CMD_B", "CWS_B", "A/T_ARM", "FD_L", "FD_R"],
+              "note": "Holds every indicator on this part: at 0 none of them shows, whatever it is sent. That is the library's shared illumination rule; the gate itself has not been isolated here. From Landre's WwDevicesDotnet (Winctrl/Pap3), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 3,
+              "name": "N1",
+              "label": "N1",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 4,
+              "name": "SPEED",
+              "label": "SPEED",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 5,
+              "name": "VNAV",
+              "label": "VNAV",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 6,
+              "name": "LVL_CHG",
+              "label": "LVL CHG",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 7,
+              "name": "HDG_SEL",
+              "label": "HDG SEL",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 8,
+              "name": "LNAV",
+              "label": "LNAV",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 9,
+              "name": "VOR_LOC",
+              "label": "VOR LOC",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 10,
+              "name": "APP",
+              "label": "APP",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 11,
+              "name": "ALT_HOLD",
+              "label": "ALT HOLD",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 12,
+              "name": "V/S",
+              "label": "V/S",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 13,
+              "name": "CMD_A",
+              "label": "CMD A",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 14,
+              "name": "CWS_A",
+              "label": "CWS A",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 15,
+              "name": "CMD_B",
+              "label": "CMD B",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 16,
+              "name": "CWS_B",
+              "label": "CWS B",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 17,
+              "name": "A/T_ARM",
+              "label": "A/T ARM",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 18,
+              "name": "FD_L",
+              "label": "F/D L",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 19,
+              "name": "FD_R",
+              "label": "F/D R",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            }
+          ]
+        }
+      ],
+      "_notes": [
+        "Boeing autopilot panel, USB id 0xbf0f. SimAppPro calls it MCP_73 and its display answers as part 0xbf0f.",
+        "Its lamps are addressed to part 1, the broadcast id, not 0xbf0f: that is what Landre's library sends, marked verified on hardware, and he flies it that way in MSFS. Whether 0xbf0f also takes them is untested. A broadcast reaches every part on this USB interface, so a PDC-3N chained behind a PAP-3 would take the same backlight.",
+        "Lamps are Landre's WwDevicesDotnet (Winctrl/Pap3). SimAppPro's own table lists only Backlight 0 and Screen_Backlight 1. Nothing here has been seen on a panel.",
+        "The speed, heading, altitude, vertical speed and course displays are a separate F0 stream, not lamps. Not supported yet."
+      ]
+    },
+    {
+      "key": "AGP_32",
+      "display_name": "AGP-32",
+      "protocol": "wctrl",
+      "usb_pid": 48000,
+      "parts": [
+        {
+          "part_id": 48000,
+          "name": "AGP",
+          "leds": [
+            {
+              "index": 0,
+              "name": "Backlight",
+              "label": "Key backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the key legends. From Landre's WwDevicesDotnet (Winctrl/Agp32), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 1,
+              "name": "Screen_Backlight",
+              "label": "Display backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "note": "Lights the segment displays. Nothing here draws on them yet, so the defaults leave it off. From Landre's WwDevicesDotnet (Winctrl/Agp32), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 2,
+              "name": "Marker_Light",
+              "label": "Indicator brightness",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "governs": ["GEAR1_UNLK", "GEAR2_UNLK", "GEAR3_UNLK", "BRK_FAN_HOT", "GEAR1_DOWN", "GEAR2_DOWN", "GEAR3_DOWN", "BRK_FAN_ON", "AUTO_BRK_LO_DECEL", "AUTO_BRK_MED_DECEL", "AUTO_BRK_MAX_DECEL", "AUTO_BRK_LO_ON", "AUTO_BRK_MED_ON", "AUTO_BRK_MAX_ON", "TERR_ON_ND", "GEAR_DOWN_RED"],
+              "note": "Holds every indicator on this part: at 0 none of them shows, whatever it is sent. That is the library's shared illumination rule; the gate itself has not been isolated here. From Landre's WwDevicesDotnet (Winctrl/Agp32), which Landre flies in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 3,
+              "name": "GEAR1_UNLK",
+              "label": "Gear 1 UNLK",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 4,
+              "name": "GEAR2_UNLK",
+              "label": "Gear 2 UNLK",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 5,
+              "name": "GEAR3_UNLK",
+              "label": "Gear 3 UNLK",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 6,
+              "name": "BRK_FAN_HOT",
+              "label": "BRK FAN HOT",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 7,
+              "name": "GEAR1_DOWN",
+              "label": "Gear 1 DOWN",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 8,
+              "name": "GEAR2_DOWN",
+              "label": "Gear 2 DOWN",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 9,
+              "name": "GEAR3_DOWN",
+              "label": "Gear 3 DOWN",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 10,
+              "name": "BRK_FAN_ON",
+              "label": "BRK FAN ON",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 11,
+              "name": "AUTO_BRK_LO_DECEL",
+              "label": "AUTO BRK LO DECEL",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 12,
+              "name": "AUTO_BRK_MED_DECEL",
+              "label": "AUTO BRK MED DECEL",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 13,
+              "name": "AUTO_BRK_MAX_DECEL",
+              "label": "AUTO BRK MAX DECEL",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 14,
+              "name": "AUTO_BRK_LO_ON",
+              "label": "AUTO BRK LO ON",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 15,
+              "name": "AUTO_BRK_MED_ON",
+              "label": "AUTO BRK MED ON",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 16,
+              "name": "AUTO_BRK_MAX_ON",
+              "label": "AUTO BRK MAX ON",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 17,
+              "name": "TERR_ON_ND",
+              "label": "TERR ON ND",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 18,
+              "name": "GEAR_DOWN_RED",
+              "label": "Gear handle DOWN (red)",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            }
+          ]
+        }
+      ],
+      "_notes": [
+        "Airbus gear panel, USB id 0xbb80, answering as part 0xbb80. SimAppPro calls it AGP.",
+        "Lamps are Landre's WwDevicesDotnet (Winctrl/Agp32). SimAppPro's own table lists only Backlight 0 and Screen_Backlight 1. Nothing here has been seen on a panel.",
+        "Gear 1, 2 and 3 are the library's numbering. Landre's bridge drives 1 from the left gear, 2 from the nose and 3 from the right, which is the panel's left-to-right order; check it on the panel before trusting it.",
+        "The clock, CHR and ET displays are a separate F0 stream, not lamps. Not supported yet."
+      ]
+    },
+    {
+      "key": "PDC_3N_L",
+      "display_name": "PDC-3N L",
+      "protocol": "wctrl",
+      "usb_pid": 47969,
+      "parts": [
+        {
+          "part_id": 47968,
+          "name": "PDC_3N",
+          "leds": [
+            {
+              "index": 0,
+              "name": "Backlight",
+              "label": "Panel backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the panel legends. From Landre's WwDevicesDotnet (Winctrl/Pdc3nm), which Landre flies in MSFS. Not yet seen on a panel here."
+            }
+          ]
+        }
+      ],
+      "_notes": [
+        "Boeing display control panel, left unit, USB id 0xbb61, answering as part 0xbb60 like its twin.",
+        "Its only lamp is the backlight: the PDC-3N has no indicators and no display. SimAppPro's table also lists Screen_Backlight 1, which has nothing to light and is left out."
+      ]
+    },
+    {
+      "key": "PDC_3N_R",
+      "display_name": "PDC-3N R",
+      "protocol": "wctrl",
+      "usb_pid": 47970,
+      "parts": [
+        {
+          "part_id": 47968,
+          "name": "PDC_3N",
+          "leds": [
+            {
+              "index": 0,
+              "name": "Backlight",
+              "label": "Panel backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the panel legends. From Landre's WwDevicesDotnet (Winctrl/Pdc3nm), which Landre flies in MSFS. Not yet seen on a panel here."
+            }
+          ]
+        }
+      ],
+      "_notes": [
+        "Boeing display control panel, right unit, USB id 0xbb62, answering as part 0xbb60 like its twin.",
+        "Its only lamp is the backlight: the PDC-3N has no indicators and no display. SimAppPro's table also lists Screen_Backlight 1, which has nothing to light and is left out."
+      ]
+    },
+    {
+      "key": "RMP_32_L",
+      "display_name": "RMP-32 L",
+      "protocol": "wctrl",
+      "usb_pid": 48003,
+      "parts": [
+        {
+          "part_id": 48002,
+          "name": "RMP_32",
+          "leds": [
+            {
+              "index": 0,
+              "name": "Backlight",
+              "label": "Key backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the key legends. From Landre's WwDevicesDotnet (Winctrl/Rmp32), confirmed by Landre on an RMP L and flown in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 1,
+              "name": "Screen_Backlight",
+              "label": "Display backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "note": "Lights the segment displays. Nothing here draws on them yet, so the defaults leave it off. From Landre's WwDevicesDotnet (Winctrl/Rmp32), confirmed by Landre on an RMP L and flown in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 2,
+              "name": "Marker_Light",
+              "label": "Indicator brightness",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "governs": ["SEL", "VHF1", "VHF2", "VHF3", "LOAD", "HF1", "HF2", "AM", "NAV", "VOR", "ILS", "GLS", "MLS", "ADF"],
+              "note": "Holds every indicator on this part: at 0 none of them shows, whatever it is sent. That is the library's shared illumination rule; the gate itself has not been isolated here. From Landre's WwDevicesDotnet (Winctrl/Rmp32), confirmed by Landre on an RMP L and flown in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 3,
+              "name": "SEL",
+              "label": "SEL",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 4,
+              "name": "VHF1",
+              "label": "VHF1",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 5,
+              "name": "VHF2",
+              "label": "VHF2",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 6,
+              "name": "VHF3",
+              "label": "VHF3",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 7,
+              "name": "LOAD",
+              "label": "LOAD",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 8,
+              "name": "HF1",
+              "label": "HF1",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 9,
+              "name": "HF2",
+              "label": "HF2",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 10,
+              "name": "AM",
+              "label": "AM",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 11,
+              "name": "NAV",
+              "label": "NAV",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 12,
+              "name": "VOR",
+              "label": "VOR",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 13,
+              "name": "ILS",
+              "label": "ILS",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 14,
+              "name": "GLS",
+              "label": "GLS",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 15,
+              "name": "MLS",
+              "label": "MLS",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 16,
+              "name": "ADF",
+              "label": "ADF",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            }
+          ]
+        }
+      ],
+      "_notes": [
+        "Airbus radio panel. One panel under three names, like the MFD: L 0xbb83, R 0xbb84, C 0xbb85, all answering as part 0xbb82 (SimAppPro's RMP_32 = 48002). Landre's captures of L and C used the same commands; R is assumed the same.",
+        "Lamps are Landre's WwDevicesDotnet (Winctrl/Rmp32, 2026-11-21): SEL, then the triangle above each key. SimAppPro's own table lists only Backlight 0 and Screen_Backlight 1. Nothing here has been seen on a panel.",
+        "The ACTIVE and STBY/CRS frequency displays are a separate F0 stream, not lamps. Not supported yet."
+      ]
+    },
+    {
+      "key": "RMP_32_R",
+      "display_name": "RMP-32 R",
+      "protocol": "wctrl",
+      "usb_pid": 48004,
+      "parts": [
+        {
+          "part_id": 48002,
+          "name": "RMP_32",
+          "leds": [
+            {
+              "index": 0,
+              "name": "Backlight",
+              "label": "Key backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the key legends. From Landre's WwDevicesDotnet (Winctrl/Rmp32), confirmed by Landre on an RMP L and flown in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 1,
+              "name": "Screen_Backlight",
+              "label": "Display backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "note": "Lights the segment displays. Nothing here draws on them yet, so the defaults leave it off. From Landre's WwDevicesDotnet (Winctrl/Rmp32), confirmed by Landre on an RMP L and flown in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 2,
+              "name": "Marker_Light",
+              "label": "Indicator brightness",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "governs": ["SEL", "VHF1", "VHF2", "VHF3", "LOAD", "HF1", "HF2", "AM", "NAV", "VOR", "ILS", "GLS", "MLS", "ADF"],
+              "note": "Holds every indicator on this part: at 0 none of them shows, whatever it is sent. That is the library's shared illumination rule; the gate itself has not been isolated here. From Landre's WwDevicesDotnet (Winctrl/Rmp32), confirmed by Landre on an RMP L and flown in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 3,
+              "name": "SEL",
+              "label": "SEL",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 4,
+              "name": "VHF1",
+              "label": "VHF1",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 5,
+              "name": "VHF2",
+              "label": "VHF2",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 6,
+              "name": "VHF3",
+              "label": "VHF3",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 7,
+              "name": "LOAD",
+              "label": "LOAD",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 8,
+              "name": "HF1",
+              "label": "HF1",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 9,
+              "name": "HF2",
+              "label": "HF2",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 10,
+              "name": "AM",
+              "label": "AM",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 11,
+              "name": "NAV",
+              "label": "NAV",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 12,
+              "name": "VOR",
+              "label": "VOR",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 13,
+              "name": "ILS",
+              "label": "ILS",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 14,
+              "name": "GLS",
+              "label": "GLS",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 15,
+              "name": "MLS",
+              "label": "MLS",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 16,
+              "name": "ADF",
+              "label": "ADF",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            }
+          ]
+        }
+      ],
+      "_notes": [
+        "The same panel as RMP_32_L under its R name, USB id 0xbb84. See that entry's notes."
+      ]
+    },
+    {
+      "key": "RMP_32_C",
+      "display_name": "RMP-32 C",
+      "protocol": "wctrl",
+      "usb_pid": 48005,
+      "parts": [
+        {
+          "part_id": 48002,
+          "name": "RMP_32",
+          "leds": [
+            {
+              "index": 0,
+              "name": "Backlight",
+              "label": "Key backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "backlight": true,
+              "note": "Lights the key legends. From Landre's WwDevicesDotnet (Winctrl/Rmp32), confirmed by Landre on an RMP L and flown in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 1,
+              "name": "Screen_Backlight",
+              "label": "Display backlight",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "note": "Lights the segment displays. Nothing here draws on them yet, so the defaults leave it off. From Landre's WwDevicesDotnet (Winctrl/Rmp32), confirmed by Landre on an RMP L and flown in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 2,
+              "name": "Marker_Light",
+              "label": "Indicator brightness",
+              "kind": "dimmer",
+              "max": 255,
+              "verified": false,
+              "governs": ["SEL", "VHF1", "VHF2", "VHF3", "LOAD", "HF1", "HF2", "AM", "NAV", "VOR", "ILS", "GLS", "MLS", "ADF"],
+              "note": "Holds every indicator on this part: at 0 none of them shows, whatever it is sent. That is the library's shared illumination rule; the gate itself has not been isolated here. From Landre's WwDevicesDotnet (Winctrl/Rmp32), confirmed by Landre on an RMP L and flown in MSFS. Not yet seen on a panel here."
+            },
+            {
+              "index": 3,
+              "name": "SEL",
+              "label": "SEL",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 4,
+              "name": "VHF1",
+              "label": "VHF1",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 5,
+              "name": "VHF2",
+              "label": "VHF2",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 6,
+              "name": "VHF3",
+              "label": "VHF3",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 7,
+              "name": "LOAD",
+              "label": "LOAD",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 8,
+              "name": "HF1",
+              "label": "HF1",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 9,
+              "name": "HF2",
+              "label": "HF2",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 10,
+              "name": "AM",
+              "label": "AM",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 11,
+              "name": "NAV",
+              "label": "NAV",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 12,
+              "name": "VOR",
+              "label": "VOR",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 13,
+              "name": "ILS",
+              "label": "ILS",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 14,
+              "name": "GLS",
+              "label": "GLS",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 15,
+              "name": "MLS",
+              "label": "MLS",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            },
+            {
+              "index": 16,
+              "name": "ADF",
+              "label": "ADF",
+              "kind": "indicator",
+              "max": 1,
+              "on_value": 1,
+              "verified": false
+            }
+          ]
+        }
+      ],
+      "_notes": [
+        "The same panel as RMP_32_L under its C name, USB id 0xbb85. See that entry's notes."
       ]
     }
   ],

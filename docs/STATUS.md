@@ -2281,6 +2281,28 @@ for the capture and nothing more: no code or files come from it, so it needs
 no entry in `THIRD_PARTY_NOTICES.md`. See that file for how the
 WwDevicesDotnet port is attributed.
 
+### WinCtrl airliner panels: added 2026-12-08, not on a panel
+
+The FCU-32 (alone and with either or both EFIS-32s), PAP-3, AGP-32, PDC-3N
+and RMP-32 went into `winctrl.json` as eleven devices, lamps only, every one
+`verified: false`. Landre added the RMP-32 to his bridge on 2026-11-21 and
+said so to Cory; the rest had been in his WwDevicesDotnet since mid-2026 and
+were never taken on. He flies all of them in MSFS. Their lamps are our
+`SET_LEDX` frame unchanged, so no code moved. The decisions and their reasons
+(four FCU devices, the PAP-3 on part 1, what was left out) are in "The
+airliner frontpanels" in [PROTOCOL-WINCTRL.md](PROTOCOL-WINCTRL.md).
+
+Every default gained their rows: backlights `same_as` the MFD C master, each
+indicator gate `always` 255, display backlights and indicators blank, RMP-32
+R and C following L. No aircraft binds an indicator, because none was flown.
+No aircraft keeps them disabled with blank rows, as it does every panel.
+Checked by loading all 53 defaults against the new inventory with
+`Profile::problems`: none.
+
+Open: their segment displays (an F0 stream per panel, documented in the
+library) and their keys. `la-7.json` was already missing the MFD L and R
+follows the other defaults have; not touched here.
+
 ## Verified facts
 
 Protocol and hardware detail is in `PROTOCOL-WINCTRL.md`; the config model is in

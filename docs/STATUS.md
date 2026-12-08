@@ -2220,6 +2220,28 @@ and `virpilForm` in `editor/src/user-devices.ts`. Removal, binding new
 backlights to the profile's backlight source, and the per-profile rows split
 are the sketch boards' code, unchanged.
 
+**Next: colour chosen by conditions** (planned 2026-12-08, not built). For
+lights that are not backlights, such as RGB buttons and switches on a
+control panel, which have to change colour or go dark by cockpit state:
+
+- **Data.** An optional `colour` (`RRGGBB`) on a `Binding`, for its own
+  conditions or `always`, and on each `Branch`, beside `blink`, which is
+  already per block. A block without one shows the light's colour from User
+  Devices. Dark when no block holds, as any lamp is today.
+- **Which colour wins.** With Pick Brightest, the block giving the
+  brightest value, and **on a tie the first listed** (Cory), so list order
+  is priority. With Pick Latest, the latest block.
+- **`same_as` keeps its own colour, always** (Cory): the lamp it mirrors may
+  have no colour at all, such as a WinWing backlight. Stored signals'
+  alternatives carry no colour; the row's applies.
+- **Engine.** `LedWrite` gains `colour: Option<LampColour>` from the winning
+  block, and the change check compares value and colour, so a colour change
+  at one brightness is still written. Only the VIRPIL backend reads it.
+- **Order.** Data and engine with tests on static fixtures, then the
+  backend, then a hand-written row flown, then the editor: a Colour select
+  beside each block's Blink control, only on lamps that have colour.
+  CONFIG.md and docs/language.html with the logic.
+
 Open, for after the flight:
 
 - **Two units of one model.** Built for, by serial, and untested: there is

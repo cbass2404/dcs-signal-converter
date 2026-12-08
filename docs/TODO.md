@@ -24,8 +24,17 @@ numbers move and the words do not.
             converter stops.
       - [ ] Edit it: rename a light, move one to another LED, change a
             colour; every profile's rows stay bound. Remove it: its rows go.
-      - [ ] Then: the README, CONFIG.md "User devices" and the site page,
-            and colour chosen per profile row in the editor.
+      - [ ] Then: the README, CONFIG.md "User devices" and the site page.
+
+- [ ] **Colour chosen by conditions** for VIRPIL lights that are not
+      backlights: a colour per block of a row, first listed wins a tie,
+      `same_as` keeps its own colour. Planned 2026-12-08, not built.
+      [STATUS.md](STATUS.md), "Next: colour chosen by conditions".
+      - [ ] Data and engine, with tests.
+      - [ ] The VIRPIL backend uses the block's colour.
+      - [ ] Fly a hand-written colour row.
+      - [ ] Editor: a Colour select beside each block's Blink control.
+      - [ ] CONFIG.md, docs/language.html, changelog.
 
 - [x] ~~**Decide on skipping unchanged key reports.**~~ Kept 2026-09-30:
       the readers went from 0.42 to 0.50% of a core to 0.28 to 0.37%, the

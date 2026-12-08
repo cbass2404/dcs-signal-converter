@@ -24,7 +24,7 @@ numbers move and the words do not.
       - [x] Watch it go back to the VPC colours when the converter stops.
       - [x] Edit it: rename a light, move one to another LED, change a
             colour; every profile's rows stay bound. Remove it: its rows go.
-      - [ ] Then: the README, CONFIG.md "User devices" and the site page.
+      - [x] Then: the README, CONFIG.md "User devices" and the site page.
 
 - [x] **Colour chosen by conditions** for VIRPIL lights that are not
       backlights: a colour per block of a row, first listed wins a tie,

@@ -88,6 +88,16 @@ any panel. The converter takes DCSBIOSBridge's place on the board's port, so
 close DCSBIOSBridge, or take the board out of it, first. Its switches are not
 passed to DCS yet. More in [docs/CONFIG.md](docs/CONFIG.md#user-devices).
 
+**VIRPIL Controls devices.** A grip, control panel or throttle with LEDs.
+Add it in the editor under **User Devices** with the type VIRPIL Controls
+device, and say what each LED lights: its board and LED number, as VIRPIL's
+`VPC_LED_Control.exe` numbers them, and its colour. Backlights then follow
+each profile's other backlights, dimming in three steps, and an RGB button
+can change colour with the cockpit. Each device is found by its serial
+number, so two of the same model work side by side. When the converter
+stops, every LED goes back to the colours saved in VPC. More in
+[docs/CONFIG.md](docs/CONFIG.md#virpil-controls-devices).
+
 **Kneeboard CDU.** No CDU of your own? The converter draws the MCDU's screen
 in [OpenKneeboard](https://openkneeboard.com) (1.10 or later), or in a
 browser on the same PC, with its own six page slots. Turn it on in a profile
@@ -415,6 +425,12 @@ light follows the wrong control, the sketch reads a different signal than the
 one you picked: edit the board in **User Devices** and point that light at
 the right one.
 
+**A VIRPIL light is the wrong colour, or changes when you press a button.**
+VPC's own LED settings also light that LED, so both drive it. Clear that
+LED's setting in VPC. A device that stays dark when plugged in
+was added from a different unit: each one is matched by its serial number, so
+add the new one in **User Devices**.
+
 **Reporting a bug.** Include the version (`dcs-signal --version`, or the bar at the
 foot of the editor), the aircraft, and this file:
 
@@ -487,6 +503,7 @@ ships, and nothing you do while developing reaches the profiles you fly.
 | [docs/CONFIG.md](docs/CONFIG.md)                                                            | The profile format, every binding form, and how the editor checks it |
 | [docs/PROTOCOL-WINCTRL.md](docs/PROTOCOL-WINCTRL.md)                                                        | WinWing's reverse-engineered HID protocol and every panel's lamp map |
 | [docs/PROTOCOL-TC.md](docs/PROTOCOL-TC.md)                                                  | The Total Controls backlight command and why it is written sparingly |
+| [docs/PROTOCOL-VIRPIL.md](docs/PROTOCOL-VIRPIL.md)                                          | The VIRPIL LED report, its colour byte and how a light is addressed  |
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md)                                                  | Memory, CPU and install size, and how they were measured             |
 | [CHANGELOG.md](CHANGELOG.md)                                                                | What changed in each release, and which shipped profiles moved       |
 | [docs/STATUS.md](docs/STATUS.md)                                                            | Development status, verified hardware facts, and what is next        |

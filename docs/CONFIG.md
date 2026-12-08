@@ -550,8 +550,14 @@ Nothing is shadowed at load time and `--profiles` keeps pointing at one place.
 
 ## User devices
 
-A board running a stock DCS-BIOS Arduino sketch cannot say what it has, so the
-user declares it once in the editor's **User Devices**: the board, picked by
+Two kinds of device cannot say what lights they have, so the user declares
+each one once in the editor's **User Devices**, picking its **Type**: a board
+running a DCS-BIOS Arduino sketch, or a VIRPIL Controls device. Both are kept
+and bound the same way; what is declared for each light differs.
+
+### DCS-BIOS sketch boards
+
+A board running a stock DCS-BIOS Arduino sketch is declared by the board, picked by
 the name it reports over USB, and each light with the DCS-BIOS output its
 sketch listens to (an aircraft and signal, which fill in the address, mask
 and shift, or the address typed by hand). Learn beside the signal search
@@ -559,16 +565,49 @@ watches the aircraft chosen for that light, not the open profile's. The
 converter then sends the board DCS-BIOS frames holding only those outputs,
 never the rest of the stream.
 
+### VIRPIL Controls devices
+
+A VIRPIL grip, panel or throttle is picked from those plugged in, by the name
+it reports and its serial number. Each light is declared by:
+
+- **Board**: Slave for a grip or add-on board, On-board for the board on the
+  USB cable, or Extra, as VIRPIL's `VPC_LED_Control.exe` names them.
+- **LED**: its number on that board, 1 to 20, as `VPC_LED_Control.exe`
+  numbers them. Lighting each LED there in turn is the quickest way to find
+  which is which.
+- **Colour**: what it shows at full, green unless another is picked. A
+  profile can override it per group of conditions; see [Colour](#colour).
+- **Backlight**, as for a sketch board's lights.
+
+Every VIRPIL light is a dimmer. A profile's brightness dims its colour in
+three steps, since each colour channel has four levels; zero turns it off.
+The converter writes only the LEDs that changed, one report per board.
+
+What it writes lasts only until the device is reset or unplugged, and
+nothing is saved to the device. When the converter stops it resets the
+device, so every LED goes back to the colours saved in VPC: set those to
+off in VPC to have the lights go dark when nothing is flying. An LED VPC
+also lights from a button, with "Simple LED's indication" or a button
+setting, is driven by both; clear it in VPC. The report itself is in
+[PROTOCOL-VIRPIL.md](PROTOCOL-VIRPIL.md).
+
+### Where they are kept
+
 They are kept apart from profiles, in the user's data folder:
 
-- `user-devices/boards.json` holds the boards, each found again by its USB
-  identity (serial number first, then the only board of its kind, then the
-  port it was last on).
+- `user-devices/boards.json` holds the devices. A sketch board is found
+  again by its USB identity (serial number first, then the only board of
+  its kind, then the port it was last on). A VIRPIL device is found by its
+  serial number in any USB port, even if VPC changes its product id, so two
+  of one model are told apart; one
+  with no serial number is found as the only one of its model plugged in.
 - `user-devices/bindings/<profile file name>.json` holds each profile's rows
   for those boards, joined to the profile by file name, as a `.base` is.
 
 So a shipped profile never names a user's board, and an update never sees
 one. Inside the editor the rows are bound like any panel's.
+
+### Adding, editing and removing
 
 - **Adding** binds lights in every profile that exists then, as picking a
   signal in the editor would. A light declared from an aircraft's signal
@@ -578,14 +617,16 @@ one. Inside the editor the rows are bound like any panel's.
   source, the row most of its backlights follow in the end. Anything else,
   and a light typed as a raw address, starts unbound. A row already there
   is kept unless it is a placeholder. A profile made later starts with the
-  lights unbound.
+  lights unbound. A VIRPIL light names no signal, so only its Backlight
+  box binds it.
 - **Editing** keeps each light's name underneath when its label changes, so
   every profile's rows stay bound. A light added, or newly marked Backlight,
   is bound as adding binds it. A light pointed at another signal has its
   row moved to the new one wherever the row is still exactly what its old
   signal gave; a row the user changed is theirs and stays. A light taken off
   loses its rows everywhere, and any row matching it is cleared. A board can
-  be edited unplugged.
+  be edited unplugged. A VIRPIL light moved to another board, LED or
+  colour keeps its rows, as a new label does.
 - **Removing** asks first and names the profiles that lose rows.
 - Adding, editing or removing one restarts a running converter, since the
   device list is read at start.

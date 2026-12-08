@@ -12,6 +12,18 @@ numbers move and the words do not.
 
 ## Next
 
+- [ ] **VIRPIL backlights.** Unblocked 2026-12-08: the Rotor TCS Plus and
+      Dual SF grip are here and the LED channel is measured, see
+      [PROTOCOL-VIRPIL.md](PROTOCOL-VIRPIL.md). Writes are volatile, so the
+      feasibility question is closed. Next is the backend: a module in
+      `crates/dsc-cli/src/panels/` and a name in `panels::all()`, backlights
+      only, a fixed colour per lamp scaled by the engine's brightness. CLI
+      and dev paths first, no editor UI until it has run on the grip. The
+      open design points (exit by reset or dark, base and grip as separate
+      things in the device data) are in "VIRPIL: measured, not yet driven"
+      in STATUS.md. Colour as a bindable signal is a separate, much larger
+      feature and is not part of this. Tracked in #124.
+
 - [x] ~~**Decide on skipping unchanged key reports.**~~ Kept 2026-09-30:
       the readers went from 0.42 to 0.50% of a core to 0.28 to 0.37%, the
       daemon at idle from 0.54 to 0.41 to 0.49%. Small, but it costs nothing
@@ -205,29 +217,6 @@ numbers move and the words do not.
       and `every_declared_display_has_a_map` checks each name has a map.
 
 ## Blocked on hardware
-
-- [ ] **VIRPIL backlights.** Blocked until the gear arrives, expected around
-      January 2027. The seam it plugs into is already in: every device names a
-      protocol, and `crates/dsc-cli/src/panels/` holds the `Protocol` and
-      `Panel` traits with `wctrl` as the only implementation. Adding a brand is
-      a module there and a name in `panels::all()`; nothing above it changes.
-
-      Do not start writing a backend before there is a capture. In order:
-
-      1. **Answer the one question that decides feasibility.** USBPcap and
-         Wireshark on the VPC Configuration Tool: does moving the LED
-         brightness slider produce traffic immediately, or only on save to
-         device? Persistent-only means flash writes at signal rate and this
-         cannot be built on it.
-      2. **Read the ids and the descriptors off the real hardware** rather than
-         trusting a remembered vendor id. `declares_output` in `wctrl-hid`
-         already says whether an interface declares host-to-device writes.
-      3. **Then** the backend, backlights only, fixed colour per lamp so the
-         engine keeps sending one byte of brightness.
-
-      Colour as a bindable signal is a separate, much larger feature and is not
-      part of this. See "What VIRPIL will need decided" in STATUS.md for why
-      each of those is in that order. Tracked in #124.
 
 - [ ] **Fly `follows` on two MCDUs.** Built 2026-09-21 and tested, not yet on
       a panel. Point the Co-Pilot unit at the Captain in the Hornet and check

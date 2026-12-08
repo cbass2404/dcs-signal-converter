@@ -2192,41 +2192,58 @@ than a shared vocabulary that fits neither. `devices` is the exception: it is
 discovery, so it asks every protocol and a newly plugged brand shows up there
 before anything can drive it.
 
-### What VIRPIL will need decided
+### VIRPIL: measured, not yet driven
 
-Gear expected around January 2027; see the blocked item in
-[TODO.md](TODO.md). The transport is the easy part. These are not:
+Measured 2026-12-08 on a VPC Rotor TCS Plus base with the Dual SF (AH-64)
+grip, which arrived early. The protocol and the grip's lamp map are in
+[PROTOCOL-VIRPIL.md](PROTOCOL-VIRPIL.md). The three questions this section
+used to hold now have answers:
 
-1. **Volatile or persistent?** VIRPIL's LED settings are configured in the VPC
-   Configuration Tool and saved to the device. If the only path to the LEDs is
-   writing that persistent config, this project cannot use it: that would mean
-   flash writes at signal rate, wearing the device and clobbering whatever the
-   user saved in VPC. It is exactly what `wctrl-hid`'s forbidden list refuses
-   and for the same reason. **The first thing a capture has to answer is
-   whether moving the brightness slider in VPC produces traffic immediately or
-   only on save to device.** Everything else waits on that.
+1. **Volatile or persistent? Volatile.** An LED write is one Feature report
+   that the device acts on at once and forgets on unplug, and a reset report
+   puts back the colours saved in VPC. Nothing touches the saved
+   configuration, so writing at signal rate is safe. It also offers a better
+   exit than WinCtrl has: reset hands the grip back to the user's own VPC
+   colours instead of turning it dark. Which of the two a clean exit does is
+   still to decide.
 
-2. **RGB breaks the `u8`.** VIRPIL backlights are colour, and a lamp here is one
-   byte from `Led.max` through the binding's on/off values to the editor's
-   number inputs. The cheap answer, and the whole of "run the backlights through
-   the program", is a fixed colour per lamp in `data/devices.json` with the
-   backend scaling it by the brightness the engine already sends: no engine,
-   schema or editor change. Colour as a bindable signal, so a lamp turns red on
-   a caution, is a much larger separate feature and should stay one. The fixed
-   field is forward compatible with it either way.
+2. **RGB still breaks the `u8`, but less than feared.** A colour is two bits
+   per channel, 64 colours in all. The fixed-colour plan stands: a colour per
+   lamp in the device data, scaled by the brightness the engine already
+   sends. With four levels per channel a scaled backlight dims in only three
+   steps above off, which suits indicators (on or off) fine and backlights
+   coarsely. Colour as a bindable signal stays a separate feature.
 
-3. **Capture is harder than it was here.** SimAppPro wrote `WWTHID.log` and
-   handed us the frames, which is what `docs/PROTOCOL-WINCTRL.md` is built on. VPC
-   almost certainly does not, so this means USBPcap and Wireshark: raw URBs,
-   with no vendor pretty-printing and no help separating a command channel from
-   routine HID polling. Two things already here transfer: `declares_output` in
-   `wctrl-hid` walks a report descriptor for an Output item, which says whether
-   host-to-device writes are even declared before any sniffing, and `devices`
-   with the vendor filter lifted reads the real ids off the hardware rather
-   than trusting a number from memory.
+3. **The capture was easier than feared.** VPC ships `VPC_LED_Control.exe`,
+   a command-line LED tool, so there was no need to tease commands out of
+   the configuration tool. USBPcap recorded what it sent; the doc has the
+   method. Three things learned about USBPcap on this machine: `USBPcapCMD`
+   needs an admin shell, Ctrl+C does not stop it (`Stop-Process -Name
+   USBPcapCMD` does), and its file is readable only after an `icacls` grant
+   from that admin shell.
+
+What the backend has to settle, beyond the exit question:
+
+- **Which interface.** Pick the vendor one by usage page `0xFF00`.
+  `declares_output` says no to both interfaces, because the channel is
+  Feature-only.
+- **One report per board.** A report carries all 20 LEDs of one board, and
+  `00` leaves an LED alone, so a pass's changes collect into one write per
+  board in `flush`, which is what the `Panel` trait already allows.
+- **The grip is swappable, the PID is not.** The PID names the base, but the
+  lamps belong to whichever grip is plugged in, and the same base takes other
+  grips. The device data has to describe a base and a grip as separate things
+  and say which grip is fitted, probably from the user, since nothing seen so
+  far tells the host. Reports `0x03`, `0x04` and `0xFF` were not explored and
+  might.
+- **Firmware logic on the same lamps.** VPC's "Simple LED's indication" can
+  drive an LED from device state. Worth a short warning where it applies, not
+  a guard.
 
 Findings observed on the wire are ours. Anything taken from decompiled VPC
-internals is not, and does not go in; see `THIRD_PARTY_NOTICES.md` for how the
+internals is not, and does not go in. Virpil-Communicator (GPL-3.0) was a lead
+for the capture and nothing more: no code or files come from it, so it needs
+no entry in `THIRD_PARTY_NOTICES.md`. See that file for how the
 WwDevicesDotnet port is attributed.
 
 ## Verified facts

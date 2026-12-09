@@ -4,7 +4,8 @@
   "_notes": [
     "The panel holds no font across a power cycle. native_fonts says which font each aircraft's own CDU matches, keyed by runtime aircraft name; an aircraft with none cannot put fields here yet.",
     "origin is where the grid starts on the 640x480 surface; font_origin is where the font upload puts it, which WwDevicesDotnet sets 4 pixels higher. Both are theirs, unchanged.",
-    "Rows 1 to 14 below are the grid's rows, top to bottom."
+    "Rows 1 to 14 below are the grid's rows, top to bottom.",
+    "native_grids gives an aircraft whose CDU is another width its own grid: the C-130J's CNI-MU is 25 across, as WCtrlDcsBiosBridge declares it. Its pages number cells on 25, and the regions there are the rows renumbered."
   ],
   "displays": [
     {
@@ -27,7 +28,14 @@
           "A-10C_2": "../mcdu/a10c-font-21x31.json",
           "AH-64D_BLK_II": "../mcdu/ah64d-font-21x31.json",
           "CH-47Fbl1": "../mcdu/ch47f-font-21x31.json",
+          "C-130J-30": "../mcdu/c130j-font-21x31.json",
           "F-14BU": "../mcdu/f14bu-font-21x31.json"
+        },
+        "native_grids": {
+          "C-130J-30": {
+            "columns": 25,
+            "shift": 8
+          }
         }
       },
       "regions": [

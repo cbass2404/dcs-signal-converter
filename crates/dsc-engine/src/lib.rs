@@ -79,6 +79,19 @@ pub struct LcdWrite {
     /// have it. `None` on a blank screen, which needs no glyphs, and on every
     /// other kind of display.
     pub font: Option<String>,
+    /// Where and how wide the text grid is for these bytes: the display's
+    /// own, or the aircraft's where its CDU is another width. `None` on every
+    /// other kind of display.
+    pub grid: Option<GridPlacement>,
+}
+
+/// A text grid's width and where it sits on the panel's surface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GridPlacement {
+    pub columns: usize,
+    pub origin: (u16, u16),
+    /// Where the font upload puts the text, which is not quite `origin`.
+    pub font_origin: (u16, u16),
 }
 
 /// Turn changed groups into writes. A pixel screen takes a write of any length,
@@ -110,6 +123,11 @@ fn lcd_writes(
             offset,
             bytes,
             font: font.map(str::to_string),
+            grid: map.text.as_ref().map(|t| GridPlacement {
+                columns: t.columns,
+                origin: (t.origin[0], t.origin[1]),
+                font_origin: (t.font_origin[0], t.font_origin[1]),
+            }),
         });
     }
     out
@@ -805,7 +823,12 @@ impl Engine {
                 continue;
             }
             for (part, key) in device.displays() {
-                let Some(map) = self.displays.get(key) else {
+                // On the aircraft's own grid, where its CDU is another width.
+                let Some(map) = self
+                    .displays
+                    .get(key)
+                    .map(|d| d.for_aircraft(self.aircraft.as_deref()))
+                else {
                     continue;
                 };
                 // A text grid draws from the font the aircraft's own CDU
@@ -952,10 +975,13 @@ impl Engine {
                 // A display we have not driven before is painted in full. Its
                 // buffer latches, so whatever a previous run or SimAppPro left
                 // on it is still there, and diffing against a blank we never
-                // sent would leave that showing.
+                // sent would leave that showing. So is one whose grid changed
+                // width with the aircraft: no cell means what it did.
                 let groups = match self.screens.get(&id) {
-                    Some(previous) => next.changes_from(previous),
-                    None => next.all_groups(),
+                    Some(previous) if previous.bytes().len() == next.bytes().len() => {
+                        next.changes_from(previous)
+                    }
+                    _ => next.all_groups(),
                 };
                 out.extend(lcd_writes(&device.key, part.part_id, map, font, groups));
                 self.screens.insert(id, next);
@@ -1156,8 +1182,8 @@ impl Engine {
             let blank = Screen::new(map);
             let previous = self.screens.remove(&id);
             let groups = match previous {
-                Some(p) => blank.changes_from(&p),
-                None => blank.all_groups(),
+                Some(p) if p.bytes().len() == blank.bytes().len() => blank.changes_from(&p),
+                _ => blank.all_groups(),
             };
             out.extend(lcd_writes(&id.0, part.part_id, map, None, groups));
         }

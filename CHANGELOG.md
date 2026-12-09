@@ -25,6 +25,15 @@ unless this says what moved.
   newer release comes out. Nothing is downloaded for you. To stop the
   converter contacting GitHub at all, set **New releases** to **Don't
   check** in Settings.
+- **The C-130J draws its MCDU pages in its own font, 25 characters wide.**
+  The CNI-MU is 25 across, so on a C-130J the MCDU screen is too, and its
+  pages number their cells on that width: row 2 starts at cell 25, not 24.
+  If you built your own C-130J MCDU page, its fields after the first row
+  will sit one cell further left for each row; move them in the editor.
+  Every other aircraft keeps 24 columns.
+- **A highlighting signal can make text big as well as inverse.** Where a
+  field's `format` signal marks a character `b`, as DCS-BIOS does for big
+  text, that character draws in the large font even on a piece set to small.
 
 ### Changed
 

@@ -124,6 +124,9 @@ const PIXEL_REPORT_LEN: usize = 64;
 const PIXEL_REPORT_DATA: usize = 60;
 const PIXEL_WRITE: u32 = 0x102;
 const PIXEL_COMMIT: u32 = 0x103; // refreshLCD
+const FILL_RECT: u32 = 0x110;
+const SET_TEXT_COLOUR: u32 = 0x112;
+const SET_BACK_COLOUR: u32 = 0x113;
 const SET_SCREEN_INFO: u32 = 0x118;
 const SET_FEATURE_INFO: u32 = 0x119;
 const SET_COMPOSITE_INDEX_BYTES: u32 = 0x11a;
@@ -253,6 +256,24 @@ pub fn grid_format_table(
         &[2],
     ));
     out.extend(structured(part_id, BUILD_FORMAT_TABLE, clock_ms, &[]));
+    out
+}
+
+/// The stream that paints the whole 640x480 surface black, grid or not.
+///
+/// WwDevicesDotnet's `ClearFramebuffer`, unchanged. Blanking a grid clears
+/// only its own cells, so a grid declared somewhere else leaves the old one's
+/// pixels showing beside it; this is what clears them.
+pub fn clear_surface_frame(part_id: u32, clock_ms: u32) -> Vec<u8> {
+    let black = [0xff, 0x00, 0x00, 0x00];
+    let mut rect = Vec::with_capacity(8);
+    for v in [0u16, 0, 640, 480] {
+        rect.extend_from_slice(&v.to_le_bytes());
+    }
+    let mut out = structured(part_id, SET_TEXT_COLOUR, clock_ms, &black);
+    out.extend(structured(part_id, SET_BACK_COLOUR, clock_ms, &black));
+    out.extend(structured(part_id, FILL_RECT, clock_ms, &rect));
+    out.extend(structured(part_id, PIXEL_COMMIT, clock_ms, &[]));
     out
 }
 
@@ -564,6 +585,12 @@ impl Device {
         ))
     }
 
+    /// Paint the whole screen surface black, outside any grid too. See
+    /// [`clear_surface_frame`].
+    pub fn clear_surface(&self, part_id: u32) -> Result<()> {
+        self.send_pixel_frame(&clear_surface_frame(part_id, self.clock_ms()))
+    }
+
     /// Paint a whole grid screen. The screen keeps it after the process exits.
     pub fn paint_grid(&self, cells: &[GridCell]) -> Result<()> {
         grid_reports(cells)
@@ -799,6 +826,18 @@ mod tests {
                 assert_eq!(a, b, "function 0x{f:03x}");
             }
         }
+    }
+
+    #[test]
+    fn clearing_the_surface_is_wwdevicesdotnets_four_commands() {
+        let cmds = commands(&clear_surface_frame(0xbb32, 0));
+        let functions: Vec<u32> = cmds.iter().map(|(f, _)| *f).collect();
+        assert_eq!(
+            functions,
+            [SET_TEXT_COLOUR, SET_BACK_COLOUR, FILL_RECT, PIXEL_COMMIT]
+        );
+        assert_eq!(cmds[0].1, [0xff, 0, 0, 0]);
+        assert_eq!(cmds[2].1, [0, 0, 0, 0, 0x80, 0x02, 0xe0, 0x01]);
     }
 
     #[test]

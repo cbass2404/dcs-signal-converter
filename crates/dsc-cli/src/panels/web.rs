@@ -237,7 +237,7 @@ impl Panel for WebPanel {
         }
         let screen = state.screen(&self.key, &self.name);
         screen.version += 1;
-        screen.columns = grid.columns;
+        screen.columns = w.grid.map_or(grid.columns, |g| g.columns);
         screen.rows = grid.rows;
         if w.font.is_some() {
             screen.font = w.font.clone();

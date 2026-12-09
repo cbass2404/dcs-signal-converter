@@ -3179,10 +3179,19 @@ impl Profile {
                 out.push(Error::UnknownDisplay(r.display.clone()));
                 continue;
             };
-            if r.cells.last >= display.cells.len() {
+            // Against the grid each aircraft draws it on, since an aircraft
+            // whose CDU is wider numbers its cells further. The narrowest is
+            // the one that can run out.
+            let cells = std::iter::once(None)
+                .filter(|_| self.aircraft.is_empty())
+                .chain(self.aircraft.iter().map(|a| Some(a.as_str())))
+                .map(|a| display.for_aircraft(a).cells.len())
+                .min()
+                .unwrap_or(display.cells.len());
+            if r.cells.last >= cells {
                 out.push(Error::CellsOutOfRange(
                     r.display.clone(),
-                    display.cells.len(),
+                    cells,
                     r.cells.to_string(),
                 ));
             }

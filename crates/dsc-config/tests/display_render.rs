@@ -1171,6 +1171,31 @@ fn each_piece_of_a_chain_keeps_its_own_colour_and_size() {
     assert!(!glyphs[1].small);
 }
 
+#[test]
+fn a_format_mark_draws_a_small_piece_big_or_inverse_cell_by_cell() {
+    // DCS-BIOS's DED alphabet: `b` big, `i` inverse, one mark a cell, so a
+    // cell marked inverse stays the piece's own size.
+    let mut r = readout("10-13", "LINE");
+    r.content = vec![Span {
+        source: "LINE".into(),
+        small: true,
+        format: Some("LINE_FORMAT".into()),
+        ..Span::default()
+    }];
+    let glyphs = r
+        .compose(|s| {
+            Some(Reading::Text(
+                if s == "LINE_FORMAT" { " bi" } else { "ABCD" }.into(),
+            ))
+        })
+        .unwrap();
+    let looks: Vec<(bool, bool)> = glyphs.iter().map(|g| (g.small, g.inverse)).collect();
+    assert_eq!(
+        looks,
+        [(true, false), (false, false), (true, true), (true, false)]
+    );
+}
+
 // ------------------------------------------------------- boxes
 
 /// A field of one boxed reading, to watch what the box does on its own.

@@ -21,6 +21,7 @@ copied into `data/mcdu` unchanged except where the table says otherwise.
 | `data/mcdu/font-packet-map-3x31.json` | WwDevicesDotnet, `Resources/WinctrlFontPacketMap-3x31.json`, commit `2bf28fa` | BSD-3-Clause |
 | `data/mcdu/a10c-font-21x31.json` | WCtrlDcsBiosBridge, `Resources/a10c-font-21x31.json`, commit `dd8e87b` | MIT |
 | `data/mcdu/ah64d-font-21x31.json` | WCtrlDcsBiosBridge, `Resources/ah64d-font-21x31.json`, commit `2d34b12` | MIT |
+| `data/mcdu/c130j-font-21x31.json` | WCtrlDcsBiosBridge, `Resources/c130j-font-21x31.json`, commit `c81bf96` | MIT |
 | `data/mcdu/ch47f-font-21x31.json` | WCtrlDcsBiosBridge, `Resources/ch47f-font-21x31.json`, commit `586cdac`, `Name` changed from `A10C` to `CH47F` | MIT |
 | `data/mcdu/f14bu-font-21x31.json` | WCtrlDcsBiosBridge, `Resources/f14bu-font-21x31.json`, commit `dd8e87b` | MIT |
 

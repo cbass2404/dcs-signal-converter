@@ -11,6 +11,11 @@ description = "Catalogue, device inventory and profile types"
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+# The release check, shared by the editor and the converter. Windows' own TLS,
+# so nothing to compile and no certificate bundle to go stale; the system
+# proxy, so it works where the browser does. Blocking, since neither caller
+# needs it on an async thread.
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "system-proxy", "blocking"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_UI_Shell"] }

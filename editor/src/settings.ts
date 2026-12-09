@@ -1,8 +1,8 @@
 // The Settings dialog, behind the gear on the Profiles page.
 //
-// What belongs to the PC rather than to any profile: the window's theme and
-// the key or controller button held to swap pages, both kept in
-// settings.json, and the two
+// What belongs to the PC rather than to any profile: the window's theme, the
+// key or controller button held to swap pages and whether the converter
+// checks for new releases, all kept in settings.json, and the two
 // things on this page that are not about one profile, Import and Manage
 // Converter, moved here to keep the header short. Laid out like converter.ts.
 
@@ -79,6 +79,7 @@ export function showSettings(): Promise<SettingsExit> {
           {
             page_modifier: "ctrl",
             theme: "system",
+            release_check: true,
             problem: String(e),
             modifier_missing: false,
             dev: false,
@@ -114,7 +115,14 @@ function open(
   problem: string | null | undefined,
   resolve: (exit: SettingsExit) => void,
 ): void {
-  const settings: Settings = { page_modifier: current.page_modifier, theme: current.theme };
+  // Every field read, not only the ones shown, so saving keeps a release the
+  // converter's notice was told to skip.
+  const settings: Settings = {
+    page_modifier: current.page_modifier,
+    theme: current.theme,
+    release_check: current.release_check,
+    skipped_release: current.skipped_release,
+  };
   const dialog = document.createElement("dialog");
   dialog.className = "picker confirm settings";
 
@@ -232,6 +240,25 @@ function open(
   });
   another.addEventListener("click", () => void capture());
   dialog.append(modifierField, missing, modifierNote, anotherRow);
+
+  const [releaseField, release] = choice<"on" | "off">(
+    "New releases",
+    [
+      ["on", "Tell me when DCS closes"],
+      ["off", "Don't check"],
+    ],
+    settings.release_check ? "on" : "off",
+  );
+  release.addEventListener("change", () => {
+    settings.release_check = release.value === "on";
+    save();
+  });
+  dialog.append(
+    releaseField,
+    note(
+      "The converter asks GitHub once each time it starts with DCS, and if a newer release is out, a Windows notification says so after DCS closes. Don't check stops it contacting GitHub. The bar at the foot of this window checks on its own.",
+    ),
+  );
 
   const importButton = document.createElement("button");
   importButton.textContent = "Import profile...";

@@ -111,13 +111,37 @@ pub enum Theme {
     Dark,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
     /// Held with a page key to swap a screen's page.
     #[serde(default)]
     pub page_modifier: PageModifier,
     #[serde(default)]
     pub theme: Theme,
+    /// Whether the converter asks GitHub for a newer release when it starts,
+    /// and says so when DCS closes. Off for anyone who would rather it never
+    /// contacted GitHub. The editor's bar asks on its own.
+    #[serde(default = "yes")]
+    pub release_check: bool,
+    /// A release the user chose to skip from the converter's notice. Only
+    /// that one is skipped: a newer release is offered as usual.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skipped_release: Option<String>,
+}
+
+fn yes() -> bool {
+    true
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            page_modifier: PageModifier::default(),
+            theme: Theme::default(),
+            release_check: true,
+            skipped_release: None,
+        }
+    }
 }
 
 impl Settings {
@@ -212,10 +236,17 @@ mod tests {
         let read = Settings::load(&path).unwrap();
         assert_eq!(read.theme, Theme::Dark);
         assert_eq!(read.page_modifier, PageModifier::Key(Modifier::Ctrl));
+        assert!(
+            read.release_check,
+            "a file from before the switch keeps it on"
+        );
+        assert_eq!(read.skipped_release, None);
 
         let chosen = Settings {
             page_modifier: PageModifier::Key(Modifier::Alt),
             theme: Theme::Light,
+            release_check: false,
+            skipped_release: Some("1.0.3".into()),
         };
         chosen.save(&path).unwrap();
         assert_eq!(Settings::load(&path).unwrap(), chosen);
@@ -227,7 +258,7 @@ mod tests {
                 name: "VKB Gladiator".into(),
                 button: 12,
             }),
-            theme: Theme::System,
+            ..Settings::default()
         };
         button.save(&path).unwrap();
         assert_eq!(Settings::load(&path).unwrap(), button);

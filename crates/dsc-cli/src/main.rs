@@ -31,6 +31,7 @@ mod buttons;
 #[cfg(windows)]
 mod keyboard;
 mod modifier;
+mod notify;
 mod page_keys;
 mod panels;
 use panels::{Panel, Protocol};
@@ -978,6 +979,13 @@ fn main() -> Result<()> {
                 );
             }
             let web_page = paths.web_page();
+            // Only the daemon that has the panels asks, so a second one turned
+            // away above, or a dry run beside a flight, never adds a notice.
+            let settings_path = paths.settings.clone();
+            let release = lock
+                .is_some()
+                .then(|| start_release_check(&settings_path))
+                .flatten();
             let result = run(
                 &devices.unwrap_or(paths.devices),
                 &paths.user_devices,
@@ -1006,7 +1014,14 @@ fn main() -> Result<()> {
             } else {
                 dlog::record(Level::Info, "stopped  cleanly");
             }
-            result?
+            // Only when DCS has closed: the user is back on the desktop and out
+            // of VR. A stop asked for, Ctrl-C or an error is not that moment.
+            // `run` has returned, so the panels and the lock are already let
+            // go, and a DCS restarted while this waits gets a fresh converter.
+            if let (Ok(Ended::DcsClosed), Some(release)) = (&result, release) {
+                offer_release(release, &settings_path);
+            }
+            result?;
         }
 
         Command::BiosSerial {
@@ -3205,6 +3220,87 @@ fn profiles_fingerprint(dir: &PathBuf) -> Vec<(String, u64, u64)> {
 
 /// The PC's settings, or every default with a warning when the file will
 /// not read: a broken file should cost the choice, not the panels.
+/// Ask GitHub for a newer release, on a thread of its own so the panels light
+/// without waiting for it. None when the user has turned the check off.
+fn start_release_check(
+    settings_path: &Path,
+) -> Option<std::thread::JoinHandle<Option<dsc_config::release::Update>>> {
+    // Read here as well as in `run`: this is before `run` has read it, and a
+    // file that will not parse is reported there.
+    let settings = dsc_config::settings::Settings::load(settings_path).unwrap_or_default();
+    if !settings.release_check {
+        dlog::header("release  check turned off in settings");
+        return None;
+    }
+    std::thread::Builder::new()
+        .name("release check".into())
+        .spawn(dsc_config::release::find)
+        .ok()
+}
+
+/// Once DCS has closed, offer the release the check found, if there is one the
+/// user has not skipped, and act on the answer.
+///
+/// Everything worth logging is logged before the notice goes up, and the log
+/// is then closed: a converter started by a DCS restart while this one waits
+/// takes the log over and rotates it, and a line written here after that would
+/// land in its backup.
+fn offer_release(
+    check: std::thread::JoinHandle<Option<dsc_config::release::Update>>,
+    settings_path: &Path,
+) {
+    // A flight ends long after the check does; a check still running (DCS
+    // closed within seconds of starting) gives up within its own timeout.
+    let Some(update) = check.join().ok().flatten() else {
+        return;
+    };
+    let settings = dsc_config::settings::Settings::load(settings_path).unwrap_or_default();
+    // Turned off while flying: say nothing.
+    if !settings.release_check {
+        return;
+    }
+    if settings.skipped_release.as_deref() == Some(update.latest.as_str()) {
+        dlog::record(
+            Level::Info,
+            &format!("release  {} is out, and was skipped", update.latest),
+        );
+        return;
+    }
+    let notice = match notify::Notice::new(&update.latest, &update.current) {
+        Ok(notice) => notice,
+        Err(why) => {
+            dlog::record(
+                Level::Info,
+                &format!("release  {} is out, but no notice: {why}", update.latest),
+            );
+            return;
+        }
+    };
+    dlog::record(
+        Level::Info,
+        &format!(
+            "release  {} is out; offered now DCS has closed, waiting up to {} min",
+            update.latest,
+            notify::WAIT_FOR.as_secs() / 60
+        ),
+    );
+    dlog::stop();
+
+    match notice.ask(notify::WAIT_FOR) {
+        notify::Answer::View => {
+            let _ = dsc_config::release::open(&update);
+        }
+        notify::Answer::Skip => {
+            // Read again: the editor may have saved a change while this waited.
+            if let Ok(mut settings) = dsc_config::settings::Settings::load(settings_path) {
+                settings.skipped_release = Some(update.latest.clone());
+                let _ = settings.save(settings_path);
+            }
+        }
+        notify::Answer::Later => {}
+    }
+}
+
 fn load_settings(path: &Path) -> dsc_config::settings::Settings {
     dsc_config::settings::Settings::load(path).unwrap_or_else(|e| {
         warn!(
@@ -3253,7 +3349,7 @@ fn run(
     // a dry run. Taken by the caller before anything here is loaded, so that a
     // second daemon neither opens the panels nor touches the log.
     lock: Option<UdpSocket>,
-) -> Result<()> {
+) -> Result<Ended> {
     println!("DCS Signal Converter {}", dsc_config::build_label());
     // Where everything came from. Half of what a report needs is which files
     // were actually read, and an install, a checkout and a copy pointed
@@ -3467,7 +3563,7 @@ fn run(
     }
     if connected.is_empty() {
         warn!("No known devices connected. Nothing to drive.");
-        return Ok(());
+        return Ok(Ended::Other);
     }
 
     let mut trace = Trace {
@@ -3584,6 +3680,7 @@ fn run(
     let mut settling: Option<Vec<(String, u64, u64)>> = None;
     let mut next_check = Instant::now() + PROFILE_POLL;
     let mut next_status = Instant::now() + STATUS_EVERY;
+    let mut ended = Ended::Other;
 
     while running.load(Ordering::SeqCst) {
         if let Some(limit) = seconds {
@@ -3650,6 +3747,7 @@ fn run(
                         "stream quiet for {}s and DCS is no longer running. Exiting.",
                         limit.as_secs()
                     );
+                    ended = Ended::DcsClosed;
                     break;
                 }
             }
@@ -4022,7 +4120,16 @@ fn run(
         note!("{line}");
     }
     say!("Stopped. Cleared {cleared} LED(s).");
-    Ok(())
+    Ok(ended)
+}
+
+/// Why a run ended, as far as anything after it cares.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ended {
+    /// DCS is gone, so the user is back on the desktop.
+    DcsClosed,
+    /// Anything else: asked to stop, Ctrl-C, a time limit, nothing to drive.
+    Other,
 }
 
 /// The open panels, each written from its own thread.

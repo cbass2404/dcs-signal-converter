@@ -3,7 +3,8 @@
 Some WinWing throttle grips have a vibration motor. SimAppPro drives it from
 how the aircraft is flying: gear in transit, touchdown, cannon, weapon
 release, speedbrakes, AoA and more. The converter drives it the same way, so
-SimAppPro can stay closed (#193). The motor command itself is in
+SimAppPro is not needed at all (#193). It stays useful as an editor: a curve
+made or downloaded there can be pointed at. The motor command itself is in
 [PROTOCOL-WINCTRL.md](PROTOCOL-WINCTRL.md), under "Throttle grip motors".
 
 ## Flight data
@@ -67,6 +68,98 @@ The inputs are every one SimAppPro's effects can read (its
 so an effect a user turns on in SimAppPro works here too. `stores` stands in
 for SimAppPro's whole station list: SimAppPro triggers weapon release on any
 station's count or container changing, and a release lowers the total.
+
+## Curve model
+
+Each effect in a SimAppPro profile is `points.x` with one or more rows of
+`v` (strength, 0..100), each row at a condition value `c`. SimAppPro hands
+them to `ContinuousModelInit` / `ContinuousModelOperatoion` in its native
+`WWTHID_JSAPI.node` (`degreeOfcurve: 4`). Found 2026-12-09 by loading that
+module under SimAppPro's own Electron (`ELECTRON_RUN_AS_NODE=1`, no device
+opened) and sampling it, first on made-up curves, then on all 21 effects of
+the F-15EX handle profile, 7749 points:
+
+- **One row:** a least-squares polynomial of degree 4 through the points,
+  clamped to `vMin..vMax`. Matches to 1e-11.
+- **Several rows:** straight lines between the points along `x`, and between
+  the two rows either side along `c`. No polynomial at all. Matches to 1e-14.
+- **`x` and `c`** are clamped to `xMin..xMax` and `cMin..cMax` by the caller;
+  a `c` outside the rows is an error from the model.
+- A row with fewer than 5 points (never seen in a shipped profile) is fitted
+  some other way, not yet pinned down.
+
+**Triggered effects play flat.** Touchdown, cannon and weapon release start
+when their trigger fires and last `xMax - xMin` seconds, but SimAppPro's
+`DCSShakeEffect.js` computes the position as `offset / duration / 1000` with
+`duration` already in milliseconds, so `x` never leaves 0..0.001. The motor
+holds the curve's value at 0 for the whole effect. The capture shows it: the
+cannon curve starts at 78.0, `78.0 / 100 * 255 = 198.9`, and every cannon
+burst is a flat run of 198.
+
+**Strength to the motor** is `v / 100 * 255`, truncated to a byte.
+
+**The converter plays the curve.** A triggered effect runs `x` from `xMin`
+to `xMax` over its duration, as the profile draws it, not SimAppPro's flat
+pulse. Decided 2026-12-09: a user who draws a curve gets that curve, and
+SimAppPro's bug is not copied. The same profile therefore feels different
+under the converter where a triggered curve is not flat.
+
+## Profiles
+
+Decided 2026-12-09:
+
+- **One default, ours, shipped in `data/`.** Our own curves, in SimAppPro's
+  file format, tuned by feel on the F-15EX handles. Not WinWing's stock file:
+  shipping that would be redistributing their data.
+- **Custom: any profile file the user points at,** in SimAppPro's format.
+  Usually one they made or downloaded in SimAppPro, but any path works.
+- **Per grip with a motor:** Disabled, Default or Custom, chosen per aircraft
+  profile in the editor. Disabled sends that motor nothing. A custom file that
+  is gone falls back to the default, with a short warning in the editor.
+- **Any profile fits any aircraft and grip.** A profile names no aircraft or
+  grip; its effects read the same flight data from every module. So a C-130J,
+  a community mod or an F-16D can use a curve made for the F-16C in
+  SimAppPro, which has no entry for them, without copying anything. The
+  converter reads the file each mission, so a change made in SimAppPro
+  reaches every profile that points at it.
+- **Read only.** Nothing of SimAppPro's is written, ever.
+
+Why one default, not one per aircraft or a fixed-wing and a rotary pair:
+WinWing's stock profile is byte-identical in all 66 of its aircraft folders,
+the helicopters included, except the three P-47 variants (speedbrakes off).
+Effects an aircraft cannot produce never fire, so a Huey needs no separate
+file. A second default is worth it only for an effect one kind of aircraft
+needs, such as rotor vibration, which SimAppPro's effects do not have.
+
+Dropped:
+
+- **Reading SimAppPro's stock and Advanced profiles by aircraft name.** It
+  ties the converter to SimAppPro being installed, its folders cover only 66
+  official modules (113 of the aircraft our profiles cover have none, the
+  C-130J among them), and some of its names differ from DCS's (`MIG-21Bis`,
+  `OH-58D CPG`).
+- **Shipping WinWing's stock file,** for the licence reason above.
+- **Copying a profile per unsupported aircraft.** Pointing at one file does
+  the same with nothing to go stale.
+
+### Where SimAppPro keeps its own
+
+For pointing at, under `%APPDATA%\SimAppPro\ShakeEffect`:
+
+| Folder | Holds |
+|---|---|
+| `default\DCS\<aircraft>\<grip>{00000000-...}` | WinWing's stock profile, one per aircraft and grip |
+| `files\<id>` | the user's library: each downloaded or saved profile, named by an id (`1700230966102`), no other name on disk |
+| `active\DCS\<aircraft>\<grip>{<instance guid>}` | the profile chosen for that aircraft and grip in Advanced mode, a copy of a library file |
+
+`<grip>` is the grip's SimAppPro name (`F15EX_HANDLE_L`); the guid in braces
+is the throttle's DirectInput instance guid, so a profile belongs to one
+physical throttle. Each grip has a mode in `config.json`,
+`DevicesDynamicVibrationMotorConfig`, keyed by part id in decimal
+(`"48897": {"mode": "advanced"}` for `0xbf01`): `disabled`, `default`, or
+`advanced`; a grip not listed is `default`. Seen 2026-12-09 by downloading a
+profile for each F-15EX handle in the F-16 and diffing the folder. The file
+format is the same as the stock profiles'.
 
 ## Logs
 

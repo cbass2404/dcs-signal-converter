@@ -13,6 +13,7 @@ Without an argument the DCS folder comes from the registry, as the installer
 finds it.
 """
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -29,8 +30,11 @@ def main() -> int:
     luae = dcs_folder() / "bin" / "luae.exe"
     with tempfile.TemporaryDirectory() as saved_games:
         (Path(saved_games) / "Logs").mkdir()
+        # A copy, so the test can turn debug mode on beside it.
+        tool = Path(saved_games) / "DSC-Haptics"
+        shutil.copytree(TOOL, tool)
         done = subprocess.run(
-            [str(luae), str(TESTS / "export.lua"), str(TOOL) + "\\", saved_games + "\\"],
+            [str(luae), str(TESTS / "export.lua"), str(tool) + "\\", saved_games + "\\"],
             capture_output=True,
         )
     out = done.stdout.decode("latin-1").strip()

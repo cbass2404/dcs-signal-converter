@@ -24,12 +24,12 @@
 
 -- Two files, as the converter keeps its own: this session's and the one
 -- before it. Past MAX_LOG bytes the session rolls into the same pair, so a
--- script that errs every frame cannot fill a disk.
+-- long flight in debug mode cannot fill a disk.
 local log_path = lfs.writedir() .. "Logs\\dsc-haptics.log"
 local backup_path = log_path .. ".bak"
--- Start, stop and each distinct error once: a long flight writes a few
--- hundred bytes, so 1 MB is only ever reached by something gone wrong.
-local MAX_LOG = 1024 * 1024
+-- The converter's own log's cap. Without debug mode a flight writes a few
+-- hundred bytes; with it, a long one rolls over.
+local MAX_LOG = 10 * 1024 * 1024
 local log_bytes = 0
 
 local function roll()
@@ -147,6 +147,57 @@ local function fields()
     return out
 end
 
+-- ------------------------------------------------------------- debug mode
+-- An empty file named "debug" in this script's folder logs every field's
+-- changes as well, the way the converter's main log does its signals: one
+-- line a second per field, with the latest value and how many changes it
+-- stands for. Looked for at each mission start. Off, the log holds only
+-- start, stop and errors.
+
+-- The script's own folder, from the name its chunk was loaded under. Lua's
+-- dofile names it "@path"; DCS's names it with the bare path.
+local dir = debug.getinfo(1, "S").source:match("^@?(.*[\\/])")
+
+local THROTTLE = 1.0
+local tracing = false
+-- By key: the latest value, when it was last logged, and the changes since.
+local traced = {}
+
+local function debug_mode()
+    if not dir then return false end
+    local f = io.open(dir .. "debug", "r")
+    if f then f:close() end
+    return f ~= nil
+end
+
+local function trace(t, list)
+    local here = {}
+    for _, field in ipairs(list) do
+        local k, v = field:match("^(%w+)=(.*)$")
+        here[k] = true
+        local s = traced[k]
+        if not s then
+            traced[k] = { value = v, at = t, changes = 0 }
+            log(string.format("t=%.3f %s = %s", t, k, v), "TRACE")
+        elseif v ~= s.value then
+            s.value, s.changes = v, s.changes + 1
+        end
+    end
+    -- A field that stops coming is a change too.
+    for k, s in pairs(traced) do
+        if not here[k] and s.value ~= "none" then
+            s.value, s.changes = "none", s.changes + 1
+        end
+    end
+    for k, s in pairs(traced) do
+        if s.changes > 0 and t - s.at >= THROTTLE - 1e-6 then
+            log(string.format("t=%.3f %s = %s (%d change%s)", t, k, s.value, s.changes,
+                s.changes == 1 and "" or "s"), "TRACE")
+            s.at, s.changes = t, 0
+        end
+    end
+end
+
 -- ------------------------------------------------------------- sending
 
 local function send(line)
@@ -166,16 +217,20 @@ local function update()
     -- Nothing to fly: dead, spectating, or between slots.
     if not read(LoGetSelfData) then return end
 
+    local list = fields()
     local parts = { HEADER, string.format("t=%.3f", t) }
-    for _, f in ipairs(fields()) do parts[#parts + 1] = f end
+    for _, f in ipairs(list) do parts[#parts + 1] = f end
     send(table.concat(parts, " "))
+    if tracing then trace(t, list) end
 end
 
 local function start()
     udp = socket.udp()
     udp:settimeout(0)
     next_tick = 0
+    tracing, traced = debug_mode(), {}
     log("started, sending to " .. HOST .. ":" .. PORT)
+    if tracing then log("debug mode: logging field changes, one line a second each") end
 end
 
 local function stop()

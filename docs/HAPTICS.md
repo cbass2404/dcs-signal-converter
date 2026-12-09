@@ -76,8 +76,16 @@ the session rolls over into the same pair, so nothing grows without end.
 
 | File | Written by | Cap |
 |---|---|---|
-| `Saved Games\DCS\Logs\dsc-haptics.log` | the script: start, stop, each distinct error once | 1 MB |
+| `Saved Games\DCS\Logs\dsc-haptics.log` | the script: start, stop, each distinct error once; in debug mode, every field's changes too | 10 MB |
 | `dcs-signal-haptics.log`, beside `dcs-signal.log` | the converter: grips found, the box, the profile loaded, lines starting and stopping, effects firing (one line a second each, as the main log throttles gauges) | 10 MB |
+
+**Debug mode** is an empty file named `debug` in the script's folder,
+`Scripts\DSC-Haptics`, looked for at each mission start. It logs every
+field's changes the way the main log does its signals: a field's first value
+when it arrives, then at most one line a second with the latest value and how
+many changes it stands for. Off by default, because the converter's own log
+already says what arrived; it is for checking the script without the
+converter.
 
 A session is one mission for the script, which DCS loads afresh with
 `Export.lua` each time, and one run for the converter. The main log says

@@ -205,4 +205,31 @@ LuaExportStart()
 fly(0.02, 0.02)
 check(#sent == before + 1 and parse(sent[#sent]).t == "0.020", "a new mission sends from its start")
 
+-- Debug mode off so far: nothing but start, stop and errors.
+check(not (slurp(log_path) or ""):find("TRACE", 1, true), "no field changes logged without debug mode")
+
+-- An empty "debug" file beside the script, then the next mission: field
+-- changes logged, each at most once a second, saying how many it covers.
+do
+    local f = assert(io.open(tool .. "debug", "wb"))
+    f:close()
+end
+LuaExportStop()
+reset_sim()
+LuaExportStart()
+for i = 1, 110 do
+    sim.time = sim.time + 0.02
+    sim.tas = 100 + i
+    LuaExportAfterNextFrame()
+end
+local text = slurp(log_path) or ""
+check(text:find("debug mode", 1, true) ~= nil, "debug mode says it is on")
+local tas_lines = {}
+for line in text:gmatch("[^\n]+") do
+    if line:find("TRACE: t=[%d.]+ tas = ") then tas_lines[#tas_lines + 1] = line end
+end
+check(#tas_lines == 3, "tas logged once on arrival and once a second after, got " .. #tas_lines)
+check(tas_lines[2]:find("(50 changes)", 1, true) ~= nil, "the throttled line counts the changes: " .. tostring(tas_lines[2]))
+check(not text:find("TRACE: t=[%d.]+ shells = 510 %("), "an unchanged field logged only on arrival")
+
 print("ok " .. checks)

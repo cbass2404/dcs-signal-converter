@@ -67,6 +67,13 @@ else refers to it.
   keep working.
 - **Its own Export.lua line,** rather than a hook inside another script
   (#193's haptics script), so each can be installed, skipped or removed alone.
+- **The installer shows the line; the user adds it.** Setup copies a source's
+  folder when it is ticked and removes it when unticked or uninstalled, but
+  never opens `Export.lua`. Other tools (DCS-BIOS, SRS, VAICOM and more)
+  write that file too, and an edit that goes wrong there stops all of them
+  and lands on us as a support question. A read-only box with a Copy button
+  is the whole step. A line left behind after the folder goes does nothing,
+  because it runs inside `pcall`.
 - **Unicast to loopback on 16540,** not DCS-BIOS's multicast group. Other
   DCS-BIOS clients on the network (Arduino hubs, other apps) never see
   addresses they do not know. 16539 is the converter's instance lock, so the
@@ -87,6 +94,8 @@ Dropped:
 - **Multicast** to DCS-BIOS's group, for the reason above.
 - **A thread per socket** feeding one queue. Draining the sources after each
   DCS-BIOS receive gives the same latency with no thread and no lock.
+- **The installer adding the line to `Export.lua`,** or offering to. See
+  above.
 - **Failing the catalogue on a broken source.** A source is optional;
   losing every DCS-BIOS signal to one bad file is the worse outcome.
 - **Fixed indicator ids.** The C-130J's are 8, 9 and 10 today, but the list

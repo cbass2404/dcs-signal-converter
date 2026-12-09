@@ -32,6 +32,7 @@
       "../../target/release/dcs-signal.exe": "dcs-signal.exe",
       "../../tools/hook/run-hidden.vbs": "run-hidden.vbs",
       "../../tools/hook/dcs-signal-hook.lua": "hook/dcs-signal-hook.lua",
+      "../../tools/sources/C-130J-CNI/": "sources/C-130J-CNI/",
       "../../data/devices/": "data/devices/",
       "../../data/nightly-only.json": "data/nightly-only.json",
       "../../data/defaults/": "data/defaults/",

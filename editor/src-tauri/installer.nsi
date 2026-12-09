@@ -438,8 +438,14 @@ Var AppStartMenuFolder
 !endif
 !insertmacro MUI_PAGE_STARTMENU Application $AppStartMenuFolder
 
+; DCS Signal Converter: install the optional C-130J CNI-MU tool or not, and
+; after the install, the Export.lua line it needs. See installer-hooks.nsh.
+!insertmacro DSC_CNI_CHOICE_PAGE
+
 ; 7. Installation page
 !insertmacro MUI_PAGE_INSTFILES
+
+!insertmacro DSC_CNI_LINE_PAGE
 
 ; 8. Finish page
 ;

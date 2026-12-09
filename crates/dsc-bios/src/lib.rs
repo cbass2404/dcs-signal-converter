@@ -42,6 +42,15 @@ use socket2::{Domain, Protocol as SockProtocol, SockAddr, Socket, Type};
 pub const MULTICAST_GROUP: Ipv4Addr = Ipv4Addr::new(239, 255, 50, 10);
 pub const MULTICAST_PORT: u16 = 5010;
 
+/// Where optional DCS-BIOS-shaped sources send their frames: unicast to
+/// loopback, so no other DCS-BIOS client sees addresses it does not know.
+/// 16539 is the converter's instance lock. See `docs/SOURCES.md`.
+pub const SOURCES_PORT: u16 = 16540;
+
+/// Most source datagrams read per [`Listener::recv`], so a source flooding the
+/// port cannot keep DCS-BIOS's own stream waiting.
+const SOURCES_PER_RECV: usize = 64;
+
 const SYNC_BYTE: u8 = 0x55;
 const SYNC_RUN: u8 = 4;
 
@@ -360,11 +369,13 @@ impl Image {
     }
 }
 
-/// UDP multicast listener for the export stream.
+/// UDP multicast listener for the export stream, and optionally for the
+/// sources' stream beside it.
 pub struct Listener {
     socket: UdpSocket,
     decoder: Decoder,
     buf: Vec<u8>,
+    sources: Option<UdpSocket>,
 }
 
 impl Listener {
@@ -391,15 +402,79 @@ impl Listener {
             socket,
             decoder: Decoder::new(),
             buf: vec![0u8; 8192],
+            sources: None,
         })
+    }
+
+    /// Also read the sources' frames on `127.0.0.1:16540`, as writes into the
+    /// same address space.
+    ///
+    /// Bound without `SO_REUSEADDR`, unlike the multicast socket. A unicast
+    /// datagram reaches only one of the sockets sharing a port, so a second
+    /// reader would quietly take lines from the first. Refusing the second is
+    /// the better failure: the converter that holds the port keeps every line,
+    /// and the one refused can say so.
+    pub fn read_sources(&mut self) -> io::Result<()> {
+        self.read_sources_at(SOURCES_PORT)
+    }
+
+    /// [`Listener::read_sources`] on another port, so a test never feeds a
+    /// converter running on the same machine.
+    fn read_sources_at(&mut self, port: u16) -> io::Result<()> {
+        let socket = UdpSocket::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port))?;
+        socket.set_nonblocking(true)?;
+        self.sources = Some(socket);
+        Ok(())
     }
 
     pub fn set_read_timeout(&self, timeout: Option<std::time::Duration>) -> io::Result<()> {
         self.socket.set_read_timeout(timeout)
     }
 
-    /// Receive one datagram and append the writes it carried.
+    /// Receive one DCS-BIOS datagram, or wait out the timeout, then take
+    /// whatever the sources sent meanwhile, and append the writes they carried.
+    ///
+    /// The sources are read without waiting, after DCS-BIOS's stream, which
+    /// arrives 30 times a second while a mission runs. A source line therefore
+    /// lands within one frame or one read timeout. A timeout with source writes
+    /// in hand is returned as a receive, so they are applied at once.
     pub fn recv(&mut self, out: &mut Vec<Write>) -> io::Result<usize> {
+        let before = out.len();
+        let bios = self.recv_bios(out);
+        self.drain_sources(out);
+        match bios {
+            Err(e)
+                if out.len() == before
+                    || !matches!(
+                        e.kind(),
+                        io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
+                    ) =>
+            {
+                Err(e)
+            }
+            _ => Ok(out.len() - before),
+        }
+    }
+
+    /// Every datagram waiting on the sources' port, up to a limit.
+    ///
+    /// Each datagram is a whole frame starting with the sync, so each gets a
+    /// fresh decoder: a string ending in `U` cannot run into the next
+    /// datagram's sync and misplace it. A read error ends the drain and is
+    /// not passed on; the next receive tries again.
+    fn drain_sources(&mut self, out: &mut Vec<Write>) {
+        let Some(socket) = &self.sources else {
+            return;
+        };
+        for _ in 0..SOURCES_PER_RECV {
+            match socket.recv(&mut self.buf) {
+                Ok(n) => Decoder::new().push_slice(&self.buf[..n], out),
+                Err(_) => break,
+            }
+        }
+    }
+
+    fn recv_bios(&mut self, out: &mut Vec<Write>) -> io::Result<usize> {
         let n = match self.socket.recv(&mut self.buf) {
             Ok(n) => n,
             // socket2 opens overlapped sockets on Windows, and a read timeout
@@ -671,5 +746,59 @@ mod tests {
         assert_eq!(state.text(0x7446, 4), None);
         put_text(&mut state, 0x7448, b"CD");
         assert_eq!(state.text(0x7446, 4), Some("ABCD".to_string()));
+    }
+
+    /// A free loopback port, found by binding to 0 and letting it go.
+    fn free_port() -> u16 {
+        let probe = UdpSocket::bind("127.0.0.1:0").unwrap();
+        probe.local_addr().unwrap().port()
+    }
+
+    #[test]
+    fn a_source_frame_arrives_beside_the_dcs_bios_stream() {
+        let port = free_port();
+        let mut listener = Listener::bind(Ipv4Addr::UNSPECIFIED).unwrap();
+        listener.read_sources_at(port).unwrap();
+        listener
+            .set_read_timeout(Some(std::time::Duration::from_millis(20)))
+            .unwrap();
+        // Two datagrams: the first ends in "UU", which a shared decoder would
+        // run into the second's sync and read as an address.
+        let send = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let first = [0x55, 0x55, 0x55, 0x55, 0x00, 0xF0, 0x02, 0x00, b'U', b'U'];
+        let second = [0x55, 0x55, 0x55, 0x55, 0x1A, 0xF0, 0x02, 0x00, b'i', b' '];
+        send.send_to(&first, ("127.0.0.1", port)).unwrap();
+        send.send_to(&second, ("127.0.0.1", port)).unwrap();
+
+        // A running DCS may add its own writes, so only ours are looked for.
+        let mut writes = Vec::new();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        let ours = |w: &Vec<Write>| w.iter().filter(|w| w.address >= 0xF000).count();
+        while ours(&writes) < 2 && std::time::Instant::now() < deadline {
+            let _ = listener.recv(&mut writes);
+        }
+        let got: Vec<Write> = writes.into_iter().filter(|w| w.address >= 0xF000).collect();
+        assert_eq!(
+            got,
+            [
+                Write {
+                    address: 0xF000,
+                    value: 0x5555
+                },
+                Write {
+                    address: 0xF01A,
+                    value: u16::from_le_bytes(*b"i ")
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn a_second_reader_of_the_sources_port_is_refused() {
+        let port = free_port();
+        let mut first = Listener::bind(Ipv4Addr::UNSPECIFIED).unwrap();
+        first.read_sources_at(port).unwrap();
+        let mut second = Listener::bind(Ipv4Addr::UNSPECIFIED).unwrap();
+        assert!(second.read_sources_at(port).is_err());
     }
 }

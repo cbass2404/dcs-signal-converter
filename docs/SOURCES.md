@@ -28,10 +28,30 @@ DCS-BIOS exports the same thing, it takes over with nothing to change in a
 profile. The files are part of the catalogue's stamp, so installing or
 removing a source rebuilds it.
 
+`DSC-Sources` is found from the DCS-BIOS folder the catalogue is built from
+(`Scripts\DCS-BIOS\doc\json`, three levels up), so a DCS-BIOS somewhere
+unusual brings its sources with it. A list whose module DCS-BIOS does not
+have is left out, as is one that does not parse: a source is optional, and
+DCS-BIOS's own signals must still load. `index.json` lists, under `sources`,
+each source that added at least one signal. With no source installed the
+stamp is the same as before sources existed, so nobody rebuilt for them.
+
 **The wire** is DCS-BIOS's: `55 55 55 55`, then writes of address, byte
 count and data, all little endian. Each datagram is a whole frame starting
 with the sync. The converter decodes it with the same decoder it uses for
 DCS-BIOS and applies it to the same state.
+
+**The listener** is the daemon's DCS-BIOS listener with a second socket,
+`127.0.0.1:16540`, read without waiting after each DCS-BIOS datagram or read
+timeout. DCS-BIOS sends 30 frames a second in a mission, so a source's line
+lands within a frame. Each source datagram gets a fresh decoder, so a line
+ending in `U` cannot run into the next datagram's sync. The socket is bound
+without `SO_REUSEADDR`: a unicast datagram reaches only one of the sockets
+sharing a port, so a second reader would quietly take lines from the first.
+The second is refused instead, and the daemon logs it and runs without
+sources. `dcs-signal listen` and `learn` read the port when it is free and
+say so when it is not; the editor's learn mode does not read it, because it
+runs beside the daemon, which must keep every line.
 
 **Removing a source** is deleting its Export.lua line and its folder. Nothing
 else refers to it.
@@ -65,6 +85,10 @@ Dropped:
   out by C# in the app). Laying the page out in the converter would put
   C-130J code in the engine.
 - **Multicast** to DCS-BIOS's group, for the reason above.
+- **A thread per socket** feeding one queue. Draining the sources after each
+  DCS-BIOS receive gives the same latency with no thread and no lock.
+- **Failing the catalogue on a broken source.** A source is optional;
+  losing every DCS-BIOS signal to one bad file is the worse outcome.
 - **Fixed indicator ids.** The C-130J's are 8, 9 and 10 today, but the list
   is the module's to reorder. The script finds them instead.
 

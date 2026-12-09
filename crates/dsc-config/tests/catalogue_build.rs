@@ -55,6 +55,29 @@ impl Install {
     fn write(&self, name: &str, text: &str) {
         fs::write(self.bios_json().join(name), text).unwrap();
     }
+
+    /// A source's signal list, in `Scripts/DSC-Sources/<source>/doc/json`.
+    fn write_source(&self, source: &str, name: &str, text: &str) {
+        let dir = self.source_dir(source).join("doc").join("json");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join(name), text).unwrap();
+    }
+
+    fn source_dir(&self, source: &str) -> PathBuf {
+        self.root.join("DSC-Sources").join(source)
+    }
+}
+
+/// A source's display line, at `address`, in the shape DCS-BIOS writes.
+fn source_line(category: &str, id: &str, address: u32) -> String {
+    format!(
+        r#"{{"{category}": {{
+            "{id}": {{"category": "{category}", "control_type": "display", "description": "line",
+                "identifier": "{id}", "inputs": [],
+                "outputs": [{{"address": {address}, "max_length": 25, "suffix": "", "type": "string",
+                              "description": "line"}}]}}
+        }}}}"#
+    )
 }
 
 impl Drop for Install {
@@ -351,4 +374,92 @@ fn a_forced_rebuild_runs_even_when_current() {
             modules: 1
         }
     );
+}
+
+#[test]
+fn a_source_adds_its_signals_to_the_module_of_the_same_name() {
+    let install = Install::new("source");
+    install.write_source(
+        "TestJet-Screen",
+        "TestJet.json",
+        &source_line("Caution Panel", "SCREEN_LINE1", 0xF000),
+    );
+    // A list for a module DCS-BIOS does not have goes nowhere.
+    install.write_source(
+        "TestJet-Screen",
+        "NoSuchJet.json",
+        &source_line("X", "ORPHAN_LINE", 0xF100),
+    );
+    ensure(&install.bios_json(), &install.catalogue()).unwrap();
+
+    let cat = Catalogue::load_dir(&install.catalogue()).unwrap();
+    let module = cat.module("TestJet").unwrap();
+    let line = module.signal("SCREEN_LINE1").unwrap();
+    assert_eq!(line.category, "Caution Panel");
+    let output = line.primary().unwrap();
+    assert_eq!(output.address, 0xF000);
+    assert_eq!(output.r#type, "string");
+    assert_eq!(output.max_length, Some(25));
+    assert!(cat.module("NoSuchJet").is_none());
+    let index = fs::read_to_string(install.catalogue().join("index.json")).unwrap();
+    assert!(index.contains("\"sources\": [\r\n  \"TestJet-Screen\"\r\n ]"));
+}
+
+#[test]
+fn dcs_bios_keeps_an_identifier_both_have() {
+    // The day DCS-BIOS exports the same thing, its entry is the one read.
+    let install = Install::new("source-clash");
+    install.write_source(
+        "TestJet-Screen",
+        "TestJet.json",
+        &source_line("Screens", "MASTER_CAUTION", 0xF000),
+    );
+    ensure(&install.bios_json(), &install.catalogue()).unwrap();
+    let cat = Catalogue::load_dir(&install.catalogue()).unwrap();
+    let lamp = cat
+        .module("TestJet")
+        .unwrap()
+        .signal("MASTER_CAUTION")
+        .unwrap();
+    assert_eq!(lamp.category, "Caution Panel");
+    assert_eq!(lamp.primary().unwrap().address, 4096);
+    // Nothing was added, so the source is not listed as merged.
+    let index = fs::read_to_string(install.catalogue().join("index.json")).unwrap();
+    assert!(!index.contains("\"sources\""));
+}
+
+#[test]
+fn installing_or_removing_a_source_rebuilds() {
+    let install = Install::new("source-stamp");
+    ensure(&install.bios_json(), &install.catalogue()).unwrap();
+
+    install.write_source(
+        "TestJet-Screen",
+        "TestJet.json",
+        &source_line("Screens", "SCREEN_LINE1", 0xF000),
+    );
+    assert!(built(
+        &ensure(&install.bios_json(), &install.catalogue()).unwrap()
+    ));
+    assert_eq!(
+        signal_ids(&install.catalogue()),
+        ["MASTER_CAUTION", "SCREEN_LINE1"]
+    );
+    assert!(!built(
+        &ensure(&install.bios_json(), &install.catalogue()).unwrap()
+    ));
+
+    fs::remove_dir_all(install.source_dir("TestJet-Screen")).unwrap();
+    assert!(built(
+        &ensure(&install.bios_json(), &install.catalogue()).unwrap()
+    ));
+    assert_eq!(signal_ids(&install.catalogue()), ["MASTER_CAUTION"]);
+}
+
+#[test]
+fn a_broken_source_is_left_out_and_dcs_bios_still_builds() {
+    let install = Install::new("source-broken");
+    install.write_source("TestJet-Screen", "TestJet.json", "{ not json");
+    ensure(&install.bios_json(), &install.catalogue()).unwrap();
+    assert_eq!(signal_ids(&install.catalogue()), ["MASTER_CAUTION"]);
 }

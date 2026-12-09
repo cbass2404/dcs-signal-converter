@@ -1331,6 +1331,7 @@ fn listen(
     let mut listener = Listener::bind(Ipv4Addr::UNSPECIFIED)
         .context("joining the DCS-BIOS multicast group on 239.255.50.10:5010")?;
     listener.set_read_timeout(Some(Duration::from_millis(500)))?;
+    read_sources_or_say(&mut listener);
 
     println!("Listening for {seconds}s on 239.255.50.10:5010. Start a mission in DCS.");
     if !unresolved.is_empty() && resolve_from.is_none() {
@@ -1486,6 +1487,17 @@ fn listen(
     Ok(())
 }
 
+/// Read the sources' port too, for `listen` and `learn`. When the converter
+/// already holds it, these tools go without rather than take lines from it.
+fn read_sources_or_say(listener: &mut Listener) {
+    if let Err(e) = listener.read_sources() {
+        println!(
+            "Not reading DSC-Sources on 127.0.0.1:{} ({e}); is the converter running?",
+            dsc_bios::SOURCES_PORT
+        );
+    }
+}
+
 /// Learn mode on the command line.
 ///
 /// Windows rather than one long capture. A single table over a whole flight
@@ -1504,6 +1516,7 @@ fn learn(
     let mut listener = Listener::bind(Ipv4Addr::UNSPECIFIED)
         .context("joining the DCS-BIOS multicast group on 239.255.50.10:5010")?;
     listener.set_read_timeout(Some(Duration::from_millis(250)))?;
+    read_sources_or_say(&mut listener);
 
     let running = Arc::new(AtomicBool::new(true));
     {
@@ -3630,6 +3643,15 @@ fn run(
 
     let mut listener = Listener::bind(Ipv4Addr::UNSPECIFIED)
         .context("joining the DCS-BIOS multicast group on 239.255.50.10:5010")?;
+    // Optional DCS-BIOS-shaped sources (docs/SOURCES.md). Nothing depends on
+    // one being installed, so a port that is taken costs only their signals.
+    match listener.read_sources() {
+        Ok(()) => say!("sources  listening on 127.0.0.1:{}", dsc_bios::SOURCES_PORT),
+        Err(e) => warn!(
+            "sources  cannot listen on 127.0.0.1:{} ({e}); signals from DSC-Sources will not arrive",
+            dsc_bios::SOURCES_PORT
+        ),
+    }
     // One frame, so lamps or a paint the frame cap held back go out on time
     // even when no datagram follows the one that moved them.
     listener.set_read_timeout(Some(dsc_engine::FRAME_EVERY))?;

@@ -201,6 +201,29 @@ pub struct DisplayView {
     /// The ground and ink the preview draws this glass in, where the display
     /// map says. Absent draws white on black.
     pub glass: Option<Glass>,
+    /// Runtime aircraft name to the grid its own CDU is drawn on, where that
+    /// is another width: its cells and rows replace the ones above for a
+    /// profile flying only such aircraft.
+    pub grids: BTreeMap<String, GridView>,
+}
+
+/// A display on an aircraft's own grid width.
+#[derive(Serialize)]
+pub struct GridView {
+    pub cells: usize,
+    pub shapes: Vec<String>,
+    pub regions: Vec<RegionView>,
+}
+
+fn region_views(d: &Display) -> Vec<RegionView> {
+    d.regions
+        .iter()
+        .map(|r| RegionView {
+            name: r.name.clone(),
+            cells: r.cells.clone(),
+            note: r.note.clone(),
+        })
+        .collect()
 }
 
 /// What one cell of a display would light, drawing a value.
@@ -328,15 +351,7 @@ impl DeviceView {
                 key: d.key.clone(),
                 cells: d.cells.len(),
                 shapes: d.cells.iter().map(|c| c.shape.clone()).collect(),
-                regions: d
-                    .regions
-                    .iter()
-                    .map(|r| RegionView {
-                        name: r.name.clone(),
-                        cells: r.cells.clone(),
-                        note: r.note.clone(),
-                    })
-                    .collect(),
+                regions: region_views(d),
                 draws_inverse: d.draws_inverse(),
                 text_grid: d.is_text_grid(),
                 colours: if d.is_text_grid() {
@@ -371,6 +386,18 @@ impl DeviceView {
                     .unwrap_or_default(),
                 art: d.shape_art(),
                 glass: d.glass.clone(),
+                grids: d
+                    .sized
+                    .iter()
+                    .map(|(a, s)| {
+                        let grid = GridView {
+                            cells: s.cells.len(),
+                            shapes: s.cells.iter().map(|c| c.shape.clone()).collect(),
+                            regions: region_views(s),
+                        };
+                        (a.clone(), grid)
+                    })
+                    .collect(),
             })
             .collect();
         self

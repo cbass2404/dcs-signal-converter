@@ -1,0 +1,62 @@
+{
+  "fixture": "carp-prog-1of2",
+  "page": "CARP_PROG_1",
+  "lines": [
+    {
+      "text": "1       CARP 1 PROG   1/2",
+      "style": "s.....................sss"
+    },
+    {
+      "text": " CARP          SEN---°/--",
+      "style": ".ssss..........ssssssssss"
+    },
+    {
+      "text": "               ENT---°/--",
+      "style": "...............sss......."
+    },
+    {
+      "text": " WINDS      FOM      BAL ",
+      "style": ".sssss......sss......sss."
+    },
+    {
+      "text": "SEN/ENT     1/1   ---°/--",
+      "style": "sss.sss.....sss...sssssss"
+    },
+    {
+      "text": " D ALT/CAS               ",
+      "style": ".s.sssssss..............."
+    },
+    {
+      "text": "     FT/130KT            ",
+      "style": ".....ssssssss............"
+    },
+    {
+      "text": " TOT                     ",
+      "style": ".sss....................."
+    },
+    {
+      "text": "----:--                  ",
+      "style": "........................."
+    },
+    {
+      "text": " RACETRACK           SFC ",
+      "style": ".sssssssss...........sss."
+    },
+    {
+      "text": "ESC/L/R           ---°/--",
+      "style": "sss.s.s...........sssssss"
+    },
+    {
+      "text": "TTG          RED LT      ",
+      "style": "sss..........sss.ss......"
+    },
+    {
+      "text": "<CARP INIT    CARP ABORT>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

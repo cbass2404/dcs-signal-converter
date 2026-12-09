@@ -298,6 +298,279 @@
           ]
         }
       ]
+    },
+    {
+      "id": "sey7aw",
+      "name": "PLT CNI",
+      "display": "MCDU",
+      "fields": [
+        {
+          "cells": "0-24",
+          "source": "PLT_CNI_LINE1",
+          "format": "PLT_CNI_LINE1_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "25-49",
+          "source": "PLT_CNI_LINE2",
+          "format": "PLT_CNI_LINE2_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "50-74",
+          "source": "PLT_CNI_LINE3",
+          "format": "PLT_CNI_LINE3_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "75-99",
+          "source": "PLT_CNI_LINE4",
+          "format": "PLT_CNI_LINE4_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "100-124",
+          "source": "PLT_CNI_LINE5",
+          "format": "PLT_CNI_LINE5_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "125-149",
+          "source": "PLT_CNI_LINE6",
+          "format": "PLT_CNI_LINE6_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "150-174",
+          "source": "PLT_CNI_LINE7",
+          "format": "PLT_CNI_LINE7_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "175-199",
+          "source": "PLT_CNI_LINE8",
+          "format": "PLT_CNI_LINE8_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "200-224",
+          "source": "PLT_CNI_LINE9",
+          "format": "PLT_CNI_LINE9_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "225-249",
+          "source": "PLT_CNI_LINE10",
+          "format": "PLT_CNI_LINE10_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "250-274",
+          "source": "PLT_CNI_LINE11",
+          "format": "PLT_CNI_LINE11_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "275-299",
+          "source": "PLT_CNI_LINE12",
+          "format": "PLT_CNI_LINE12_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "300-324",
+          "source": "PLT_CNI_LINE13",
+          "format": "PLT_CNI_LINE13_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "325-349",
+          "source": "PLT_CNI_LINE14",
+          "format": "PLT_CNI_LINE14_FORMAT",
+          "colour": "green"
+        }
+      ]
+    },
+    {
+      "id": "ekpcjs",
+      "name": "CPLT CNI",
+      "display": "MCDU",
+      "fields": [
+        {
+          "cells": "0-24",
+          "source": "CPLT_CNI_LINE1",
+          "format": "CPLT_CNI_LINE1_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "25-49",
+          "source": "CPLT_CNI_LINE2",
+          "format": "CPLT_CNI_LINE2_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "50-74",
+          "source": "CPLT_CNI_LINE3",
+          "format": "CPLT_CNI_LINE3_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "75-99",
+          "source": "CPLT_CNI_LINE4",
+          "format": "CPLT_CNI_LINE4_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "100-124",
+          "source": "CPLT_CNI_LINE5",
+          "format": "CPLT_CNI_LINE5_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "125-149",
+          "source": "CPLT_CNI_LINE6",
+          "format": "CPLT_CNI_LINE6_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "150-174",
+          "source": "CPLT_CNI_LINE7",
+          "format": "CPLT_CNI_LINE7_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "175-199",
+          "source": "CPLT_CNI_LINE8",
+          "format": "CPLT_CNI_LINE8_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "200-224",
+          "source": "CPLT_CNI_LINE9",
+          "format": "CPLT_CNI_LINE9_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "225-249",
+          "source": "CPLT_CNI_LINE10",
+          "format": "CPLT_CNI_LINE10_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "250-274",
+          "source": "CPLT_CNI_LINE11",
+          "format": "CPLT_CNI_LINE11_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "275-299",
+          "source": "CPLT_CNI_LINE12",
+          "format": "CPLT_CNI_LINE12_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "300-324",
+          "source": "CPLT_CNI_LINE13",
+          "format": "CPLT_CNI_LINE13_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "325-349",
+          "source": "CPLT_CNI_LINE14",
+          "format": "CPLT_CNI_LINE14_FORMAT",
+          "colour": "green"
+        }
+      ]
+    },
+    {
+      "id": "slpwjy",
+      "name": "AUG CNI",
+      "display": "MCDU",
+      "fields": [
+        {
+          "cells": "0-24",
+          "source": "AUG_CNI_LINE1",
+          "format": "AUG_CNI_LINE1_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "25-49",
+          "source": "AUG_CNI_LINE2",
+          "format": "AUG_CNI_LINE2_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "50-74",
+          "source": "AUG_CNI_LINE3",
+          "format": "AUG_CNI_LINE3_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "75-99",
+          "source": "AUG_CNI_LINE4",
+          "format": "AUG_CNI_LINE4_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "100-124",
+          "source": "AUG_CNI_LINE5",
+          "format": "AUG_CNI_LINE5_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "125-149",
+          "source": "AUG_CNI_LINE6",
+          "format": "AUG_CNI_LINE6_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "150-174",
+          "source": "AUG_CNI_LINE7",
+          "format": "AUG_CNI_LINE7_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "175-199",
+          "source": "AUG_CNI_LINE8",
+          "format": "AUG_CNI_LINE8_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "200-224",
+          "source": "AUG_CNI_LINE9",
+          "format": "AUG_CNI_LINE9_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "225-249",
+          "source": "AUG_CNI_LINE10",
+          "format": "AUG_CNI_LINE10_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "250-274",
+          "source": "AUG_CNI_LINE11",
+          "format": "AUG_CNI_LINE11_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "275-299",
+          "source": "AUG_CNI_LINE12",
+          "format": "AUG_CNI_LINE12_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "300-324",
+          "source": "AUG_CNI_LINE13",
+          "format": "AUG_CNI_LINE13_FORMAT",
+          "colour": "green"
+        },
+        {
+          "cells": "325-349",
+          "source": "AUG_CNI_LINE14",
+          "format": "AUG_CNI_LINE14_FORMAT",
+          "colour": "green"
+        }
+      ]
     }
   ],
   "signals": [

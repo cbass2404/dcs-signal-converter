@@ -1,0 +1,62 @@
+{
+  "fixture": "carp-init-1of5",
+  "page": "CARP_INIT_1",
+  "lines": [
+    {
+      "text": "1      CARP  1 INIT   1/5",
+      "style": "s.....................sss"
+    },
+    {
+      "text": " LBL/IDENT           TOT ",
+      "style": ".sssssssss...........sss."
+    },
+    {
+      "text": "-----             ----:--",
+      "style": "........................."
+    },
+    {
+      "text": " PI POSITION             ",
+      "style": ".ss.ssssssss............."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": " LENGTH LE-TE      LE-PI ",
+      "style": ".ssssss.sssss......sssss."
+    },
+    {
+      "text": "☐☐☐☐☐YD           ☐☐☐☐☐YD",
+      "style": "........................."
+    },
+    {
+      "text": " SD DIST         TP DIST ",
+      "style": ".ss.ssss.........ss.ssss."
+    },
+    {
+      "text": "☐☐.☐NM             ☐☐.☐NM",
+      "style": "........................."
+    },
+    {
+      "text": " RUN IN CRS       DZ ESC ",
+      "style": ".sss.ss.sss.......ss.sss."
+    },
+    {
+      "text": "☐☐☐°/☐☐☐T           0.5NM",
+      "style": "sssssssss...........sssss"
+    },
+    {
+      "text": "-------------------------",
+      "style": "........................."
+    },
+    {
+      "text": "<MISSIONS      CARP PROG>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

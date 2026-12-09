@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result};
 use dsc_config::mcdu_font::{font_upload, McduFont, PacketMap, UploadStep};
 use dsc_config::{DeviceSpec, DisplayCatalogue, Transport};
-use dsc_engine::{LcdWrite, LedWrite};
+use dsc_engine::{GridPlacement, LcdWrite, LedWrite};
 use hidapi::HidApi;
 use wctrl_hid::{Device, GridCell};
 
@@ -79,6 +79,7 @@ impl Protocol for Wctrl {
             key: spec.key.clone(),
             displays: displays.clone(),
             font: None,
+            declared: HashMap::new(),
             pending: Vec::new(),
             ready_at: HashMap::new(),
         }))
@@ -96,6 +97,10 @@ struct WctrlPanel {
     /// panel keeps no font across a power cycle and cannot be asked which it
     /// has, so a run starts by assuming nothing.
     font: Option<Option<String>>,
+    /// The origin and columns each text grid, by part, was last declared
+    /// with, so a blank screen after a wider aircraft's page still puts the
+    /// grid back, and a grid that moved has the old one's pixels cleared.
+    declared: HashMap<u32, ((u16, u16), u16)>,
     /// Parts written to since the last flush, each to be committed once.
     pending: Vec<u32>,
     /// When each text grid, by part, is ready for its next paint.
@@ -115,21 +120,35 @@ impl WctrlPanel {
             .get(&w.display)
             .and_then(|d| d.text.as_ref())
             .with_context(|| format!("display {} has no text grid", w.display))?;
-        let origin = (grid.origin[0], grid.origin[1]);
-        let (rows, columns) = (grid.rows as u16, grid.columns as u16);
+        // The aircraft's own grid where its CDU is another width.
+        let placed = w.grid.unwrap_or(GridPlacement {
+            columns: grid.columns,
+            origin: (grid.origin[0], grid.origin[1]),
+            font_origin: (grid.font_origin[0], grid.font_origin[1]),
+        });
+        let (width, origin, font_origin) = (placed.columns, placed.origin, placed.font_origin);
+        let (rows, columns) = (grid.rows as u16, width as u16);
+        let was = self.declared.get(&w.part_id).copied();
+        let resized = was != Some((origin, columns));
+        // A grid that moved leaves the old one's pixels beside it; a first
+        // declaration this run does not know where the last run's was.
+        if was.is_none_or(|(o, _)| o != origin) {
+            self.dev.clear_surface(w.part_id)?;
+        }
         let upload = match (&w.font, &self.font) {
             (Some(want), Some(Some(held))) if want == held => None,
             (Some(want), _) => Some(want.clone()),
-            (None, Some(_)) => return Ok(()),
-            (None, None) => None,
+            (None, Some(_)) if !resized => return Ok(()),
+            (None, _) => None,
         };
         self.dev.declare_grid(w.part_id, origin, rows, columns)?;
+        self.declared.insert(w.part_id, (origin, columns));
         if let Some(file) = &upload {
             self.dev
-                .paint_grid(&vec![GridCell::BLANK; grid.rows * grid.columns])?;
+                .paint_grid(&vec![GridCell::BLANK; grid.rows * width])?;
             let map = PacketMap::load(&grid.path(&grid.upload))?;
             let font = McduFont::load(&grid.path(file))?;
-            let at = (grid.font_origin[0], grid.font_origin[1]);
+            let at = font_origin;
             for step in font_upload(&map, &font, w.part_id, at, 255)? {
                 match step {
                     UploadStep::Report(r) => {

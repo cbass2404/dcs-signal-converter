@@ -1,0 +1,62 @@
+{
+  "fixture": "hold-legs",
+  "page": "HOLD",
+  "lines": [
+    {
+      "text": "1        RTE 1 HOLD      ",
+      "style": "s........................"
+    },
+    {
+      "text": " LBL/IDENT   SPD/TGT ALT ",
+      "style": ".sssssssss...sssssss.sss."
+    },
+    {
+      "text": "-----           ☐☐☐/☐☐☐☐☐",
+      "style": "........................."
+    },
+    {
+      "text": " QUAD/RADIAL     HOLD FF ",
+      "style": ".sssssssssss.....ssss.ss."
+    },
+    {
+      "text": "☐☐/☐☐☐          3000LB/HR",
+      "style": "ssssss..........sssssssss"
+    },
+    {
+      "text": " INBD CRS/DIR    FIX ETA ",
+      "style": ".ssss.sssssss....sss.sss."
+    },
+    {
+      "text": "☐☐☐°/☐            ----:--",
+      "style": "ssssss..................."
+    },
+    {
+      "text": " LEG TIME      ENTRY/CRS ",
+      "style": ".sss.ssss......sssssssss."
+    },
+    {
+      "text": "--:-- MIN       ----/---°",
+      "style": "sssss.sss.......sssssssss"
+    },
+    {
+      "text": " LEG DIST     HOLD AVAIL ",
+      "style": ".sss.ssss.....ssss.sssss."
+    },
+    {
+      "text": "☐☐.☐NM                   ",
+      "style": "ssssss..................."
+    },
+    {
+      "text": "-------------------------",
+      "style": "........................."
+    },
+    {
+      "text": "<LEGS 1                  ",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

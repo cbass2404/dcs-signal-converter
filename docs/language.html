@@ -2464,7 +2464,9 @@
                 <p>
                   A filled box with the character knocked out. <code>inverse</code> draws a whole
                   piece that way, typed text or a reading. <code>format</code> names a second text
-                  signal marking which cells, as the F-16 DED sends <code>DED_L1_FORMAT</code>.
+                  signal marking which cells, as the F-16 DED sends <code>DED_L1_FORMAT</code>:
+                  <code>i</code> draws a cell inverse, and <code>b</code> draws it big where the
+                  piece is small, on a text grid. One mark a cell, so never both.
                 </p>
                 <p class="use"><b>Glass that draws inverse</b>: the MCDU, the PFPs and the DED.</p>
               </div>
@@ -4770,7 +4772,7 @@
             "Inverse",
             "inverse, format",
             "Piece",
-            "A filled box with the character knocked out, on glass that draws it: the MCDU, the PFPs and the DED. format names a signal marking which cells.",
+            "A filled box with the character knocked out, on glass that draws it: the MCDU, the PFPs and the DED. format names a signal marking which cells: i inverse, b big where the piece is small.",
             "glass",
           ],
           [

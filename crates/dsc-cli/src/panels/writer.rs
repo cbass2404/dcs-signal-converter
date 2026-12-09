@@ -340,6 +340,7 @@ mod tests {
             offset: 0,
             bytes: s.as_bytes().to_vec(),
             font: None,
+            grid: None,
         }
     }
 

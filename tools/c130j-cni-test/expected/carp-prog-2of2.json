@@ -1,0 +1,62 @@
+{
+  "fixture": "carp-prog-2of2",
+  "page": "CARP_PROG_2",
+  "lines": [
+    {
+      "text": "1       CARP 1 PROG   2/2",
+      "style": "s.....................sss"
+    },
+    {
+      "text": " DRIFT     TOTAL DROPPED ",
+      "style": ".sssss.....sssss.sssssss."
+    },
+    {
+      "text": "                      0LB",
+      "style": "........................."
+    },
+    {
+      "text": "          LOAD REMAINING ",
+      "style": "..........ssss.sssssssss."
+    },
+    {
+      "text": "                      0LB",
+      "style": "......................sss"
+    },
+    {
+      "text": " DROP RESULT    GROSS WT ",
+      "style": ".ssss.ssssss....sssss.ss."
+    },
+    {
+      "text": "---°/---YDS         112.0",
+      "style": "sssssssssss.........sssss"
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "       LOAD DROPPED      ",
+      "style": ".......ssss.sssssss......"
+    },
+    {
+      "text": "                  CONFIRM",
+      "style": "..................sssssss"
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "<CARP INIT    CARP ABORT>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

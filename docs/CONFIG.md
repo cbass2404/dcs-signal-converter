@@ -1254,12 +1254,16 @@ known exactly. A glyph table can still be reached by another spelling, so
 here the profile loads and the user decides. A field of one cell, such as a
 UFC comm window, draws its whole value as one glyph and is checked whole.
 
-**`format` marks characters to draw inverse.** It names a second text signal,
-laid out across the run the same way as `source`, and a cell whose mark is `i`
-is drawn as a filled box with the character knocked out. The F-16 DED is the
-case: DCS-BIOS sends each line as `DED_Ln` and its highlighting as
+**`format` marks characters to draw inverse or big.** It names a second text
+signal, laid out across the run the same way as `source`, and a cell whose
+mark is `i` is drawn as a filled box with the character knocked out. The F-16
+DED is the case: DCS-BIOS sends each line as `DED_Ln` and its highlighting as
 `DED_Ln_FORMAT`. Only a display that can draw inverse accepts it, which today
-is the MCDU, the PFPs and the ICP's DED, and any other mark draws normally.
+is the MCDU, the PFPs and the ICP's DED. A cell marked `b`, DCS-BIOS's mark for
+big, draws in the large font on a piece marked `small`, on a text grid; the
+DED has one size and ignores it. Each cell has one mark, so a cell is never
+both: an inverse cell keeps the piece's own size. Any other mark draws
+normally.
 
 ### Content: what fills a field
 
@@ -1585,6 +1589,14 @@ The colours are black, amber, white, cyan, green, magenta, red, yellow, brown,
 grey and khaki. Cell n is row n / 24 and column n % 24, counting from 0, so row
 14 is cells 312 to 335.
 
+**An aircraft whose CDU is another width gets its own grid.** The C-130J's
+CNI-MU is 25 characters across, so `native_grids` in
+`data/displays/mcdu.json` gives `C-130J-30` 25 columns. Its pages number
+cells on that width (row 14 is cells 325 to 349), the editor offers its rows
+renumbered, and the panel is told the wider grid while that aircraft is
+loaded. Its `shift` of 8 moves the grid that many pixels right, so the wider
+grid sits centred. Every other aircraft keeps 24 columns and its cell numbers.
+
 **The font belongs to the aircraft, where the aircraft has one.** DCS-BIOS
 cannot export every symbol a CDU draws, so each module sends stand-ins, and
 each font files those symbols under characters of its own choosing.
@@ -1600,8 +1612,8 @@ picked there is no alphabet to check anything against and fields there are
 refused, which is the same refusal as before and now has an answer.
 
 **The fonts differ in what they can draw**, and not only in shape. Only the
-F-14BU font has lowercase, `!`, `#`, `?` or `@`; the other three are uppercase
-only. Every one of them draws fewer characters small than large, so marking a
+F-14BU font has `!`, `?` or `@`; it and the C-130J font are the only ones with
+lowercase or `#`, and the other three are uppercase only. Every one of them draws fewer characters small than large, so marking a
 piece `small` can take away a character that was fine at full size. Both sizes
 are checked, against the size the piece actually asks for.
 

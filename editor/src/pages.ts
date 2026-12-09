@@ -290,10 +290,23 @@ export function whereShown(
 }
 
 /**
+ * The display on the grid the profile's aircraft draw on: its own where every
+ * one of them has the same other width, as the C-130J's 25-column CNI-MU
+ * does, and the usual one otherwise. Cells are numbered on that width.
+ */
+function onGrid(display: DisplayInfo, profile: Profile): DisplayInfo {
+  const grids = profile.aircraft.map((a) => display.grids[a]);
+  const first = grids[0];
+  if (!first || grids.some((g) => g?.cells !== first.cells)) return display;
+  return { ...display, cells: first.cells, shapes: first.shapes, regions: first.regions };
+}
+
+/**
  * One screen's pages: its slots and which one starts, and the page
  * editor when a page has been opened on this screen.
  */
-export function pageSection(device: Device, display: DisplayInfo, ctx: PageContext): HTMLElement {
+export function pageSection(device: Device, glass: DisplayInfo, ctx: PageContext): HTMLElement {
+  const display = onGrid(glass, ctx.profile);
   const box = el("div", { class: "display pages" });
   const book = ctx.book;
 

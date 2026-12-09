@@ -859,6 +859,24 @@ of `0x106` downLoadFontHead for slots 5 and 6, `0x107` downLoadFontData,
 `SET_LEDX` of the screen brightness. It sends nothing persistent. It resets
 the grid to 24x14, so the grid is declared again after it.
 
+**The grid's width is declared, not fixed.** `setScreenInfo` carries rows and
+columns, and WCtrlDcsBiosBridge runs the C-130J's CNI-MU on 14 rows of 25 at
+the usual origin. We declare an aircraft's `native_grids` width the same way,
+on every paint and after every font upload, and declare 24 again when a
+narrower screen, a blank one included, follows. **Drawn on our own MCDU
+2026-12-09** with `dcs-signal mcdu-test --aircraft C-130J-30`: the 25th
+column draws, nothing wraps, inverse and both sizes come out as sent.
+
+At the usual origin 25 columns sit visibly left of centre, so `shift` moves
+an aircraft's grid right by pixels; 8 centres it by eye, and the font upload's
+origin moves with it. **Moving a grid leaves the old one's pixels on the
+glass**, because blanking a grid clears only its own cells: the first test at
+`shift` 8 showed the old first column's left 8 pixels beside the new one. So
+a grid whose origin differs from the last one declared, and the first one in
+a run, is preceded by WwDevicesDotnet's `ClearFramebuffer`: text and back
+colour black (`0x112`, `0x113`), `0x110` fillRect over 0,0 to 640x480, and
+`0x103` refreshLCD. Confirmed the same day: the doubled column was gone.
+
 **A font is an aircraft's, not a character set.** The A-10C font, from
 WCtrlDcsBiosBridge (MIT), draws the A-10C CDU's own symbols in slots named for
 other characters: `Δ` is an up-down arrow, `⬡` the cursor block, and `%` a

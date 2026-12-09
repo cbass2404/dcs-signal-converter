@@ -19,8 +19,11 @@
 //! whichever starts second finds the work done. A lock keeps two builds from running at once, and a build goes
 //! into a folder of its own that is renamed into place, so nothing ever reads
 //! half a catalogue.
+//!
+//! Optional DCS-BIOS-shaped sources in `Scripts\DSC-Sources` add signals to
+//! the module of the same name; see [`SOURCES`] and `docs/SOURCES.md`.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
@@ -77,6 +80,86 @@ pub fn default_bios_json() -> PathBuf {
         .join("DCS-BIOS")
         .join("doc")
         .join("json")
+}
+
+/// The folder beside `Scripts\DCS-BIOS` that optional sources install into,
+/// each in a folder of its own with its signal list in `doc\json\<Module>.json`.
+pub const SOURCES: &str = "DSC-Sources";
+
+/// `Scripts\DSC-Sources`, found from `Scripts\DCS-BIOS\doc\json` so a DCS-BIOS
+/// somewhere unusual brings its sources with it.
+pub fn sources_dir(bios_json: &Path) -> PathBuf {
+    bios_json.join("..").join("..").join("..").join(SOURCES)
+}
+
+/// One source's signal list for one module.
+struct SourceFile {
+    /// The source's folder name, such as `C-130J-CNI`.
+    source: String,
+    /// The module it adds to: the file name without `.json`.
+    module: String,
+    path: PathBuf,
+}
+
+/// Every source's signal lists, sorted by source then module, so which source
+/// wins a clash between two of them never depends on the directory listing.
+fn source_files(bios_json: &Path) -> Vec<SourceFile> {
+    let Ok(dirs) = fs::read_dir(sources_dir(bios_json)) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for dir in dirs.filter_map(|e| e.ok()) {
+        let source = dir.file_name().to_string_lossy().into_owned();
+        let Ok(files) = fs::read_dir(dir.path().join("doc").join("json")) else {
+            continue;
+        };
+        for file in files.filter_map(|e| e.ok()) {
+            let name = file.file_name().to_string_lossy().into_owned();
+            if let Some(module) = name.strip_suffix(".json") {
+                out.push(SourceFile {
+                    source: source.clone(),
+                    module: module.to_string(),
+                    path: file.path(),
+                });
+            }
+        }
+    }
+    out.sort_by(|a, b| (&a.source, &a.module).cmp(&(&b.source, &b.module)));
+    out
+}
+
+/// Fold a source's signal list into a DCS-BIOS module file, returning how many
+/// signals it added. Where both have an identifier, in any category, the one
+/// already there is kept: the day DCS-BIOS exports the same thing, it takes
+/// over with nothing to change in a profile.
+fn merge_source(module: &mut Value, source: &Value) -> usize {
+    let (Some(module), Some(source)) = (module.as_object_mut(), source.as_object()) else {
+        return 0;
+    };
+    let mut taken: HashSet<String> = module
+        .values()
+        .filter_map(Value::as_object)
+        .flat_map(|controls| controls.keys().cloned())
+        .collect();
+    let mut added = 0;
+    for (category, controls) in source {
+        let Some(controls) = controls.as_object() else {
+            continue;
+        };
+        for (id, control) in controls {
+            if !taken.insert(id.clone()) {
+                continue;
+            }
+            let slot = module
+                .entry(category.clone())
+                .or_insert_with(|| Value::Object(Default::default()));
+            if let Some(slot) = slot.as_object_mut() {
+                slot.insert(id.clone(), control.clone());
+                added += 1;
+            }
+        }
+    }
+    added
 }
 
 /// The `doc/json` folder to build from: the one given, else the one the
@@ -166,7 +249,20 @@ pub(crate) fn read_index(catalogue: &Path) -> Option<Index> {
 ///
 /// A build takes it before reading anything, so files that change while it
 /// runs leave a stamp that no longer matches, and the next start builds again.
+///
+/// The sources' signal lists count too, so installing, updating or removing a
+/// source rebuilds. With none installed the stamp is what it was before
+/// sources existed, so adding them cost nobody a rebuild.
 pub fn stamp(bios_json: &Path) -> Option<String> {
+    let entry = |name: String, path: &Path| {
+        let meta = fs::metadata(path).ok()?;
+        let at = meta
+            .modified()
+            .ok()?
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .ok()?;
+        Some((name, meta.len(), at.as_nanos()))
+    };
     let mut files: Vec<(String, u64, u128)> = fs::read_dir(bios_json)
         .ok()?
         .filter_map(|e| e.ok())
@@ -175,15 +271,14 @@ pub fn stamp(bios_json: &Path) -> Option<String> {
             if !name.ends_with(".json") {
                 return None;
             }
-            let meta = e.metadata().ok()?;
-            let at = meta
-                .modified()
-                .ok()?
-                .duration_since(SystemTime::UNIX_EPOCH)
-                .ok()?;
-            Some((name, meta.len(), at.as_nanos()))
+            entry(name, &e.path())
         })
         .collect();
+    files.extend(source_files(bios_json).into_iter().filter_map(|f| {
+        // Named apart from DCS-BIOS's own files, which never hold a slash.
+        let name = format!("{SOURCES}/{}/{}.json", f.source, f.module);
+        entry(name, &f.path)
+    }));
     files.sort();
     // FNV-1a, because the standard hasher is free to change between Rust
     // releases, and a new compiler should not mean a rebuild.
@@ -437,6 +532,8 @@ pub fn build(bios_json: &Path, out: &Path, version: &str) -> Result<usize> {
         .filter(|n| n.ends_with(".json"))
         .collect();
     names.sort();
+    let sources = source_files(bios_json);
+    let mut merged: BTreeSet<String> = BTreeSet::new();
 
     fs::create_dir_all(out)?;
     let mut index: Vec<(String, IndexEntry)> = Vec::new();
@@ -445,7 +542,17 @@ pub fn build(bios_json: &Path, out: &Path, version: &str) -> Result<usize> {
         if NON_MODULE.contains(&key) {
             continue;
         }
-        let raw = read_value(&bios_json.join(name))?;
+        let mut raw = read_value(&bios_json.join(name))?;
+        // A source that will not parse is left out rather than failing the
+        // build: it is an optional extra, and DCS-BIOS's own signals must
+        // still load. The index lists the sources that made it in.
+        for file in sources.iter().filter(|f| f.module == key) {
+            if let Ok(extra) = read_value(&file.path) {
+                if merge_source(&mut raw, &extra) > 0 {
+                    merged.insert(file.source.clone());
+                }
+            }
+        }
         let ranges = fs::read_to_string(module_lua(bios_json, key))
             .map(|lua| gauge_ranges(&lua))
             .unwrap_or_default();
@@ -492,6 +599,7 @@ pub fn build(bios_json: &Path, out: &Path, version: &str) -> Result<usize> {
             modules: &index,
             version_signal,
             stamp: files.as_deref(),
+            sources: &merged,
         },
     )?;
     Ok(modules)
@@ -561,6 +669,8 @@ struct IndexOut<'a> {
     modules: &'a [(String, IndexEntry)],
     version_signal: Option<VersionSignal>,
     stamp: Option<&'a str>,
+    /// The sources whose signals were merged in, by folder name.
+    sources: &'a BTreeSet<String>,
 }
 
 struct Modules<'a>(&'a [(String, IndexEntry)]);
@@ -586,6 +696,9 @@ impl Serialize for IndexOut<'_> {
         }
         if let Some(stamp) = self.stamp {
             map.serialize_entry("stamp", stamp)?;
+        }
+        if !self.sources.is_empty() {
+            map.serialize_entry("sources", self.sources)?;
         }
         map.serialize_entry("format", &FORMAT)?;
         map.end()

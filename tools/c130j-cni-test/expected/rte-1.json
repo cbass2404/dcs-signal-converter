@@ -1,0 +1,62 @@
+{
+  "fixture": "rte-1",
+  "page": "ROUTE_GEN",
+  "lines": [
+    {
+      "text": "1          RTE 1      1/3",
+      "style": "s.....................sss"
+    },
+    {
+      "text": " ORIGIN             DEST ",
+      "style": ".ssssss.............ssss."
+    },
+    {
+      "text": "UGKS                 UGTB",
+      "style": "........................."
+    },
+    {
+      "text": " RETRIEVE RTE       ALTN ",
+      "style": ".ssssssss.sss.......ssss."
+    },
+    {
+      "text": "----------          -----",
+      "style": "....................sssss"
+    },
+    {
+      "text": " STORE RTE      NOM BANK ",
+      "style": ".sssss.sss......sss.ssss."
+    },
+    {
+      "text": "----------            30°",
+      "style": "........................."
+    },
+    {
+      "text": " RWY             WPT SEQ ",
+      "style": ".sss.............sss.sss."
+    },
+    {
+      "text": "RW27             MAN/AUTO",
+      "style": ".................sss.ssss"
+    },
+    {
+      "text": "                WP TRANS ",
+      "style": "................ss.sssss."
+    },
+    {
+      "text": "<DEP/ARR       CP/ROT/P-P",
+      "style": "...............ss.sss.sss"
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "<LEGS 1          ACTIVATE",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

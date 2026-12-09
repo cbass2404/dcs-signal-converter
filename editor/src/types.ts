@@ -847,6 +847,12 @@ export interface DisplayInfo {
   /** The ground and ink this glass shows, for the preview. Null draws white
    *  on black. */
   glass: { ground: string; ink: string } | null;
+  /**
+   * Runtime aircraft name to the grid its own CDU is drawn on, where that is
+   * another width. Its cells and rows replace the ones above for a profile
+   * flying only such aircraft. See `onGrid` in pages.ts.
+   */
+  grids: Record<string, { cells: number; shapes: string[]; regions: RegionInfo[] }>;
 }
 
 /**

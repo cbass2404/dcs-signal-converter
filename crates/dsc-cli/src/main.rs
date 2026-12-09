@@ -639,9 +639,11 @@ fn mcdu_test(
     use wctrl_hid::GridCell;
 
     let catalogue = DisplayCatalogue::load_dir(displays)?;
+    // On the aircraft's own grid, where its CDU is another width.
     let display = catalogue
         .get("MCDU")
-        .context("no MCDU display in that directory")?;
+        .context("no MCDU display in that directory")?
+        .for_aircraft(Some(aircraft));
     let grid = display
         .text
         .as_ref()
@@ -659,15 +661,18 @@ fn mcdu_test(
         .part_id;
     let origin = (grid.origin[0], grid.origin[1]);
     let (rows, columns) = (grid.rows as u16, grid.columns as u16);
+    let width = grid.columns;
     anyhow::ensure!(
-        (rows, columns) == (14, 24),
-        "the test page is laid out for 24x14"
+        grid.rows == 14 && width >= 24,
+        "the test page is laid out for 14 rows of at least 24"
     );
 
     let device = open(pid)?;
+    // Whatever was drawn before, on any grid, wherever it sat.
+    device.clear_surface(part)?;
     device.declare_grid(part, origin, rows, columns)?;
-    device.paint_grid(&[GridCell::BLANK; 24 * 14])?;
-    println!("grid declared, screen blanked");
+    device.paint_grid(&vec![GridCell::BLANK; width * 14])?;
+    println!("grid declared {width}x14, screen blanked");
 
     if no_font {
         device.set_led(part, 1, brightness)?;
@@ -693,11 +698,11 @@ fn mcdu_test(
         device.declare_grid(part, origin, rows, columns)?;
     }
 
-    let mut cells = [GridCell::BLANK; 24 * 14];
+    let mut cells = vec![GridCell::BLANK; width * 14];
     let mut put = |row: usize, col: usize, text: &str, fg: u8, small: bool| {
         for (i, ch) in text.chars().enumerate() {
-            if col + i < 24 {
-                cells[row * 24 + col + i] = GridCell {
+            if col + i < width {
+                cells[row * width + col + i] = GridCell {
                     ch,
                     fg,
                     bg: 0,
@@ -708,7 +713,7 @@ fn mcdu_test(
     };
     put(0, 0, "A", 2, false);
     put(0, 7, "MCDU TEST", 2, false);
-    put(0, 23, "B", 2, false);
+    put(0, width - 1, "B", 2, false);
     let colours = [
         "AMBER", "WHITE", "CYAN", "GREEN", "MAGENTA", "RED", "YELLOW", "BROWN", "GREY", "KHAKI",
     ];
@@ -730,12 +735,12 @@ fn mcdu_test(
     put(12, 0, "INVERSE", 0, false);
     put(13, 0, "C", 2, false);
     put(13, 6, "ROW 14 OF 14", 1, false);
-    put(13, 23, "D", 2, false);
-    for c in &mut cells[12 * 24..12 * 24 + 7] {
+    put(13, width - 1, "D", 2, false);
+    for c in &mut cells[12 * width..12 * width + 7] {
         c.bg = 4;
     }
     device.paint_grid(&cells)?;
-    println!("test page painted: corners A B C D, ten colours, both font sizes");
+    println!("test page painted on {width} columns: corners A B C D, ten colours, both font sizes");
     Ok(())
 }
 
@@ -1326,6 +1331,7 @@ fn listen(
     let mut listener = Listener::bind(Ipv4Addr::UNSPECIFIED)
         .context("joining the DCS-BIOS multicast group on 239.255.50.10:5010")?;
     listener.set_read_timeout(Some(Duration::from_millis(500)))?;
+    read_sources_or_say(&mut listener);
 
     println!("Listening for {seconds}s on 239.255.50.10:5010. Start a mission in DCS.");
     if !unresolved.is_empty() && resolve_from.is_none() {
@@ -1481,6 +1487,17 @@ fn listen(
     Ok(())
 }
 
+/// Read the sources' port too, for `listen` and `learn`. When the converter
+/// already holds it, these tools go without rather than take lines from it.
+fn read_sources_or_say(listener: &mut Listener) {
+    if let Err(e) = listener.read_sources() {
+        println!(
+            "Not reading DSC-Sources on 127.0.0.1:{} ({e}); is the converter running?",
+            dsc_bios::SOURCES_PORT
+        );
+    }
+}
+
 /// Learn mode on the command line.
 ///
 /// Windows rather than one long capture. A single table over a whole flight
@@ -1499,6 +1516,7 @@ fn learn(
     let mut listener = Listener::bind(Ipv4Addr::UNSPECIFIED)
         .context("joining the DCS-BIOS multicast group on 239.255.50.10:5010")?;
     listener.set_read_timeout(Some(Duration::from_millis(250)))?;
+    read_sources_or_say(&mut listener);
 
     let running = Arc::new(AtomicBool::new(true));
     {
@@ -3625,6 +3643,15 @@ fn run(
 
     let mut listener = Listener::bind(Ipv4Addr::UNSPECIFIED)
         .context("joining the DCS-BIOS multicast group on 239.255.50.10:5010")?;
+    // Optional DCS-BIOS-shaped sources (docs/SOURCES.md). Nothing depends on
+    // one being installed, so a port that is taken costs only their signals.
+    match listener.read_sources() {
+        Ok(()) => say!("sources  listening on 127.0.0.1:{}", dsc_bios::SOURCES_PORT),
+        Err(e) => warn!(
+            "sources  cannot listen on 127.0.0.1:{} ({e}); signals from DSC-Sources will not arrive",
+            dsc_bios::SOURCES_PORT
+        ),
+    }
     // One frame, so lamps or a paint the frame cap held back go out on time
     // even when no datagram follows the one that moved them.
     listener.set_read_timeout(Some(dsc_engine::FRAME_EVERY))?;
@@ -4292,10 +4319,12 @@ fn look_for_panels(
 
 /// A text grid's buffer as the lines it shows, for the trace.
 fn text_rows(w: &dsc_engine::LcdWrite, displays: &DisplayCatalogue) -> Vec<String> {
-    let columns = displays
-        .get(&w.display)
-        .and_then(|d| d.text.as_ref())
-        .map_or(24, |t| t.columns);
+    let columns = w.grid.map(|g| g.columns).unwrap_or_else(|| {
+        displays
+            .get(&w.display)
+            .and_then(|d| d.text.as_ref())
+            .map_or(24, |t| t.columns)
+    });
     dsc_config::text_cells(&w.bytes)
         .chunks(columns)
         .map(|row| row.iter().map(|c| c.ch).collect())

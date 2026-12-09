@@ -191,6 +191,8 @@ them lit.
       `Saved Games\DCS\Scripts\Export.lua`
 - [ ] Close DCS
 - [ ] [Run the installer](#2-install) from the latest release
+- [ ] **C-130J with an MCDU only** [Tick the CNI-MU tool](#2-install) in the
+      installer and add the line it shows you to `Export.lua`
 - [ ] [Start DCS and fly](#3-fly)
 - [ ] **Optional** [Open the editor](#4-make-it-yours) to change what a lamp does
 
@@ -230,6 +232,11 @@ affected, and they come back on their own when you update DCS-BIOS.
   asks you to pick it rather than guess.
 - It asks where to keep your profiles. The default,
   `Saved Games\DCS Signal Converter`, is fine for almost everyone.
+- It offers the optional **C-130J CNI-MU screen tool**. DCS-BIOS does not
+  export the text on the C-130J's CNI-MU screens, and this tool fills that
+  gap. Tick it only if you fly the C-130J with an MCDU. Setup then shows one
+  line to add to `Export.lua`, with a button to copy it; it never edits that
+  file itself. [More on the tool](tools/sources/C-130J-CNI/README.md).
 
 **Close DCS first.** DCS reads hooks only when it launches, so a DCS left running
 keeps the old hook until you restart it. The installer tells you if it finds DCS
@@ -374,8 +381,9 @@ deleted. The
 release notes name every shipped row that moved either way.
 
 **Uninstalling.** From **Settings → Apps**, like any other program. It removes the
-program and the DCS hook. Your profiles are kept unless you tick **delete app
-data**.
+program, the DCS hook and the C-130J CNI-MU tool if you installed it. Your
+profiles are kept unless you tick **delete app data**. The tool's line in
+`Export.lua` is yours to delete; the uninstaller shows it to you.
 
 ---
 
@@ -426,6 +434,13 @@ Turn that off for each panel, or close SimAppPro. In the Hornet and the Viper
 both programs also draw the UFC and the DED; to leave those to SimAppPro, untick
 **drive this panel** for that panel in the profile, or set its page slots to
 Disabled.
+
+**The C-130J's MCDU screen stays blank.**
+Its text comes from the optional CNI-MU tool, not from DCS-BIOS. Run the
+installer again with the tool ticked, and check its line is in
+`Saved Games\DCS\Scripts\Export.lua`. The
+[tool's README](tools/sources/C-130J-CNI/README.md#if-the-screens-stay-blank)
+says where it logs.
 
 **A DCS-BIOS sketch board stays dark.**
 Only one program can hold a COM port. If DCSBIOSBridge, or anything else, has
@@ -515,6 +530,7 @@ ships, and nothing you do while developing reaches the profiles you fly.
 | [docs/PROTOCOL-TC.md](docs/PROTOCOL-TC.md)                                                  | The Total Controls backlight command and why it is written sparingly |
 | [docs/PROTOCOL-VIRPIL.md](docs/PROTOCOL-VIRPIL.md)                                          | The VIRPIL LED report, its colour byte and how a light is addressed  |
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md)                                                  | Memory, CPU and install size, and how they were measured             |
+| [docs/SOURCES.md](docs/SOURCES.md)                                                          | Optional tools that send what DCS-BIOS does not, like the C-130J CNI |
 | [CHANGELOG.md](CHANGELOG.md)                                                                | What changed in each release, and which shipped profiles moved       |
 | [docs/STATUS.md](docs/STATUS.md)                                                            | Development status, verified hardware facts, and what is next        |
 | [docs/TODO.md](docs/TODO.md)                                                                | The outstanding work as a checklist, linked into the docs above      |

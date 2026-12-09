@@ -1,0 +1,62 @@
+{
+  "fixture": "legs-1",
+  "page": "LEGS_PROGRESS",
+  "lines": [
+    {
+      "text": "1         LEGS 1      2/2",
+      "style": "s.....................sss"
+    },
+    {
+      "text": "    >> DISCONTINUITY <<  ",
+      "style": "....ss.sssssssssssss.ss.."
+    },
+    {
+      "text": "-----                    ",
+      "style": "........................."
+    },
+    {
+      "text": "LAMU3B ---°       ----:--",
+      "style": "ssssss.ssss.......sssssss"
+    },
+    {
+      "text": "LAMUS          ---/09000A",
+      "style": "...............ssssssssss"
+    },
+    {
+      "text": "LAMU3B 271°  27NM ----:--",
+      "style": "ssssss.ssss..ssss.sssssss"
+    },
+    {
+      "text": "TBS            ---/06000A",
+      "style": "...............ssssssssss"
+    },
+    {
+      "text": "DIR    101° 0.5NM 0000:07",
+      "style": "sss....ssss.sssss.sssssss"
+    },
+    {
+      "text": "RW31           210/ 01574",
+      "style": "...............ssss.sssss"
+    },
+    {
+      "text": "             -----       ",
+      "style": ".............sssss......."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "-------------------------",
+      "style": "........................."
+    },
+    {
+      "text": "<PROGRESS        ROUTE 1>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

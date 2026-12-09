@@ -1,0 +1,62 @@
+{
+  "fixture": "232316-056",
+  "page": "MSN_IDX",
+  "lines": [
+    {
+      "text": "1        MISSIONS        ",
+      "style": "s........................"
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "ROUTE 1/ROUTE 2          ",
+      "style": "sssss.s.sssss.s.........."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "<SAR1  INIT  CARP 1 INIT>",
+      "style": "ssssi..ssss.......i......"
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "<SAR PROG    CARP 1 PROG>",
+      "style": "ssss.ssss.........i......"
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "<LZ1  INIT    CHUTE LIST>",
+      "style": "...i....................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "<RNDZ1           WEAPONS>",
+      "style": ".....i..................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "<PPOS HOLD      TIME NAV>",
+      "style": "sssss.ssss..............."
+    },
+    {
+      "text": "243.000                  ",
+      "style": "........................."
+    }
+  ]
+}

@@ -11,6 +11,7 @@
 ;   * the DCS hook itself, with DSC_DIR filled in, and its removal
 ;   * not starting at all while DCS, the daemon or the editor is running
 ;   * not replacing dcs-signal.exe while DCS has it running
+;   * the optional C-130J CNI-MU tool, and the Export.lua line it needs
 ;
 ; The two folders are recorded under HKCU\Software\DCS Signal Converter, which
 ; dsc-config's paths module reads. Keep the names in step with it.
@@ -29,6 +30,131 @@
 Var DscSavedGames
 Var DscDcsDir
 Var DscDataDir
+
+; ---------------------------------------------------------------- C-130J CNI
+;
+; The optional C-130J CNI-MU screen tool (docs/SOURCES.md). A page before the
+; install asks whether to install it, and setup copies it into
+; Scripts\DSC-Sources. A page after the install shows the one Export.lua line
+; it needs, with a button to copy it.
+;
+; Setup never opens Export.lua. Other tools write that file too, and an edit
+; that goes wrong there breaks every one of them and lands on us as a support
+; question. The user adds the line, and deletes it to purge.
+;
+; The answer is kept under DSC_KEY as CniTool, so an update asks with the
+; last answer ticked and a silent update keeps it. The pages are macros, so
+; the template inserts them where its page list and $PassiveMode exist.
+
+!include nsDialogs.nsh
+
+!define DSC_CNI "C-130J-CNI"
+!define DSC_CNI_LINE "pcall(function() local lfs=require('lfs');dofile(lfs.writedir()..[[Scripts\DSC-Sources\C-130J-CNI\dsc-cni.lua]]); end,nil)"
+
+Var DscCniWanted
+Var DscCniAsked
+Var DscCniBox
+Var DscCniText
+
+; What was answered last time, unless the page has asked already.
+!macro DSC_CNI_REMEMBERED
+  ${If} $DscCniAsked != 1
+    ReadRegStr $DscCniWanted HKCU "${DSC_KEY}" "CniTool"
+  ${EndIf}
+!macroend
+
+!macro DSC_CNI_CHOICE_PAGE
+  Page custom DscCniPage DscCniPageLeave
+
+  Function DscCniPage
+    !insertmacro DSC_CNI_REMEMBERED
+    ${IfThen} $PassiveMode = 1 ${|} Abort ${|}
+    !insertmacro MUI_HEADER_TEXT "Optional: C-130J CNI-MU screens" "Only for flying the C-130J with an MCDU."
+    nsDialogs::Create 1018
+    Pop $0
+    ${NSD_CreateLabel} 0 0 100% 48u "DCS-BIOS does not export the text on the C-130J's CNI-MU screens. This optional tool reads them inside DCS and sends them to DCS Signal Converter, so an MCDU can show all three.$\r$\n$\r$\nIt goes into Scripts\DSC-Sources in your DCS Saved Games folder, and needs one line added to Export.lua. Setup shows you the line after the install."
+    Pop $0
+    ${NSD_CreateCheckbox} 0 56u 100% 12u "Install the C-130J CNI-MU screen tool"
+    Pop $DscCniBox
+    ${If} $DscCniWanted == 1
+      ${NSD_Check} $DscCniBox
+    ${EndIf}
+    nsDialogs::Show
+  FunctionEnd
+
+  Function DscCniPageLeave
+    ${NSD_GetState} $DscCniBox $0
+    ${If} $0 == ${BST_CHECKED}
+      StrCpy $DscCniWanted 1
+    ${Else}
+      StrCpy $DscCniWanted 0
+    ${EndIf}
+    StrCpy $DscCniAsked 1
+  FunctionEnd
+!macroend
+
+!macro DSC_CNI_LINE_PAGE
+  Page custom DscCniLinePage
+
+  Function DscCniLinePage
+    ${If} $DscCniWanted != 1
+    ${OrIf} $PassiveMode = 1
+      Abort
+    ${EndIf}
+    !insertmacro MUI_HEADER_TEXT "Add one line to Export.lua" "Setup does not change Export.lua. You add the line."
+    nsDialogs::Create 1018
+    Pop $0
+    ${NSD_CreateLabel} 0 0 100% 30u "Open this file in a text editor:$\r$\n$DscDcsDir\Scripts\Export.lua$\r$\nand add this line at the end, below the DCS-BIOS line:"
+    Pop $0
+    ${NSD_CreateText} 0 34u 100% 13u "${DSC_CNI_LINE}"
+    Pop $DscCniText
+    SendMessage $DscCniText ${EM_SETREADONLY} 1 0
+    ${NSD_CreateButton} 0 52u 60u 15u "Copy"
+    Pop $0
+    ${NSD_OnClick} $0 DscCniCopy
+    ${NSD_CreateLabel} 0 76u 100% 48u "If the line is already there from an earlier install, there is nothing to do. The screens show from the next mission you start.$\r$\n$\r$\nTo remove the tool, delete the line, then run setup again and untick it, or uninstall."
+    Pop $0
+    nsDialogs::Show
+  FunctionEnd
+
+  ; Through the box's own copy, so nothing but the line reaches the clipboard.
+  Function DscCniCopy
+    Pop $0
+    SendMessage $DscCniText ${EM_SETSEL} 0 -1
+    SendMessage $DscCniText ${WM_COPY} 0 0
+    SendMessage $0 ${WM_SETTEXT} 0 "STR:Copied"
+  FunctionEnd
+!macroend
+
+; Copy the tool in, or take it out if it was installed and is now unticked.
+; Replaced whole, so a file a release dropped does not linger. A folder setup
+; did not install is never removed.
+!macro DSC_CNI_INSTALL
+  !insertmacro DSC_CNI_REMEMBERED
+  StrCpy $8 "$DscDcsDir\Scripts\DSC-Sources\${DSC_CNI}"
+  ${If} $DscCniWanted == 1
+    RMDir /r "$8"
+    CreateDirectory "$8"
+    ClearErrors
+    CopyFiles /SILENT "$INSTDIR\sources\${DSC_CNI}\*.*" "$8"
+    ${If} ${Errors}
+      StrCpy $DscCniWanted 0
+      DetailPrint "Could not copy the C-130J CNI-MU tool to $8"
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Setup could not copy the C-130J CNI-MU tool to$\r$\n$8$\r$\n$\r$\nThe C-130J's CNI-MU screens will stay blank until it is there." /SD IDOK
+    ${Else}
+      DetailPrint "C-130J CNI-MU tool installed in $8"
+      WriteRegStr HKCU "${DSC_KEY}" "CniTool" "1"
+    ${EndIf}
+  ${Else}
+    ReadRegStr $9 HKCU "${DSC_KEY}" "CniTool"
+    ${If} $9 == 1
+      RMDir /r "$8"
+      RMDir "$DscDcsDir\Scripts\DSC-Sources"
+      DetailPrint "C-130J CNI-MU tool removed; its line in Export.lua can be deleted"
+    ${EndIf}
+    WriteRegStr HKCU "${DSC_KEY}" "CniTool" "0"
+  ${EndIf}
+!macroend
 
 ; The user's Saved Games folder, asked of Windows because users move it.
 !macro DSC_SAVED_GAMES
@@ -138,6 +264,7 @@ FunctionEnd
   RMDir /r "$INSTDIR\data"
   RMDir /r "$INSTDIR\hook"
   Delete "$INSTDIR\${DSC_DAEMON}"
+  RMDir /r "$INSTDIR\sources"
   Delete "$INSTDIR\run-hidden.vbs"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\THIRD_PARTY_NOTICES.md"
@@ -190,6 +317,8 @@ FunctionEnd
   ${EndIf}
   FileClose $3
   FileClose $4
+
+  !insertmacro DSC_CNI_INSTALL
 !macroend
 
 ; Where DCS saves, and where profiles go.
@@ -260,6 +389,18 @@ FunctionEnd
   ${If} $UpdateMode <> 1
   ${AndIf} $DscDcsDir != ""
     Delete "$DscDcsDir\Scripts\Hooks\${DSC_HOOK}"
+  ${EndIf}
+
+  ; The CNI tool goes with the app. Its Export.lua line is the user's to
+  ; delete: setup never edits that file, and the line does nothing without
+  ; the folder.
+  ReadRegStr $8 HKCU "${DSC_KEY}" "CniTool"
+  ${If} $UpdateMode <> 1
+  ${AndIf} $DscDcsDir != ""
+  ${AndIf} $8 == 1
+    RMDir /r "$DscDcsDir\Scripts\DSC-Sources\${DSC_CNI}"
+    RMDir "$DscDcsDir\Scripts\DSC-Sources"
+    MessageBox MB_OK|MB_ICONINFORMATION "The C-130J CNI-MU tool was removed. Its line in$\r$\n$DscDcsDir\Scripts\Export.lua$\r$\nnow does nothing, and you can delete it:$\r$\n$\r$\n${DSC_CNI_LINE}" /SD IDOK
   ${EndIf}
 
   ; The catalogue is rebuilt from DCS-BIOS whenever it is missing, so it goes.

@@ -1,0 +1,62 @@
+{
+  "fixture": "landing-2of2-flaps0",
+  "page": "TOLD_LANDING_2",
+  "lines": [
+    {
+      "text": "       LANDING DATA   2/2",
+      "style": "......................sss"
+    },
+    {
+      "text": "         FLAPS           ",
+      "style": ".........sssss..........."
+    },
+    {
+      "text": "    0     50   100    MAX",
+      "style": "....s.....ss...sss....sss"
+    },
+    {
+      "text": " 50 FT LDG               ",
+      "style": ".ss.ss.sss..............."
+    },
+    {
+      "text": "  5546  4440  3867  -----",
+      "style": "..ssss..ssss..ssss..sssss"
+    },
+    {
+      "text": " GND ROLL                ",
+      "style": ".sss.ssss................"
+    },
+    {
+      "text": "  2645  1922  1648   1241",
+      "style": "..ssss..ssss..ssss...ssss"
+    },
+    {
+      "text": " MAX REC XWND       XWND ",
+      "style": ".sss.sss.ssss.......ssss."
+    },
+    {
+      "text": "35KT                 --KT",
+      "style": "ssss.................ssss"
+    },
+    {
+      "text": " BE GWT   MAX GWT    GWT ",
+      "style": ".ss.sss...sss.sss....sss."
+    },
+    {
+      "text": "169.8    169.8 B/E  112.1",
+      "style": "sssss....sssss.sss..sssss"
+    },
+    {
+      "text": "          UGKS/09        ",
+      "style": "..........sssssss........"
+    },
+    {
+      "text": "<TOLD INIT      T/O DATA>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

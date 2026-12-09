@@ -144,6 +144,12 @@ pub struct TextGrid {
     /// cockpits: the F-14B and F-14B(U) share `F-14` and only one has a CDNU.
     #[serde(default)]
     pub native_fonts: HashMap<String, String>,
+    /// Runtime aircraft name to the grid its own CDU is drawn on, where that is
+    /// not `columns` wide. The C-130J's CNI-MU is 25 across. Pages for such an
+    /// aircraft number their cells on its width, and the panel is told that
+    /// grid while the aircraft is loaded. See [`Display::for_aircraft`].
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub native_grids: HashMap<String, GridSize>,
     /// The directory this display was loaded from, which the paths above are
     /// relative to.
     #[serde(skip)]
@@ -151,6 +157,21 @@ pub struct TextGrid {
     /// Per font file, the characters it can draw in each size.
     #[serde(skip)]
     pub charsets: HashMap<String, FontChars>,
+}
+
+/// An aircraft's own text grid size. The rows stay the display's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GridSize {
+    pub columns: usize,
+    /// How many pixels right of the display's `origin` this grid starts,
+    /// negative for left, so a wider grid can sit centred on the glass. The
+    /// font upload's origin moves with it.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub shift: i16,
+}
+
+fn is_zero(n: &i16) -> bool {
+    *n == 0
 }
 
 /// The characters one font can draw.
@@ -477,11 +498,75 @@ pub struct Display {
     /// know about it.
     #[serde(default)]
     pub spellings: HashMap<String, String>,
+    /// This display on each `native_grids` width, by runtime aircraft name.
+    /// Built at load.
+    #[serde(skip)]
+    pub sized: HashMap<String, Box<Display>>,
 }
 
 impl Display {
     pub fn cell(&self, index: usize) -> Option<&Cell> {
         self.cells.get(index)
+    }
+
+    /// The display as an aircraft sees it: on its own grid where its CDU is a
+    /// different width, else this one. Everything that numbers cells, sizes a
+    /// buffer or declares the grid to a panel goes through here.
+    pub fn for_aircraft(&self, aircraft: Option<&str>) -> &Display {
+        aircraft
+            .and_then(|a| self.sized.get(a))
+            .map_or(self, |d| d.as_ref())
+    }
+
+    /// Build the copies `native_grids` asks for. Their regions are the rows,
+    /// renumbered: the named regions describe the usual width, and a cell run
+    /// written for it means something else on another.
+    fn build_sized(&mut self) -> Result<()> {
+        let Some(text) = &self.text else {
+            return Ok(());
+        };
+        let mut sized = HashMap::new();
+        for (aircraft, size) in &text.native_grids {
+            if size.columns == 0 || size.columns == text.columns {
+                return Err(Error::BadDisplay(
+                    self.key.clone(),
+                    format!(
+                        "{aircraft}'s grid is {} columns, which is not a different width",
+                        size.columns
+                    ),
+                ));
+            }
+            let mut copy = self.clone();
+            copy.sized.clear();
+            let t = copy.text.as_mut().expect("checked above");
+            t.columns = size.columns;
+            t.native_grids.clear();
+            let moved = |x: u16| x.checked_add_signed(size.shift);
+            match (moved(t.origin[0]), moved(t.font_origin[0])) {
+                (Some(x), Some(fx)) => {
+                    t.origin[0] = x;
+                    t.font_origin[0] = fx;
+                }
+                _ => {
+                    return Err(Error::BadDisplay(
+                        self.key.clone(),
+                        format!("{aircraft}'s grid is shifted off the screen"),
+                    ))
+                }
+            }
+            let (rows, columns) = (t.rows, t.columns);
+            copy.regions = (0..rows)
+                .map(|row| Region {
+                    name: format!("Row {}", row + 1),
+                    cells: format!("{}-{}", row * columns, row * columns + columns - 1),
+                    note: String::new(),
+                })
+                .collect();
+            copy.expand()?;
+            sized.insert(aircraft.clone(), Box::new(copy));
+        }
+        self.sized = sized;
+        Ok(())
     }
 
     /// Whether any cell here can be drawn inverse. A text grid always can: it
@@ -834,6 +919,7 @@ impl DisplayCatalogue {
                     text.dir = dir.to_path_buf();
                     load_charsets(&display.key, text)?;
                 }
+                display.build_sized()?;
             }
             out.displays.extend(one.displays);
         }
@@ -1833,12 +1919,12 @@ pub struct Span {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub aliases: BTreeMap<String, String>,
     /// A second string signal, laid out like `source`, whose `i` marks the
-    /// characters to draw inverse.
+    /// characters to draw inverse and whose `b` marks the ones to draw big.
     ///
     /// The F-16 DED is the case: DCS-BIOS sends each line as `DED_Ln` and its
-    /// highlighting as `DED_Ln_FORMAT`, one character for one. Any other mark
-    /// draws normally; `b`, for big, is sent too and this screen has no large
-    /// font.
+    /// highlighting as `DED_Ln_FORMAT`, one character for one. `b` undoes
+    /// `small` on a text grid; the DED has one size, so it draws normally
+    /// there, as does any other mark.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<String>,
     /// The colour a text grid draws this part in. Text grids only.
@@ -3566,19 +3652,23 @@ impl Readout {
                 span.text.clone()
             };
             let value = span.replace_chars(&value);
-            // Which of this part's own characters draw inverse, and in what
-            // colour, where the module says so per character. A second signal
-            // that has not arrived leaves the part drawing plainly rather than
-            // holding it back.
-            let inverse: Vec<bool> = span
+            // Which of this part's own characters draw inverse or big, and in
+            // what colour, where the module says so per character. A second
+            // signal that has not arrived leaves the part drawing plainly
+            // rather than holding it back. The marks are DCS-BIOS's, from the
+            // F-16 DED: `i` inverse, `b` big. Big undoes a small piece for
+            // that character; one mark a cell, so a cell is never both.
+            let marks: Vec<char> = span
                 .format
                 .as_ref()
                 .and_then(|f| match read(f) {
                     Some(Reading::Text(t)) => Some(t),
                     _ => None,
                 })
-                .map(|t| t.chars().map(|c| c == 'i').collect())
+                .map(|t| t.chars().collect())
                 .unwrap_or_default();
+            let inverse: Vec<bool> = marks.iter().map(|&c| c == 'i').collect();
+            let big = |i: usize| marks.get(i) == Some(&'b');
             let colours: Vec<Option<Colour>> = span
                 .colours
                 .as_ref()
@@ -3609,7 +3699,7 @@ impl Readout {
                         .or(banded)
                         .or(stretched)
                         .or(span.colour),
-                    small,
+                    small: small && !big(0),
                     inverse: span.inverse
                         || band_inverse
                         || inverse.first().copied().unwrap_or(false),
@@ -3629,7 +3719,7 @@ impl Readout {
                         .or(banded)
                         .or(stretched)
                         .or(span.colour),
-                    small,
+                    small: small && !big(i),
                     inverse: span.inverse
                         || band_inverse
                         || inverse.get(i).copied().unwrap_or(false),
@@ -3715,4 +3805,68 @@ pub struct ColourSource {
     pub source: String,
     /// Each letter the module sends, and the colour it means.
     pub codes: BTreeMap<String, Colour>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn grid(native_grids: &str) -> Result<Display> {
+        let mut d: Display = serde_json::from_str(&format!(
+            r#"{{
+                "key": "MCDU",
+                "transport": "text",
+                "text": {{
+                    "columns": 24, "rows": 14,
+                    "origin": [52, 24], "font_origin": [52, 20],
+                    "upload": "x.json",
+                    "native_grids": {native_grids}
+                }},
+                "regions": [{{ "name": "Top", "cells": "0-23" }}]
+            }}"#
+        ))
+        .expect("the display parses");
+        d.expand()?;
+        d.build_sized()?;
+        Ok(d)
+    }
+
+    #[test]
+    fn an_aircraft_with_a_wider_cdu_gets_the_grid_on_its_width() {
+        let d = grid(r#"{ "C-130J-30": { "columns": 25 } }"#).unwrap();
+        assert_eq!(d.cells.len(), 24 * 14);
+        let wide = d.for_aircraft(Some("C-130J-30"));
+        assert_eq!(wide.text.as_ref().unwrap().columns, 25);
+        assert_eq!(wide.cells.len(), 25 * 14);
+        assert_eq!(wide.buffer_bytes, 25 * 14 * TEXT_CELL_BYTES);
+        // The rows, renumbered, in place of regions drawn for 24.
+        assert_eq!(wide.regions.len(), 14);
+        assert_eq!(wide.regions[1].cells, "25-49");
+        assert_eq!(wide.regions[13].cells, "325-349");
+    }
+
+    #[test]
+    fn a_shift_moves_the_grid_and_its_font_together() {
+        let d = grid(r#"{ "C-130J-30": { "columns": 25, "shift": 8 } }"#).unwrap();
+        let t = d.for_aircraft(Some("C-130J-30")).text.clone().unwrap();
+        assert_eq!((t.origin, t.font_origin), ([60, 24], [60, 20]));
+        assert_eq!(d.text.as_ref().unwrap().origin, [52, 24]);
+        assert!(grid(r#"{ "X": { "columns": 25, "shift": -60 } }"#).is_err());
+    }
+
+    #[test]
+    fn every_other_aircraft_keeps_the_usual_grid() {
+        let d = grid(r#"{ "C-130J-30": { "columns": 25 } }"#).unwrap();
+        for aircraft in [Some("A-10C"), None] {
+            let same = d.for_aircraft(aircraft);
+            assert_eq!(same.cells.len(), 24 * 14);
+            assert_eq!(same.regions[0].name, "Top");
+        }
+    }
+
+    #[test]
+    fn a_grid_of_the_usual_width_or_none_is_refused() {
+        assert!(grid(r#"{ "X": { "columns": 24 } }"#).is_err());
+        assert!(grid(r#"{ "X": { "columns": 0 } }"#).is_err());
+    }
 }

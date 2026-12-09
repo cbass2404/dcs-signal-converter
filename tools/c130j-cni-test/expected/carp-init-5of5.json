@@ -1,0 +1,62 @@
+{
+  "fixture": "carp-init-5of5",
+  "page": "CARP_INIT_5",
+  "lines": [
+    {
+      "text": "1      CARP  1 INIT   5/5",
+      "style": "s.....................sss"
+    },
+    {
+      "text": " CHUTE/NO                ",
+      "style": ".ssssssss................"
+    },
+    {
+      "text": "☐☐☐☐☐☐☐☐/1               ",
+      "style": "........................."
+    },
+    {
+      "text": " ET/FTT       DECEL QUOT ",
+      "style": ".ssssss.......sssss.ssss."
+    },
+    {
+      "text": "☐.☐/--.-SEC      ☐☐☐.☐SEC",
+      "style": "sssssssssss......ssssssss"
+    },
+    {
+      "text": " TFC           VERT DIST ",
+      "style": ".sss...........ssss.ssss."
+    },
+    {
+      "text": "☐☐.☐SEC           ☐☐☐☐☐FT",
+      "style": "sssssss...........sssssss"
+    },
+    {
+      "text": " RF                      ",
+      "style": ".ss......................"
+    },
+    {
+      "text": "☐☐☐.☐FT/SEC              ",
+      "style": "sssssssssss.............."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "-------------------------",
+      "style": "........................."
+    },
+    {
+      "text": "<MISSIONS      CARP PROG>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

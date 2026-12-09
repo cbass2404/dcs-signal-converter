@@ -25,6 +25,25 @@ unless this says what moved.
   newer release comes out. Nothing is downloaded for you. To stop the
   converter contacting GitHub at all, set **New releases** to **Don't
   check** in Settings.
+- **The C-130J's CNI-MU screens on the MCDU.** DCS-BIOS does not export the
+  text on the C-130J's three CNI-MUs, so an optional tool reads it inside DCS
+  and sends it the way DCS-BIOS would. Tick **Install the C-130J CNI-MU
+  screen tool** in the installer, then add the one line it shows you to
+  `Export.lua`; there is a button to copy it, and the installer never edits
+  that file. The C-130J-30 profile gains a page for each CNI-MU on every MCDU
+  name: the pilot's on page key 1, the copilot's on 2 and the augmented
+  crew's on 3, so hold Ctrl and press LSK 1L, 2L or 3L to switch. Selected
+  fields draw inverse and large text draws large, as on the CNI-MU.
+  Uninstalling removes the tool; its line in `Export.lua` is yours to delete.
+- **The C-130J draws its MCDU pages in its own font, 25 characters wide.**
+  The CNI-MU is 25 across, so on a C-130J the MCDU screen is too, and its
+  pages number their cells on that width: row 2 starts at cell 25, not 24.
+  If you built your own C-130J MCDU page, its fields after the first row
+  will sit one cell further left for each row; move them in the editor.
+  Every other aircraft keeps 24 columns.
+- **A highlighting signal can make text big as well as inverse.** Where a
+  field's `format` signal marks a character `b`, as DCS-BIOS does for big
+  text, that character draws in the large font even on a piece set to small.
 
 ### Changed
 

@@ -1,0 +1,62 @@
+{
+  "fixture": "told-init-1of2",
+  "page": "TOLD_INIT_1",
+  "lines": [
+    {
+      "text": "         TOLD INIT    1/2",
+      "style": "......................sss"
+    },
+    {
+      "text": " LENGTH        SFC WINDS ",
+      "style": ".ssssss........sss.sssss."
+    },
+    {
+      "text": " 7256FT      ---°/-----KT",
+      "style": ".ssssss......ssssssssssss"
+    },
+    {
+      "text": " RWY HDG             OAT ",
+      "style": ".sss.sss.............sss."
+    },
+    {
+      "text": "090°           15°c/ 59°F",
+      "style": "ssss...........sssss.ssss"
+    },
+    {
+      "text": " SLOPE              BARO ",
+      "style": ".sssss..............ssss."
+    },
+    {
+      "text": "--.-%             29.92IN",
+      "style": "sssss.............sssssss"
+    },
+    {
+      "text": " ELEV/PA             GWT ",
+      "style": ".sssssss.............sss."
+    },
+    {
+      "text": "   43/  45FT        112.1",
+      "style": "...sss..ssss........sssss"
+    },
+    {
+      "text": " RCR/RSC     CLIMB WINDS ",
+      "style": ".sssssss.....sssss.sssss."
+    },
+    {
+      "text": "23/ 0           ---°/--KT",
+      "style": "....s...........sssssssss"
+    },
+    {
+      "text": "          UGKS/09        ",
+      "style": "..........sssssss........"
+    },
+    {
+      "text": "<T/O DATA       LDG DATA>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

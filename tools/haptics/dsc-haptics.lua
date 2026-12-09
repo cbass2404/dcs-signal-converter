@@ -22,17 +22,36 @@
     does not allow ownship export gets nothing sent at all.
 ]=]
 
+-- Two files, as the converter keeps its own: this session's and the one
+-- before it. Past MAX_LOG bytes the session rolls into the same pair, so a
+-- script that errs every frame cannot fill a disk.
 local log_path = lfs.writedir() .. "Logs\\dsc-haptics.log"
-do
+local backup_path = log_path .. ".bak"
+-- Start, stop and each distinct error once: a long flight writes a few
+-- hundred bytes, so 1 MB is only ever reached by something gone wrong.
+local MAX_LOG = 1024 * 1024
+local log_bytes = 0
+
+local function roll()
+    os.remove(backup_path)
+    os.rename(log_path, backup_path)
     local f = io.open(log_path, "w")
     if f then f:close() end
+    log_bytes = 0
 end
+roll()
 
 local function log(msg, level)
+    local line = os.date("[%Y-%m-%d %H:%M:%S] ") .. (level or "INFO") .. ": " .. tostring(msg) .. "\n"
+    if log_bytes + #line > MAX_LOG then
+        roll()
+        line = os.date("[%Y-%m-%d %H:%M:%S] ") .. "INFO: rolled over at " .. MAX_LOG .. " bytes\n" .. line
+    end
     local f = io.open(log_path, "a")
     if f then
-        f:write(os.date("[%Y-%m-%d %H:%M:%S] ") .. (level or "INFO") .. ": " .. tostring(msg) .. "\n")
+        f:write(line)
         f:close()
+        log_bytes = log_bytes + #line
     end
 end
 
@@ -104,8 +123,9 @@ local function fields()
     put("gear", dig(gear, "value"), "%.3f")
     put("rodl", dig(gear, "main", "left", "rod"), "%.3f")
     put("rodr", dig(gear, "main", "right", "rod"), "%.3f")
-    -- The export docs put the nose strut at gear.nose; SimAppPro reads
-    -- gear.main.nose. Whichever this aircraft has.
+    -- At gear.nose, as the export docs say and the F-16 confirmed in
+    -- flight. SimAppPro reads gear.main.nose, which the F-16 does not have;
+    -- kept as a fallback for a module that might.
     put("rodn", dig(gear, "nose", "rod") or dig(gear, "main", "nose", "rod"), "%.3f")
     put("sb", dig(mech, "speedbrakes", "value"), "%.3f")
     put("elev", dig(mech, "controlsurfaces", "elevator", "left"), "%.3f")

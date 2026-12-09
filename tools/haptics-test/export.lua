@@ -6,10 +6,11 @@
     stops at the first that fails. Run by tools/haptics_test.py under DCS's
     own Lua interpreter.
 
-    Argument: the tool folder.
+    Arguments: the tool folder, and a folder standing in for Saved Games\DCS
+    with an empty Logs folder in it.
 ]]
 
-local tool = ...
+local tool, writedir = ...
 
 -- ------------------------------------------------------------- the sim
 
@@ -45,7 +46,7 @@ function LoGetMechInfo() return sim.mech end
 function LoGetPayloadInfo() return sim.payload end
 
 lfs = {
-    writedir = function() return os.getenv("TEMP") .. "\\" end,
+    writedir = function() return writedir end,
     currentdir = function() return "." end,
 }
 
@@ -70,6 +71,14 @@ local theirs = { start = 0, frame = 0, stop = 0 }
 function LuaExportStart() theirs.start = theirs.start + 1 end
 function LuaExportAfterNextFrame() theirs.frame = theirs.frame + 1 end
 function LuaExportStop() theirs.stop = theirs.stop + 1 end
+
+-- The last mission's log, which loading must keep as the backup.
+local log_path = writedir .. "Logs\\dsc-haptics.log"
+do
+    local old = assert(io.open(log_path, "wb"))
+    old:write("last mission\n")
+    old:close()
+end
 
 -- Loaded as DCS's dofile loads it: the chunk named with the bare path.
 local path = tool .. "dsc-haptics.lua"
@@ -107,8 +116,18 @@ local function fly(seconds, step)
     end
 end
 
+local function slurp(path)
+    local f = io.open(path, "rb")
+    if not f then return nil end
+    local text = f:read("*a")
+    f:close()
+    return text
+end
+
 reset_sim()
 LuaExportStart()
+check(slurp(log_path .. ".bak") == "last mission\n", "the last mission's log kept as .bak")
+check((slurp(log_path) or ""):find("started", 1, true) ~= nil, "this mission's log starts fresh")
 check(theirs.start == 1, "the other tool's LuaExportStart still runs")
 
 -- 100 frames a second for 0.1 s: one line every 20 ms, not every frame.

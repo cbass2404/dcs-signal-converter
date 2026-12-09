@@ -15,6 +15,7 @@ finds it.
 
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from c130j_cni_test import dcs_folder
@@ -26,10 +27,12 @@ TESTS = ROOT / "haptics-test"
 
 def main() -> int:
     luae = dcs_folder() / "bin" / "luae.exe"
-    done = subprocess.run(
-        [str(luae), str(TESTS / "export.lua"), str(TOOL) + "\\"],
-        capture_output=True,
-    )
+    with tempfile.TemporaryDirectory() as saved_games:
+        (Path(saved_games) / "Logs").mkdir()
+        done = subprocess.run(
+            [str(luae), str(TESTS / "export.lua"), str(TOOL) + "\\", saved_games + "\\"],
+            capture_output=True,
+        )
     out = done.stdout.decode("latin-1").strip()
     if done.returncode != 0 or not out.startswith("ok"):
         print(out)

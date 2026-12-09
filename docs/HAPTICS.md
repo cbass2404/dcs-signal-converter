@@ -32,7 +32,7 @@ dsc-haptics 1 t=812.340 tas=142.30 aoa=0.0840 vy=-2.10 ax=0.010 ay=1.020 az=-0.0
 |---|---|---|
 | `t` | `LoGetModelTime()` | seconds |
 | `tas` | `LoGetTrueAirSpeed()` | m/s |
-| `aoa` | `LoGetAngleOfAttack()` | unconverted; units to confirm in flight |
+| `aoa` | `LoGetAngleOfAttack()` | degrees |
 | `vy` | `LoGetVerticalVelocity()` | m/s |
 | `ax` `ay` `az` | `LoGetAccelerationUnits()` | g |
 | `gear` | `LoGetMechInfo().gear.value` | 0 up to 1 down |
@@ -43,10 +43,18 @@ dsc-haptics 1 t=812.340 tas=142.30 aoa=0.0840 vy=-2.10 ax=0.010 ay=1.020 az=-0.0
 | `stores` | the `count` of every station, added up | stores left |
 
 A field DCS does not give for this aircraft, or gives as NaN, is left out,
-never sent as 0: no cannon is not an empty cannon. The nose strut is read at
-`gear.nose`, as the export docs place it, or at `gear.main.nose`, where
-SimAppPro reads it. Which of the two DCS uses, and AoA's units, are checked
-against a flight before the effects rely on them.
+never sent as 0: no cannon is not an empty cannon.
+
+**Flown 2026-12-09** in the F-16C with the script installed and every line
+logged: runway, takeoff, gear up, speedbrake, a cannon burst, one store
+released, steady AoA, a pause, landing. AoA is in degrees (3 to 16 in
+flight). The nose strut is at `gear.nose`, as the export docs place it;
+SimAppPro reads `gear.main.nose`, which does not exist, so its effects never
+see the nose strut. The script still falls back to that path for a module
+that might use it. At touchdown the main struts went from 0 first, the nose
+after. The cannon dropped 2 rounds a line, 510 to 482 in a quarter second.
+Nothing came during the pause. Lines arrived every 22 ms (median): one goes
+out on the first frame after each 20 ms tick.
 
 **Nothing is sent** while the mission is paused (sim time stands still),
 without an aircraft (dead, spectating, between slots), or when the server
@@ -59,6 +67,22 @@ The inputs are every one SimAppPro's effects can read (its
 so an effect a user turns on in SimAppPro works here too. `stores` stands in
 for SimAppPro's whole station list: SimAppPro triggers weapon release on any
 station's count or container changing, and a release lowers the total.
+
+## Logs
+
+Haptics keeps its own logs, out of `dcs-signal.log`, by that log's rules:
+this session's file and the one before it as `.bak`, and a cap past which
+the session rolls over into the same pair, so nothing grows without end.
+
+| File | Written by | Cap |
+|---|---|---|
+| `Saved Games\DCS\Logs\dsc-haptics.log` | the script: start, stop, each distinct error once | 1 MB |
+| `dcs-signal-haptics.log`, beside `dcs-signal.log` | the converter: grips found, the box, the profile loaded, lines starting and stopping, effects firing (one line a second each, as the main log throttles gauges) | 10 MB |
+
+A session is one mission for the script, which DCS loads afresh with
+`Export.lua` each time, and one run for the converter. The main log says
+only whether haptics is on and where its log is. The converter's file is
+written by a second instance of the main log's writer, not a copy of it.
 
 ## Why it is shaped this way
 

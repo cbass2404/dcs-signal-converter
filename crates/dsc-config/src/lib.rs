@@ -19,6 +19,7 @@ pub mod merge;
 pub mod nightly_only;
 pub mod pages;
 pub mod paths;
+pub mod release;
 pub mod settings;
 pub mod stored;
 pub mod user_devices;

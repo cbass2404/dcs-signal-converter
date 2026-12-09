@@ -326,7 +326,8 @@ A few more things the editor does:
   the press, so keep Ctrl with those keys unbound there, or pick Shift, Alt
   or a button on any of your controllers in Settings.
 - **Settings**, the gear at the top of the Profiles page, picks the window's
-  theme and the key or controller button held to swap pages, and holds
+  theme, the key or controller button held to swap pages and whether the
+  converter tells you about new releases, and holds
   Import profile... and Manage Converter.
 - **Manage Converter**, under the gear, is for the rare times the converter
   needs restarting. Saving a profile is not one of them. See below.
@@ -349,9 +350,16 @@ reasons behind each rule are in [docs/CONFIG.md](docs/CONFIG.md).
 
 ## Updating and uninstalling
 
-**Updates.** When a newer release is out, the editor shows a bar at the foot of
-the window linking to it. Close DCS, download the new installer and run it. It
-remembers your folders and asks nothing it asked before.
+**Updates.** When a newer release is out, a Windows notification says so after
+you close DCS, with **View release**, **Later** and **Skip this release**. Later,
+or ignoring it, asks again next time; Skip stays quiet until the release after
+that. To stop the converter checking GitHub at all, set **New releases** to
+**Don't check** in Settings. The editor also shows a bar at the foot of the
+window linking to the release.
+
+To update, download the new installer and run it with DCS closed. When it asks,
+keep **Do not uninstall**, which it picks for you: your folders are remembered,
+nothing it asked before is asked again, and a taskbar pin stays pinned.
 
 **Your changes are kept.** An update adds new profiles and rows for new panels on
 its own, but never rewrites a lamp you have changed. When a release fixes a

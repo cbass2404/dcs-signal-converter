@@ -621,6 +621,10 @@ export type Theme = "system" | "light" | "dark";
 export interface Settings {
   page_modifier: PageModifier;
   theme: Theme;
+  /** The converter asks GitHub for a newer release and says so when DCS closes. */
+  release_check: boolean;
+  /** The release skipped from the converter's notice, passed back untouched. */
+  skipped_release?: string | null;
 }
 
 export interface SettingsView extends Settings {

@@ -2267,8 +2267,10 @@ the keyboard held at that moment. It only reads.
   one is free depends on how DCS is bound on that PC, not on the aircraft.
   It is `page_modifier` in `settings.json`, beside the `profiles` and
   `pages` folders (in development, `data/settings.json`, untracked), chosen
-  under the gear on the Profiles page. The window's theme is kept there too.
-  A missing file is every default; one that will not read is named in the
+  under the gear on the Profiles page. The window's theme is kept there too,
+  and so is the converter's release check: `release_check` (default `true`)
+  turns it off, and `skipped_release` holds the one version the user chose
+  to skip from its notice. A missing file is every default; one that will not read is named in the
   log and the defaults apply. A running converter reads a change within half
   a second, as it does a saved profile.
 

@@ -60,6 +60,11 @@ jobs:
       - name: Versions agree with VERSION.md
         run: python tools/version.py --check
 
+      # The installer is built from a copy of Tauri's NSIS template. A Tauri
+      # CLI update without regenerating it would quietly miss upstream fixes.
+      - name: Installer template matches the Tauri CLI
+        run: python tools/nsis_template.py --check
+
       # A dev checkout flies data/defaults, so a board bound while testing
       # lands in a shipped default, which every other user's copy then refuses.
       - name: No test boards in the shipped devices or defaults

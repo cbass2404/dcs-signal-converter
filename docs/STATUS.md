@@ -1,6 +1,6 @@
 # Project status
 
-Written 2026-09-16, last updated 2026-12-08. Enough context to resume cold.
+Written 2026-09-16, last updated 2026-12-09. Enough context to resume cold.
 
 ## Resume here
 
@@ -1319,6 +1319,31 @@ links to it. Pre-releases count only while the running version is one.
 Offline or any other failure shows nothing. The backend builds and opens the
 URL itself (`explorer`), so the window still opens no URLs. `reqwest` with
 Windows' own TLS. Seen in the window 2026-09-20, against a published release.
+
+**Release notice from the converter, built 2026-12-09 (#197), not yet seen on
+a real exit.** The rules moved to `dsc-config::release` (blocking `reqwest`;
+the editor calls it through `spawn_blocking`), so both programs offer the same
+release. The daemon starts the check on a thread when it takes the lock, and
+only when `run` ends with `Ended::DcsClosed` does it offer: the panels and
+lock are let go by then, so a DCS restart gets a fresh daemon. It logs what
+it is about to do, closes the log (a newer daemon rotates it), then raises a
+toast (`dsc-cli/src/notify.rs`, `windows` 0.61, already in the tree through
+dsc-input) under the Start Menu shortcut's AppUserModelID, which Tauri's
+template sets to the bundle id. With no shortcut (dev, `/NS`) Windows knows no
+such app and the log says so. It waits up to 10 minutes; the toast expires
+from the Action Center at the same moment. Dismissed or ignored is Later.
+Startup was rejected for the notice: mission load, often full screen or in VR,
+where Focus Assist hides it. `settings.json` gained `release_check` and
+`skipped_release`; the editor's bar still shows a skipped release, since it
+asks nothing.
+
+**Installer template copy, 2026-12-09 (#197).** An upgrade's "Uninstall
+before installing" runs Tauri's `UnpinShortcut`, so every update lost a taskbar
+pin. The reinstall page runs before any hook, so `editor/src-tauri/installer.nsi`
+is Tauri's template with "Do not uninstall" selected first on an upgrade, made
+by `tools/nsis_template.py` from the locked `@tauri-apps/cli` version. CI's
+`--check` downloads it again and diffs, so a CLI bump without regenerating
+fails rather than quietly missing upstream fixes.
 
 To release: `tools\release.cmd`, adapted from the afterburner project. It
 runs only on `main` in step with origin, pushes nothing but the tag, and

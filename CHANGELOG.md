@@ -51,3 +51,9 @@ unless this says what moved.
   release installed, it now picks **Do not uninstall** for you. Uninstalling
   first unpinned the app from the taskbar on every update; installing over
   the old release still clears everything it shipped.
+- **The Orion Throttle Base II keeps its lights when you change grips.** Its
+  USB id changes with the grips fitted, and the converter knew it only with
+  both F-15EX handles on. It now knows it with any grips, or none. Removing a
+  grip takes effect at once. After fitting one, unplug the throttle's USB
+  cable and plug it back in: until then the throttle stops answering, in
+  SimAppPro too.

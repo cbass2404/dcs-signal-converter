@@ -80,7 +80,7 @@ impl Protocol for Tc {
     }
 
     fn is_connected(&self, spec: &DeviceSpec) -> Result<bool> {
-        Ok(self.theirs().any(|d| d.product_id() == spec.usb_pid))
+        Ok(self.theirs().any(|d| spec.usb_pid.contains(d.product_id())))
     }
 
     fn refresh(&mut self) -> Result<()> {
@@ -92,7 +92,7 @@ impl Protocol for Tc {
     fn open(&self, spec: &DeviceSpec, _displays: &DisplayCatalogue) -> Result<Box<dyn Panel>> {
         let info = self
             .theirs()
-            .find(|d| d.product_id() == spec.usb_pid)
+            .find(|d| spec.usb_pid.contains(d.product_id()))
             .with_context(|| format!("{} is not plugged in", spec.display_name))?;
         let dev = info
             .open_device(&self.api)

@@ -66,7 +66,7 @@ nothing to leave on, and says so in the table above.
 profile  A-10C                  15 set,  6 unset  for A-10C_2, A-10C
 profile  FA-18                  23 set,  1 unset  for EA-18G, FA-18C_hornet, FA-18E, FA-18F
 device   PTO2                   pid 0xbf05
-device   Orion Throttle Base II pid 0xbd64
+device   Orion Throttle Base II pid 0xbe60|0xbd61|0xbd62|0xbd63|0xbd64|0xbd65|0xbe62|0xbe66|0xbe67
 device   MCDU Captain           pid 0xbb36  display MCDU
 keys     MCDU_Captain: reading 6 page key(s) on usage page 0x0001 usage 0x0004 while driven
 keys     CDU_Kneeboard: reading the keyboard's digits [1, 2, 3, 4, 5, 6] as its page keys while driven
@@ -80,6 +80,9 @@ Nothing happens until a cockpit is loaded. Once one is, whether you enter it
 after startup or were already flying, it names the aircraft and the profile it
 chose, then writes every LED once to match the cockpit. After that it writes
 only lamps whose signals change.
+
+A `device` line lists every USB id the panel answers to. A throttle base has
+one per set of grips fitted to it, so swapping a grip keeps it the same panel.
 
 A `keys` line names each panel whose page keys are read and the modifier
 that counts, from `settings.json` (see "Swapping" in [CONFIG.md](CONFIG.md)).

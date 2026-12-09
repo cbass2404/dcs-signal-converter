@@ -201,7 +201,7 @@
       "display_name": "Orion Throttle Base II",
       "product_name": "WINCTRL Orion Throttle Base II",
       "protocol": "wctrl",
-      "usb_pid": 48484,
+      "usb_pid": [48736, 48481, 48482, 48483, 48484, 48485, 48738, 48742, 48743],
       "parts": [
         {
           "part_id": 48736,
@@ -248,7 +248,7 @@
         }
       ],
       "_notes": [
-        "One USB interface, three parts, all answering a broadcast heartbeat. usb_pid 48484 (0xbd64) is the composite enumeration for base + these handles and changes if different handles are fitted, so parts are discovered rather than trusted from the PID.",
+        "One USB interface, three parts, all answering a broadcast heartbeat. The USB pid changes with the grips fitted: 0xbe60 alone, 0xbd64 with both F15EX handles. usb_pid lists every Orion II combination in SimAppPro's own table (base alone; F15EX L, F15EX R, F15 R, F15EX L+R, F15EX L + F15 R; F18 HANDLE; CGRIP-KA50; TGRIP-F16), so a grip swap keeps it one device. Only 0xbd64 is seen on hardware. Parts are discovered rather than trusted from the pid.",
         "Handle LED inventories are unknown and left empty rather than guessed.",
         "Verified 2026-09-16 on hardware and against a SimAppPro HID capture. Index 0 is a dimmer; indices 1 and 2 are binary indicators - SimAppPro only ever sends 0 or 1 to them.",
         "Index 0 (Backlight) governs the BRIGHTNESS of indices 1 and 2, but does not gate them: with Backlight at 0 the A/A and A/G lamps are still lit, just very dim. Brightness rises with Backlight. So a profile that binds A/A without binding Backlight yields a visible but very dim lamp, not a dead one.",

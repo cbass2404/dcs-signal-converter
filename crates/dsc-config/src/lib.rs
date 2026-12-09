@@ -882,6 +882,72 @@ fn default_protocol() -> String {
     DEFAULT_PROTOCOL.to_string()
 }
 
+/// The USB product ids one device can enumerate under, any of which is it.
+///
+/// Most devices have one. A throttle base takes a different id for every set
+/// of grips fitted to it (the Orion II is `0xbe60` alone and `0xbd64` with
+/// both F-15EX handles), and swapping a grip re-enumerates it under the new
+/// one while DCS runs. Listing them all keeps it one device, so its lamps,
+/// which belong to the base's part, follow it through a swap.
+///
+/// Written in a device file as one number or a list of them. One reads back
+/// as a number, so a file nobody lists ids in never changes shape.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UsbPids(Vec<u16>);
+
+impl UsbPids {
+    pub fn one(pid: u16) -> Self {
+        UsbPids(vec![pid])
+    }
+
+    pub fn contains(&self, pid: u16) -> bool {
+        self.0.contains(&pid)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = u16> + '_ {
+        self.0.iter().copied()
+    }
+}
+
+impl std::fmt::Display for UsbPids {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for (i, pid) in self.0.iter().enumerate() {
+            if i > 0 {
+                f.write_str("|")?;
+            }
+            write!(f, "0x{pid:04x}")?;
+        }
+        Ok(())
+    }
+}
+
+impl Serialize for UsbPids {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> std::result::Result<S::Ok, S::Error> {
+        match self.0.as_slice() {
+            [one] => s.serialize_u16(*one),
+            many => many.serialize(s),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for UsbPids {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Form {
+            One(u16),
+            Many(Vec<u16>),
+        }
+        match Form::deserialize(d)? {
+            Form::One(pid) => Ok(UsbPids::one(pid)),
+            Form::Many(pids) if pids.is_empty() => {
+                Err(serde::de::Error::custom("usb_pid lists no product id"))
+            }
+            Form::Many(pids) => Ok(UsbPids(pids)),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeviceSpec {
     pub key: String,
@@ -898,7 +964,7 @@ pub struct DeviceSpec {
     /// from a newer release still drives the panels it can.
     #[serde(default = "default_protocol")]
     pub protocol: String,
-    pub usb_pid: u16,
+    pub usb_pid: UsbPids,
     pub parts: Vec<Part>,
     /// The panel's own keys, by the number Windows gives them. Nothing outside
     /// this entry knows a number: a page key, or anything else that reads a
@@ -5941,6 +6007,24 @@ mod tests {
         )
         .expect("a device without a protocol still parses");
         assert_eq!(spec.protocol, DEFAULT_PROTOCOL);
+    }
+
+    /// A device file may give one product id or a list, and one id writes
+    /// back as a number, so files written before lists existed keep their
+    /// shape when the editor saves them.
+    #[test]
+    fn usb_pid_is_one_number_or_a_list() {
+        let one: UsbPids = serde_json::from_str("48484").unwrap();
+        assert_eq!(one, UsbPids::one(0xbd64));
+        assert_eq!(serde_json::to_string(&one).unwrap(), "48484");
+
+        let many: UsbPids = serde_json::from_str("[48736, 48484]").unwrap();
+        assert!(many.contains(0xbe60) && many.contains(0xbd64));
+        assert!(!many.contains(0xbe62));
+        assert_eq!(serde_json::to_string(&many).unwrap(), "[48736,48484]");
+        assert_eq!(many.to_string(), "0xbe60|0xbd64");
+
+        assert!(serde_json::from_str::<UsbPids>("[]").is_err());
     }
 
     /// Parses the real inventory, so a change to `data/devices` that the

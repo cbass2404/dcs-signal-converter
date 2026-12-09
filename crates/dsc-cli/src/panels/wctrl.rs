@@ -62,7 +62,7 @@ impl Protocol for Wctrl {
     fn is_connected(&self, spec: &DeviceSpec) -> Result<bool> {
         Ok(wctrl_hid::enumerate(&self.api)
             .iter()
-            .any(|d| d.product_id == spec.usb_pid))
+            .any(|d| spec.usb_pid.contains(d.product_id)))
     }
 
     fn refresh(&mut self) -> Result<()> {
@@ -72,7 +72,14 @@ impl Protocol for Wctrl {
     }
 
     fn open(&self, spec: &DeviceSpec, displays: &DisplayCatalogue) -> Result<Box<dyn Panel>> {
-        let dev = Device::open(&self.api, spec.usb_pid)
+        // Whichever of its ids it is plugged in under: a throttle base's
+        // changes with the grips fitted to it.
+        let pid = wctrl_hid::enumerate(&self.api)
+            .iter()
+            .map(|d| d.product_id)
+            .find(|p| spec.usb_pid.contains(*p))
+            .with_context(|| format!("{} is not plugged in", spec.display_name))?;
+        let dev = Device::open(&self.api, pid)
             .with_context(|| format!("opening {}", spec.display_name))?;
         Ok(Box::new(WctrlPanel {
             dev,

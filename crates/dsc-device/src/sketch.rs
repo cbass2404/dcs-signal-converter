@@ -290,7 +290,7 @@ pub fn spec(name: &str, place: SerialPlace, outputs: &[Output]) -> Result<Device
         display_name: name.to_string(),
         product_name: name.to_string(),
         protocol: SKETCH_PROTOCOL.to_string(),
-        usb_pid: place.pid,
+        usb_pid: dsc_config::UsbPids::one(place.pid),
         parts: vec![Part {
             part_id: 0,
             name: name.to_string(),

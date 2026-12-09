@@ -654,7 +654,7 @@ fn mcdu_test(
     let part = inventory
         .devices
         .iter()
-        .find(|d| d.usb_pid == pid)
+        .find(|d| d.usb_pid.contains(pid))
         .with_context(|| format!("no device with pid {pid:#06x} in {}", devices.display()))?
         .part_with_display(&display.key)
         .with_context(|| format!("pid {pid:#06x} has no {} screen", display.key))?
@@ -3551,7 +3551,7 @@ fn run(
         }
         let glass: Vec<&str> = spec.displays().map(|(_, k)| k).collect();
         kept!(
-            "device   {:<22} pid 0x{:04x}{}",
+            "device   {:<22} pid {}{}",
             spec.display_name,
             spec.usb_pid,
             if glass.is_empty() {

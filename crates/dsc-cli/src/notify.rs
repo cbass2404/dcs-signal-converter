@@ -2,9 +2,10 @@
 //!
 //! Raised under the AppUserModelID the installer stamps on the Start Menu
 //! shortcut (Tauri's template sets the bundle identifier), so Windows shows it
-//! with the program's name and icon. Without that shortcut, a development run
-//! or an install made with no shortcuts, Windows knows no such app and the
-//! notice is not shown.
+//! with the program's name and icon. Without that shortcut (an install made
+//! with no shortcuts) Windows drops the notice, and the wait runs out as for
+//! one that was ignored. That cannot be told apart beforehand: Windows gives
+//! the same answer for an app it knows but that has never shown a notice.
 //!
 //! The buttons reach only a process that is still running, so the caller waits
 //! here for an answer, and it must have released the panels and the
@@ -73,7 +74,7 @@ pub struct Notice {
 #[cfg(windows)]
 impl Notice {
     /// Prepare a notice, failing if Windows would not show it: notifications
-    /// turned off for the app or for the PC, or no shortcut to name the app.
+    /// turned off for the app, for the PC or by policy.
     /// Asked before showing, so the reason can go in the log while the caller
     /// still has one.
     pub fn new(latest: &str, current: &str) -> Result<Notice, String> {
@@ -95,8 +96,12 @@ impl Notice {
                 return Err("notifications are turned off in Windows".into())
             }
             Ok(_) => return Err("notifications are turned off by policy".into()),
-            // What Windows says when no shortcut carries the AppUserModelID.
-            Err(e) => return Err(format!("Windows does not know {APP_ID}: {e}")),
+            // Element not found: an app that has never shown a notice has no
+            // settings entry yet, and the first notice makes one. Seen
+            // 2026-12-09 with the shortcut registered. It also cannot tell a
+            // missing shortcut apart, so show it either way; one Windows
+            // drops is waited out like an ignored one.
+            Err(_) => {}
         }
         Ok(Notice {
             notifier,

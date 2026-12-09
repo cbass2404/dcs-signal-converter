@@ -1320,8 +1320,10 @@ Offline or any other failure shows nothing. The backend builds and opens the
 URL itself (`explorer`), so the window still opens no URLs. `reqwest` with
 Windows' own TLS. Seen in the window 2026-09-20, against a published release.
 
-**Release notice from the converter, built 2026-12-09 (#197), not yet seen on
-a real exit.** The rules moved to `dsc-config::release` (blocking `reqwest`;
+**Release notice from the converter, built and tested 2026-12-09 (#197).**
+All three buttons reached the running process (the ignored
+`show_a_real_notice` test), with no COM activator registered, and on a real
+DCS exit the notice showed and View release opened the page. The rules moved to `dsc-config::release` (blocking `reqwest`;
 the editor calls it through `spawn_blocking`), so both programs offer the same
 release. The daemon starts the check on a thread when it takes the lock, and
 only when `run` ends with `Ended::DcsClosed` does it offer: the panels and
@@ -1329,8 +1331,10 @@ lock are let go by then, so a DCS restart gets a fresh daemon. It logs what
 it is about to do, closes the log (a newer daemon rotates it), then raises a
 toast (`dsc-cli/src/notify.rs`, `windows` 0.61, already in the tree through
 dsc-input) under the Start Menu shortcut's AppUserModelID, which Tauri's
-template sets to the bundle id. With no shortcut (dev, `/NS`) Windows knows no
-such app and the log says so. It waits up to 10 minutes; the toast expires
+template sets to the bundle id. `ToastNotifier.Setting()` fails with Element
+not found (0x80070490) for an app that has never shown a notice, shortcut or
+not (seen 2026-12-09), so only a definite "off" skips the notice; with no
+shortcut (`/NS`) Windows drops it and the wait runs out. It waits up to 10 minutes; the toast expires
 from the Action Center at the same moment. Dismissed or ignored is Later.
 Startup was rejected for the notice: mission load, often full screen or in VR,
 where Focus Assist hides it. `settings.json` gained `release_check` and
@@ -1343,7 +1347,9 @@ pin. The reinstall page runs before any hook, so `editor/src-tauri/installer.nsi
 is Tauri's template with "Do not uninstall" selected first on an upgrade, made
 by `tools/nsis_template.py` from the locked `@tauri-apps/cli` version. CI's
 `--check` downloads it again and diffs, so a CLI bump without regenerating
-fails rather than quietly missing upstream fixes.
+fails rather than quietly missing upstream fixes. Tested 2026-12-09 on a local
+build over an installed beta.019: "Do not uninstall" came up selected and the
+taskbar pin survived.
 
 To release: `tools\release.cmd`, adapted from the afterburner project. It
 runs only on `main` in step with origin, pushes nothing but the tag, and

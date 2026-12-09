@@ -1,0 +1,62 @@
+{
+  "fixture": "landing-1of2-plain",
+  "page": "TOLD_LANDING_1",
+  "lines": [
+    {
+      "text": "       LANDING DATA   1/2",
+      "style": "......................sss"
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": " FLAPS     0  50  100 MAX",
+      "style": ".sssss.....s..ss..sss.sss"
+    },
+    {
+      "text": "             SPEEDS      ",
+      "style": ".............ssssss......"
+    },
+    {
+      "text": "   APP    153 135 126 ---",
+      "style": "...sss....sss.sss.sss.sss"
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "   THR    143 125 116  99",
+      "style": "...sss....sss.sss.sss..ss"
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "   TD     137 119 110  93",
+      "style": "...ss.....sss.sss.sss..ss"
+    },
+    {
+      "text": " GWT           SFC WINDS ",
+      "style": ".sss...........sss.sssss."
+    },
+    {
+      "text": "112.1        ---°/-----KT",
+      "style": "sssss...................."
+    },
+    {
+      "text": "          UGKS/09        ",
+      "style": "..........sssssss........"
+    },
+    {
+      "text": "<TOLD INIT      T/O DATA>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

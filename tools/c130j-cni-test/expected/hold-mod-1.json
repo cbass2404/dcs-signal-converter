@@ -1,0 +1,62 @@
+{
+  "fixture": "hold-mod-1",
+  "page": "HOLD",
+  "lines": [
+    {
+      "text": "1      MOD RTE 1 HOLD    ",
+      "style": "s........................"
+    },
+    {
+      "text": " LBL/IDENT   SPD/TGT ALT ",
+      "style": ".sssssssss...sssssss.sss."
+    },
+    {
+      "text": "*PPOS           195/04980",
+      "style": "........................."
+    },
+    {
+      "text": " QUAD/RADIAL     HOLD FF ",
+      "style": ".sssssssssss.....ssss.ss."
+    },
+    {
+      "text": "E /217°         3000LB/HR",
+      "style": "s.sssss.........sssssssss"
+    },
+    {
+      "text": " INBD CRS/DIR    FIX ETA ",
+      "style": ".ssss.sssssss....sss.sss."
+    },
+    {
+      "text": "037°/R TURN       1831:53",
+      "style": "ssssss.ssss.............."
+    },
+    {
+      "text": " LEG TIME      ENTRY/CRS ",
+      "style": ".sss.ssss......sssssssss."
+    },
+    {
+      "text": "01:00         DIRECT/037°",
+      "style": "sssss.........sssssssssss"
+    },
+    {
+      "text": " LEG DIST     HOLD AVAIL ",
+      "style": ".sss.ssss.....ssss.sssss."
+    },
+    {
+      "text": " 3.5NM                   ",
+      "style": ".sssss..................."
+    },
+    {
+      "text": "-------------------------",
+      "style": "........................."
+    },
+    {
+      "text": "ERASE         DELETE HOLD",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

@@ -1,0 +1,1436 @@
+{
+  "PLT Communication/Navigation/Identification Management Unit": {
+    "PLT_CNI_LINE1": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 1",
+      "identifier": "PLT_CNI_LINE1",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61440,
+          "address_identifier": "C_130J_PLT_CNI_LINE1_A",
+          "description": "Pilot CNI-MU Line 1",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE1_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 1 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE1_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61466,
+          "address_identifier": "C_130J_PLT_CNI_LINE1_FORMAT_A",
+          "description": "Pilot CNI-MU Line 1 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE2": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 2",
+      "identifier": "PLT_CNI_LINE2",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61492,
+          "address_identifier": "C_130J_PLT_CNI_LINE2_A",
+          "description": "Pilot CNI-MU Line 2",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE2_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 2 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE2_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61518,
+          "address_identifier": "C_130J_PLT_CNI_LINE2_FORMAT_A",
+          "description": "Pilot CNI-MU Line 2 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE3": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 3",
+      "identifier": "PLT_CNI_LINE3",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61544,
+          "address_identifier": "C_130J_PLT_CNI_LINE3_A",
+          "description": "Pilot CNI-MU Line 3",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE3_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 3 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE3_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61570,
+          "address_identifier": "C_130J_PLT_CNI_LINE3_FORMAT_A",
+          "description": "Pilot CNI-MU Line 3 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE4": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 4",
+      "identifier": "PLT_CNI_LINE4",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61596,
+          "address_identifier": "C_130J_PLT_CNI_LINE4_A",
+          "description": "Pilot CNI-MU Line 4",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE4_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 4 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE4_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61622,
+          "address_identifier": "C_130J_PLT_CNI_LINE4_FORMAT_A",
+          "description": "Pilot CNI-MU Line 4 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE5": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 5",
+      "identifier": "PLT_CNI_LINE5",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61648,
+          "address_identifier": "C_130J_PLT_CNI_LINE5_A",
+          "description": "Pilot CNI-MU Line 5",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE5_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 5 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE5_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61674,
+          "address_identifier": "C_130J_PLT_CNI_LINE5_FORMAT_A",
+          "description": "Pilot CNI-MU Line 5 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE6": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 6",
+      "identifier": "PLT_CNI_LINE6",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61700,
+          "address_identifier": "C_130J_PLT_CNI_LINE6_A",
+          "description": "Pilot CNI-MU Line 6",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE6_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 6 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE6_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61726,
+          "address_identifier": "C_130J_PLT_CNI_LINE6_FORMAT_A",
+          "description": "Pilot CNI-MU Line 6 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE7": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 7",
+      "identifier": "PLT_CNI_LINE7",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61752,
+          "address_identifier": "C_130J_PLT_CNI_LINE7_A",
+          "description": "Pilot CNI-MU Line 7",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE7_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 7 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE7_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61778,
+          "address_identifier": "C_130J_PLT_CNI_LINE7_FORMAT_A",
+          "description": "Pilot CNI-MU Line 7 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE8": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 8",
+      "identifier": "PLT_CNI_LINE8",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61804,
+          "address_identifier": "C_130J_PLT_CNI_LINE8_A",
+          "description": "Pilot CNI-MU Line 8",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE8_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 8 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE8_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61830,
+          "address_identifier": "C_130J_PLT_CNI_LINE8_FORMAT_A",
+          "description": "Pilot CNI-MU Line 8 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE9": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 9",
+      "identifier": "PLT_CNI_LINE9",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61856,
+          "address_identifier": "C_130J_PLT_CNI_LINE9_A",
+          "description": "Pilot CNI-MU Line 9",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE9_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 9 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE9_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61882,
+          "address_identifier": "C_130J_PLT_CNI_LINE9_FORMAT_A",
+          "description": "Pilot CNI-MU Line 9 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE10": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 10",
+      "identifier": "PLT_CNI_LINE10",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61908,
+          "address_identifier": "C_130J_PLT_CNI_LINE10_A",
+          "description": "Pilot CNI-MU Line 10",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE10_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 10 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE10_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61934,
+          "address_identifier": "C_130J_PLT_CNI_LINE10_FORMAT_A",
+          "description": "Pilot CNI-MU Line 10 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE11": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 11",
+      "identifier": "PLT_CNI_LINE11",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61960,
+          "address_identifier": "C_130J_PLT_CNI_LINE11_A",
+          "description": "Pilot CNI-MU Line 11",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE11_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 11 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE11_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 61986,
+          "address_identifier": "C_130J_PLT_CNI_LINE11_FORMAT_A",
+          "description": "Pilot CNI-MU Line 11 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE12": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 12",
+      "identifier": "PLT_CNI_LINE12",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62012,
+          "address_identifier": "C_130J_PLT_CNI_LINE12_A",
+          "description": "Pilot CNI-MU Line 12",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE12_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 12 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE12_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62038,
+          "address_identifier": "C_130J_PLT_CNI_LINE12_FORMAT_A",
+          "description": "Pilot CNI-MU Line 12 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE13": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 13",
+      "identifier": "PLT_CNI_LINE13",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62064,
+          "address_identifier": "C_130J_PLT_CNI_LINE13_A",
+          "description": "Pilot CNI-MU Line 13",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE13_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 13 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE13_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62090,
+          "address_identifier": "C_130J_PLT_CNI_LINE13_FORMAT_A",
+          "description": "Pilot CNI-MU Line 13 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE14": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 14",
+      "identifier": "PLT_CNI_LINE14",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62116,
+          "address_identifier": "C_130J_PLT_CNI_LINE14_A",
+          "description": "Pilot CNI-MU Line 14",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "PLT_CNI_LINE14_FORMAT": {
+      "category": "PLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Pilot CNI-MU Line 14 Format (i=inverse, b=big)",
+      "identifier": "PLT_CNI_LINE14_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62142,
+          "address_identifier": "C_130J_PLT_CNI_LINE14_FORMAT_A",
+          "description": "Pilot CNI-MU Line 14 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "CPLT Communication/Navigation/Identification Management Unit": {
+    "CPLT_CNI_LINE1": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 1",
+      "identifier": "CPLT_CNI_LINE1",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62168,
+          "address_identifier": "C_130J_CPLT_CNI_LINE1_A",
+          "description": "Copilot CNI-MU Line 1",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE1_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 1 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE1_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62194,
+          "address_identifier": "C_130J_CPLT_CNI_LINE1_FORMAT_A",
+          "description": "Copilot CNI-MU Line 1 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE2": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 2",
+      "identifier": "CPLT_CNI_LINE2",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62220,
+          "address_identifier": "C_130J_CPLT_CNI_LINE2_A",
+          "description": "Copilot CNI-MU Line 2",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE2_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 2 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE2_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62246,
+          "address_identifier": "C_130J_CPLT_CNI_LINE2_FORMAT_A",
+          "description": "Copilot CNI-MU Line 2 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE3": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 3",
+      "identifier": "CPLT_CNI_LINE3",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62272,
+          "address_identifier": "C_130J_CPLT_CNI_LINE3_A",
+          "description": "Copilot CNI-MU Line 3",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE3_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 3 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE3_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62298,
+          "address_identifier": "C_130J_CPLT_CNI_LINE3_FORMAT_A",
+          "description": "Copilot CNI-MU Line 3 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE4": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 4",
+      "identifier": "CPLT_CNI_LINE4",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62324,
+          "address_identifier": "C_130J_CPLT_CNI_LINE4_A",
+          "description": "Copilot CNI-MU Line 4",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE4_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 4 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE4_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62350,
+          "address_identifier": "C_130J_CPLT_CNI_LINE4_FORMAT_A",
+          "description": "Copilot CNI-MU Line 4 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE5": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 5",
+      "identifier": "CPLT_CNI_LINE5",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62376,
+          "address_identifier": "C_130J_CPLT_CNI_LINE5_A",
+          "description": "Copilot CNI-MU Line 5",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE5_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 5 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE5_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62402,
+          "address_identifier": "C_130J_CPLT_CNI_LINE5_FORMAT_A",
+          "description": "Copilot CNI-MU Line 5 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE6": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 6",
+      "identifier": "CPLT_CNI_LINE6",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62428,
+          "address_identifier": "C_130J_CPLT_CNI_LINE6_A",
+          "description": "Copilot CNI-MU Line 6",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE6_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 6 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE6_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62454,
+          "address_identifier": "C_130J_CPLT_CNI_LINE6_FORMAT_A",
+          "description": "Copilot CNI-MU Line 6 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE7": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 7",
+      "identifier": "CPLT_CNI_LINE7",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62480,
+          "address_identifier": "C_130J_CPLT_CNI_LINE7_A",
+          "description": "Copilot CNI-MU Line 7",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE7_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 7 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE7_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62506,
+          "address_identifier": "C_130J_CPLT_CNI_LINE7_FORMAT_A",
+          "description": "Copilot CNI-MU Line 7 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE8": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 8",
+      "identifier": "CPLT_CNI_LINE8",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62532,
+          "address_identifier": "C_130J_CPLT_CNI_LINE8_A",
+          "description": "Copilot CNI-MU Line 8",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE8_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 8 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE8_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62558,
+          "address_identifier": "C_130J_CPLT_CNI_LINE8_FORMAT_A",
+          "description": "Copilot CNI-MU Line 8 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE9": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 9",
+      "identifier": "CPLT_CNI_LINE9",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62584,
+          "address_identifier": "C_130J_CPLT_CNI_LINE9_A",
+          "description": "Copilot CNI-MU Line 9",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE9_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 9 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE9_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62610,
+          "address_identifier": "C_130J_CPLT_CNI_LINE9_FORMAT_A",
+          "description": "Copilot CNI-MU Line 9 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE10": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 10",
+      "identifier": "CPLT_CNI_LINE10",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62636,
+          "address_identifier": "C_130J_CPLT_CNI_LINE10_A",
+          "description": "Copilot CNI-MU Line 10",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE10_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 10 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE10_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62662,
+          "address_identifier": "C_130J_CPLT_CNI_LINE10_FORMAT_A",
+          "description": "Copilot CNI-MU Line 10 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE11": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 11",
+      "identifier": "CPLT_CNI_LINE11",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62688,
+          "address_identifier": "C_130J_CPLT_CNI_LINE11_A",
+          "description": "Copilot CNI-MU Line 11",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE11_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 11 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE11_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62714,
+          "address_identifier": "C_130J_CPLT_CNI_LINE11_FORMAT_A",
+          "description": "Copilot CNI-MU Line 11 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE12": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 12",
+      "identifier": "CPLT_CNI_LINE12",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62740,
+          "address_identifier": "C_130J_CPLT_CNI_LINE12_A",
+          "description": "Copilot CNI-MU Line 12",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE12_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 12 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE12_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62766,
+          "address_identifier": "C_130J_CPLT_CNI_LINE12_FORMAT_A",
+          "description": "Copilot CNI-MU Line 12 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE13": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 13",
+      "identifier": "CPLT_CNI_LINE13",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62792,
+          "address_identifier": "C_130J_CPLT_CNI_LINE13_A",
+          "description": "Copilot CNI-MU Line 13",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE13_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 13 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE13_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62818,
+          "address_identifier": "C_130J_CPLT_CNI_LINE13_FORMAT_A",
+          "description": "Copilot CNI-MU Line 13 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE14": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 14",
+      "identifier": "CPLT_CNI_LINE14",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62844,
+          "address_identifier": "C_130J_CPLT_CNI_LINE14_A",
+          "description": "Copilot CNI-MU Line 14",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "CPLT_CNI_LINE14_FORMAT": {
+      "category": "CPLT Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Copilot CNI-MU Line 14 Format (i=inverse, b=big)",
+      "identifier": "CPLT_CNI_LINE14_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62870,
+          "address_identifier": "C_130J_CPLT_CNI_LINE14_FORMAT_A",
+          "description": "Copilot CNI-MU Line 14 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "AUG Communication/Navigation/Identification Management Unit": {
+    "AUG_CNI_LINE1": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 1",
+      "identifier": "AUG_CNI_LINE1",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62896,
+          "address_identifier": "C_130J_AUG_CNI_LINE1_A",
+          "description": "Aug Crew CNI-MU Line 1",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE1_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 1 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE1_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62922,
+          "address_identifier": "C_130J_AUG_CNI_LINE1_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 1 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE2": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 2",
+      "identifier": "AUG_CNI_LINE2",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62948,
+          "address_identifier": "C_130J_AUG_CNI_LINE2_A",
+          "description": "Aug Crew CNI-MU Line 2",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE2_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 2 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE2_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 62974,
+          "address_identifier": "C_130J_AUG_CNI_LINE2_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 2 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE3": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 3",
+      "identifier": "AUG_CNI_LINE3",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63000,
+          "address_identifier": "C_130J_AUG_CNI_LINE3_A",
+          "description": "Aug Crew CNI-MU Line 3",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE3_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 3 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE3_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63026,
+          "address_identifier": "C_130J_AUG_CNI_LINE3_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 3 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE4": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 4",
+      "identifier": "AUG_CNI_LINE4",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63052,
+          "address_identifier": "C_130J_AUG_CNI_LINE4_A",
+          "description": "Aug Crew CNI-MU Line 4",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE4_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 4 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE4_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63078,
+          "address_identifier": "C_130J_AUG_CNI_LINE4_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 4 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE5": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 5",
+      "identifier": "AUG_CNI_LINE5",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63104,
+          "address_identifier": "C_130J_AUG_CNI_LINE5_A",
+          "description": "Aug Crew CNI-MU Line 5",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE5_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 5 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE5_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63130,
+          "address_identifier": "C_130J_AUG_CNI_LINE5_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 5 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE6": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 6",
+      "identifier": "AUG_CNI_LINE6",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63156,
+          "address_identifier": "C_130J_AUG_CNI_LINE6_A",
+          "description": "Aug Crew CNI-MU Line 6",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE6_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 6 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE6_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63182,
+          "address_identifier": "C_130J_AUG_CNI_LINE6_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 6 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE7": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 7",
+      "identifier": "AUG_CNI_LINE7",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63208,
+          "address_identifier": "C_130J_AUG_CNI_LINE7_A",
+          "description": "Aug Crew CNI-MU Line 7",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE7_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 7 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE7_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63234,
+          "address_identifier": "C_130J_AUG_CNI_LINE7_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 7 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE8": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 8",
+      "identifier": "AUG_CNI_LINE8",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63260,
+          "address_identifier": "C_130J_AUG_CNI_LINE8_A",
+          "description": "Aug Crew CNI-MU Line 8",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE8_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 8 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE8_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63286,
+          "address_identifier": "C_130J_AUG_CNI_LINE8_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 8 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE9": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 9",
+      "identifier": "AUG_CNI_LINE9",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63312,
+          "address_identifier": "C_130J_AUG_CNI_LINE9_A",
+          "description": "Aug Crew CNI-MU Line 9",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE9_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 9 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE9_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63338,
+          "address_identifier": "C_130J_AUG_CNI_LINE9_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 9 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE10": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 10",
+      "identifier": "AUG_CNI_LINE10",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63364,
+          "address_identifier": "C_130J_AUG_CNI_LINE10_A",
+          "description": "Aug Crew CNI-MU Line 10",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE10_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 10 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE10_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63390,
+          "address_identifier": "C_130J_AUG_CNI_LINE10_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 10 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE11": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 11",
+      "identifier": "AUG_CNI_LINE11",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63416,
+          "address_identifier": "C_130J_AUG_CNI_LINE11_A",
+          "description": "Aug Crew CNI-MU Line 11",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE11_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 11 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE11_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63442,
+          "address_identifier": "C_130J_AUG_CNI_LINE11_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 11 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE12": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 12",
+      "identifier": "AUG_CNI_LINE12",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63468,
+          "address_identifier": "C_130J_AUG_CNI_LINE12_A",
+          "description": "Aug Crew CNI-MU Line 12",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE12_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 12 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE12_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63494,
+          "address_identifier": "C_130J_AUG_CNI_LINE12_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 12 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE13": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 13",
+      "identifier": "AUG_CNI_LINE13",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63520,
+          "address_identifier": "C_130J_AUG_CNI_LINE13_A",
+          "description": "Aug Crew CNI-MU Line 13",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE13_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 13 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE13_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63546,
+          "address_identifier": "C_130J_AUG_CNI_LINE13_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 13 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE14": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 14",
+      "identifier": "AUG_CNI_LINE14",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63572,
+          "address_identifier": "C_130J_AUG_CNI_LINE14_A",
+          "description": "Aug Crew CNI-MU Line 14",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    },
+    "AUG_CNI_LINE14_FORMAT": {
+      "category": "AUG Communication/Navigation/Identification Management Unit",
+      "control_type": "display",
+      "description": "Aug Crew CNI-MU Line 14 Format (i=inverse, b=big)",
+      "identifier": "AUG_CNI_LINE14_FORMAT",
+      "inputs": [],
+      "outputs": [
+        {
+          "address": 63598,
+          "address_identifier": "C_130J_AUG_CNI_LINE14_FORMAT_A",
+          "description": "Aug Crew CNI-MU Line 14 Format (i=inverse, b=big)",
+          "max_length": 25,
+          "suffix": "",
+          "type": "string"
+        }
+      ]
+    }
+  }
+}

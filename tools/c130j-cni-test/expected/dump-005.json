@@ -1,0 +1,62 @@
+{
+  "fixture": "dump-005",
+  "page": "IFF_1",
+  "lines": [
+    {
+      "text": "            IFF       1/3",
+      "style": "......................sss"
+    },
+    {
+      "text": " EMER              POWER ",
+      "style": ".ssss..............sssss."
+    },
+    {
+      "text": "OFF/ON             OFF/ON",
+      "style": "sss.ss.............sss.ss"
+    },
+    {
+      "text": " MODE S                  ",
+      "style": ".ssss.s.................."
+    },
+    {
+      "text": "ON/OUT           STBY/1/2",
+      "style": "ss.sss...........ssss.s.s"
+    },
+    {
+      "text": " CODE                    ",
+      "style": ".ssss...................."
+    },
+    {
+      "text": "11234576                 ",
+      "style": "ssssssss................."
+    },
+    {
+      "text": " MODE C                  ",
+      "style": ".ssss.s.................."
+    },
+    {
+      "text": "ON/OUT                   ",
+      "style": "ss.sss..................."
+    },
+    {
+      "text": " MODE 3                  ",
+      "style": ".ssss.s.................."
+    },
+    {
+      "text": "ON/OUT                   ",
+      "style": "ss.sss..................."
+    },
+    {
+      "text": " CODE/IDENT              ",
+      "style": ".ssss.sssss.............."
+    },
+    {
+      "text": "3422            MODE TEST",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

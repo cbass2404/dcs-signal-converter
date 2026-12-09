@@ -1,0 +1,62 @@
+{
+  "fixture": "dump-001",
+  "page": "POWER_UP",
+  "lines": [
+    {
+      "text": "1        POWER UP        ",
+      "style": "s........................"
+    },
+    {
+      "text": " NAV DB  C-130J-30 SP SW ",
+      "style": ".sss.ss..sssssssss.ss.ss."
+    },
+    {
+      "text": "GLOBAL         69.666-001",
+      "style": "ssssss.........ssssssssss"
+    },
+    {
+      "text": "12AUG10SEP25        DATE ",
+      "style": "ssssssssssss........ssss."
+    },
+    {
+      "text": "09SEP09OCT24      05APR20",
+      "style": "ssssssssssss............."
+    },
+    {
+      "text": "                    TIME ",
+      "style": "....................ssss."
+    },
+    {
+      "text": " ALIGN POS       1630:00Z",
+      "style": ".sssss.sss.......ssssssss"
+    },
+    {
+      "text": "-----                    ",
+      "style": "sssss...................."
+    },
+    {
+      "text": "               MSTR AV ON",
+      "style": "........................."
+    },
+    {
+      "text": "FOM 1                    ",
+      "style": "sss.s...................."
+    },
+    {
+      "text": "GPS/LAST/REF      AUTONAV",
+      "style": "sss.ssss.sss............."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "<DATA XFR        ROUTE 1>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

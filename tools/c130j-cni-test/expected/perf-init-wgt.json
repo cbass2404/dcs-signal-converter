@@ -1,0 +1,62 @@
+{
+  "fixture": "perf-init-wgt",
+  "page": "PERF_INIT_WGT",
+  "lines": [
+    {
+      "text": "1 PERF INIT WEIGHT 1  1/4",
+      "style": "s.....................sss"
+    },
+    {
+      "text": " BOW                TRIP ",
+      "style": ".sss................ssss."
+    },
+    {
+      "text": " 85.8                ☐☐.☐",
+      "style": ".ssss................ssss"
+    },
+    {
+      "text": "+PAYLOAD           FIXED ",
+      "style": "ssssssss...........sssss."
+    },
+    {
+      "text": "  0.0                 4.0",
+      "style": "..sss.................sss"
+    },
+    {
+      "text": "=WT W/O FUEL       % VAR ",
+      "style": "sss.sss.ssss.......s.sss."
+    },
+    {
+      "text": " 85.8      0/5/10/15  0.0",
+      "style": ".ssss......s.s.ss.ss..sss"
+    },
+    {
+      "text": "+FOB          4.0 +EXTRA ",
+      "style": "ssss..........sss.ssssss."
+    },
+    {
+      "text": " 26.1 SENSED             ",
+      "style": ".ssss.ssssss............."
+    },
+    {
+      "text": "=GROSS WT           =FOB ",
+      "style": "ssssss.ss...........ssss."
+    },
+    {
+      "text": "111.9           0512/26.1",
+      "style": "sssss...........sssssssss"
+    },
+    {
+      "text": "-------------------------",
+      "style": "........................."
+    },
+    {
+      "text": "<ROUTE 1      TOLD INDEX>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

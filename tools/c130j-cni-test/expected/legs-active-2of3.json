@@ -1,0 +1,62 @@
+{
+  "fixture": "legs-active-2of3",
+  "page": "LEGS_PROGRESS",
+  "lines": [
+    {
+      "text": "1       ACT LEGS 1    2/3",
+      "style": "s.....................sss"
+    },
+    {
+      "text": "DIR    243° 6.7NM 0002:01",
+      "style": "sss....ssss.sssss.sssssss"
+    },
+    {
+      "text": "W2             180/ 06562",
+      "style": "...............ssss.sssss"
+    },
+    {
+      "text": "DIR    319° 6.7NM 0003:34",
+      "style": "sss....ssss.sssss.sssssss"
+    },
+    {
+      "text": "W3             208/ 15000",
+      "style": "...............ssss.sssss"
+    },
+    {
+      "text": "DIR    036°  15NM 0006:54",
+      "style": "sss....ssss..ssss.sssssss"
+    },
+    {
+      "text": "W4             208/ 15000",
+      "style": "...............ssss.sssss"
+    },
+    {
+      "text": "DIR    044° 8.3NM 0008:48",
+      "style": "sss....ssss.sssss.sssssss"
+    },
+    {
+      "text": "W5             208/ 15000",
+      "style": "...............ssss.sssss"
+    },
+    {
+      "text": "DIR    088°  20NM 0013:18",
+      "style": "sss....ssss..ssss.sssssss"
+    },
+    {
+      "text": "W6             208/ 15000",
+      "style": "...............ssss.sssss"
+    },
+    {
+      "text": "-------------------------",
+      "style": "........................."
+    },
+    {
+      "text": "<PROGRESS        ROUTE 1>",
+      "style": "........................."
+    },
+    {
+      "text": "W2                       ",
+      "style": "........................."
+    }
+  ]
+}

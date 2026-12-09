@@ -1,0 +1,62 @@
+{
+  "fixture": "perf-init-des",
+  "page": "PERF_INIT_DES",
+  "lines": [
+    {
+      "text": "1 PERF INIT DESCENT 1 4/4",
+      "style": "s.....................sss"
+    },
+    {
+      "text": " DES SPD1                ",
+      "style": ".sss.ssss................"
+    },
+    {
+      "text": "214KT/FL290              ",
+      "style": "sssssssssss.............."
+    },
+    {
+      "text": " DES SPD2      TRANS LVL ",
+      "style": ".sss.ssss......sssss.sss."
+    },
+    {
+      "text": "226KT/FL260         18000",
+      "style": "sssssssssss.........sssss"
+    },
+    {
+      "text": " DES SPD3      DES ANGLE ",
+      "style": ".sss.ssss......sss.sssss."
+    },
+    {
+      "text": "234KT/FL230          4.7°",
+      "style": "sssssssssss.............."
+    },
+    {
+      "text": " DES SPD4                ",
+      "style": ".sss.ssss................"
+    },
+    {
+      "text": "250KT/FL200              ",
+      "style": "sssssssssss.............."
+    },
+    {
+      "text": " EOD SPD                 ",
+      "style": ".sss.sss................."
+    },
+    {
+      "text": "210KT/☐☐☐☐☐              ",
+      "style": "sssssssssss.............."
+    },
+    {
+      "text": "-------------------------",
+      "style": "........................."
+    },
+    {
+      "text": "<ROUTE 1      TOLD INDEX>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

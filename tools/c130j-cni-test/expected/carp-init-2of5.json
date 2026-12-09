@@ -1,0 +1,62 @@
+{
+  "fixture": "carp-init-2of5",
+  "page": "CARP_INIT_2",
+  "lines": [
+    {
+      "text": "1      CARP  1 INIT   2/5",
+      "style": "s.....................sss"
+    },
+    {
+      "text": " LOAD            FUS STA ",
+      "style": ".ssss............sss.sss."
+    },
+    {
+      "text": "PER/CDS/HE/BDL-OTH   1017",
+      "style": "sss.sss.ss.sssssss...ssss"
+    },
+    {
+      "text": " STAGE       RELEASE SYS ",
+      "style": ".sssss.......sssssss.sss."
+    },
+    {
+      "text": "1/2            TOW/CRS/NA",
+      "style": "s.s............sss.sss.ss"
+    },
+    {
+      "text": " CHUTE/#     ELEM WT/QTY ",
+      "style": ".sssssss.....ssss.ssssss."
+    },
+    {
+      "text": "☐☐☐☐☐☐☐☐/1      ☐☐☐☐☐LB/1",
+      "style": "........................."
+    },
+    {
+      "text": " CAS          DROP PAYLD ",
+      "style": ".sss..........ssss.sssss."
+    },
+    {
+      "text": "140               -----LB",
+      "style": "sss...............sssssss"
+    },
+    {
+      "text": " RACETRACK               ",
+      "style": ".sssssssss..............."
+    },
+    {
+      "text": "ESC/L/R       CHUTE LIST>",
+      "style": "sss.s.s.................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "<MISSIONS      CARP PROG>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

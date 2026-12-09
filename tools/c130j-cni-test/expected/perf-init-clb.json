@@ -1,0 +1,62 @@
+{
+  "fixture": "perf-init-clb",
+  "page": "PERF_INIT_CLB",
+  "lines": [
+    {
+      "text": "1 PERF INIT CLIMB 1   2/4",
+      "style": "s.....................sss"
+    },
+    {
+      "text": " CLB SPD1         CLB FF ",
+      "style": ".sss.ssss.........sss.ss."
+    },
+    {
+      "text": "180KT/10000     8500LB/HR",
+      "style": "................sssssssss"
+    },
+    {
+      "text": " CLB SPD2      TRANS ALT ",
+      "style": ".sss.ssss......sssss.sss."
+    },
+    {
+      "text": "170KT/15000         18000",
+      "style": "....................sssss"
+    },
+    {
+      "text": " CLB SPD3                ",
+      "style": ".sss.ssss................"
+    },
+    {
+      "text": "160KT TO CRZ ALT         ",
+      "style": "........................."
+    },
+    {
+      "text": " V4 ENG CLB   V3 ENG CLB ",
+      "style": ".ss.sss.sss...ss.sss.sss."
+    },
+    {
+      "text": "148KTS             146KTS",
+      "style": "ssssss.............ssssss"
+    },
+    {
+      "text": " BLEED         DRAG INDX ",
+      "style": ".sssss.........ssss.ssss."
+    },
+    {
+      "text": "NORM/ALL              10 ",
+      "style": "ssss.sss..............ss."
+    },
+    {
+      "text": "-------------------------",
+      "style": "........................."
+    },
+    {
+      "text": "<ROUTE 1      TOLD INDEX>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

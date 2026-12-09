@@ -1,0 +1,62 @@
+{
+  "fixture": "perf-init-crz",
+  "page": "PERF_INIT_CRZ",
+  "lines": [
+    {
+      "text": "1 PERF INIT CRUISE 1  3/4",
+      "style": "s.....................sss"
+    },
+    {
+      "text": " CRZ ALT             ETE ",
+      "style": ".sss.sss.............sss."
+    },
+    {
+      "text": "☐☐☐☐☐             ----:--",
+      "style": "sssss.............sssssss"
+    },
+    {
+      "text": " CRZ WIND      TRIP FUEL ",
+      "style": ".sss.ssss......ssss.ssss."
+    },
+    {
+      "text": "---°/---             ☐☐.☐",
+      "style": ".....................ssss"
+    },
+    {
+      "text": " CRZ SPEED         T DEV ",
+      "style": ".sss.sssss.........s.sss."
+    },
+    {
+      "text": "---T/---G             0°C",
+      "style": "sssssssss.............sss"
+    },
+    {
+      "text": "3450 SEN FF      TOC OAT ",
+      "style": "ssss.sss.ss......sss.sss."
+    },
+    {
+      "text": "5000 CRZ FF           0°C",
+      "style": "ssss.sss.ss...........sss"
+    },
+    {
+      "text": "-------------------------",
+      "style": "........................."
+    },
+    {
+      "text": "             OPTIMAL CRZ>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "<ROUTE 1      TOLD INDEX>",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    }
+  ]
+}

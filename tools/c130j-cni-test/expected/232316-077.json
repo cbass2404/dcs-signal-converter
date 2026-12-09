@@ -1,0 +1,62 @@
+{
+  "fixture": "232316-077",
+  "page": "LZ_INIT_1",
+  "lines": [
+    {
+      "text": "1       LZ  1 INIT    1/2",
+      "style": "s.....................sss"
+    },
+    {
+      "text": " LBL/IDENT       DES TOA ",
+      "style": ".sssssssss.......sss.sss."
+    },
+    {
+      "text": "☐☐☐☐☐             ----:--",
+      "style": "........................."
+    },
+    {
+      "text": " THRESHOLD POSITION      ",
+      "style": ".sssssssss.ssssssss......"
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": " TDZE               TYPE ",
+      "style": ".ssss...............ssss."
+    },
+    {
+      "text": "☐☐☐☐☐FT          P/NP/TAC",
+      "style": "sssssss..........s.ss.sss"
+    },
+    {
+      "text": " DALT/HAT            CRS ",
+      "style": ".ssssssss............sss."
+    },
+    {
+      "text": "☐☐☐☐☐FT              ☐☐☐°",
+      "style": "sssssss..............ssss"
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "                         ",
+      "style": "........................."
+    },
+    {
+      "text": "-------------------------",
+      "style": "........................."
+    },
+    {
+      "text": "<MISSIONS       PROGRESS>",
+      "style": "........................."
+    },
+    {
+      "text": "243.000                  ",
+      "style": "........................."
+    }
+  ]
+}

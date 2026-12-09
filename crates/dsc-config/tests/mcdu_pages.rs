@@ -571,3 +571,21 @@ fn slots_are_written_as_the_design_says() {
         .get("screens")
         .is_none());
 }
+
+#[test]
+fn a_page_is_measured_on_its_modules_grid() {
+    // A library page is checked with no aircraft, so no font. Its cells are
+    // still measured on the grid of the aircraft the module flies: the
+    // C-130J's CDU is 25 columns, so its last row is 325-349, not 312-335.
+    let mut m = module();
+    m.aircraft = vec!["C-130J-30".into()];
+    let lib = PageLibrary::of("TEST", Vec::new());
+    let (devs, disp) = (devices(), displays());
+    let last_row = page("eeeeee", "CNI", vec![field("325-349", "CHAN")]);
+    assert!(lib.page_problems(&last_row, &m, &devs, &disp).is_empty());
+    let past = page("eeeeee", "CNI", vec![field("350-351", "CHAN")]);
+    assert!(lib
+        .page_problems(&past, &m, &devs, &disp)
+        .iter()
+        .any(|e| matches!(e, Error::CellsOutOfRange(..))));
+}

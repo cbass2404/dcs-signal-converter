@@ -75,9 +75,15 @@ package.preload["socket"] = function()
     }
 end
 
--- dofile names the chunk by its path, which is how the script finds its own
--- folder.
-dofile(tool .. "dsc-cni.lua")
+-- Loaded as DCS's dofile loads it: the chunk named with the bare path, not
+-- Lua's "@path". The script finds its own folder from that name, and a match
+-- that wanted the "@" left it nil in DCS while this test passed.
+do
+    local f = assert(io.open(tool .. "dsc-cni.lua", "rb"))
+    local text = f:read("*a")
+    f:close()
+    assert(loadstring(text, tool .. "dsc-cni.lua"))()
+end
 
 -- ------------------------------------------------------------- a mission
 

@@ -1960,6 +1960,98 @@
     "TC_APACHE_MPD_RIGHT": "TC_APACHE_MPD_LEFT"
   },
   "screens": {
+    "MCDU_Captain": {
+      "start": 1,
+      "slots": [
+        {
+          "page": "sey7aw",
+          "key": null
+        },
+        {
+          "page": "ekpcjs",
+          "key": null
+        },
+        {
+          "page": "slpwjy",
+          "key": null
+        },
+        {
+          "page": null,
+          "key": null
+        },
+        null,
+        null
+      ]
+    },
+    "PFP3N_Captain": {
+      "start": 1,
+      "slots": [
+        {
+          "page": "sey7aw",
+          "key": null
+        },
+        {
+          "page": "ekpcjs",
+          "key": null
+        },
+        {
+          "page": "slpwjy",
+          "key": null
+        },
+        {
+          "page": null,
+          "key": null
+        },
+        null,
+        null
+      ]
+    },
+    "PFP4_Captain": {
+      "start": 1,
+      "slots": [
+        {
+          "page": "sey7aw",
+          "key": null
+        },
+        {
+          "page": "ekpcjs",
+          "key": null
+        },
+        {
+          "page": "slpwjy",
+          "key": null
+        },
+        {
+          "page": null,
+          "key": null
+        },
+        null,
+        null
+      ]
+    },
+    "PFP7_Captain": {
+      "start": 1,
+      "slots": [
+        {
+          "page": "sey7aw",
+          "key": null
+        },
+        {
+          "page": "ekpcjs",
+          "key": null
+        },
+        {
+          "page": "slpwjy",
+          "key": null
+        },
+        {
+          "page": null,
+          "key": null
+        },
+        null,
+        null
+      ]
+    },
     "ViperAce_ICP": {
       "start": 1,
       "slots": [

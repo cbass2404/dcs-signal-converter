@@ -25,7 +25,10 @@
     is_on are ever called. Nothing here presses a key or throws a switch.
 ]=]
 
-local dir = debug.getinfo(1, "S").source:match("^@(.*[\\/])")
+-- The script's own folder, from the name its chunk was loaded under. Lua's
+-- dofile names it "@path"; DCS's names it with the bare path, so the "@" is
+-- optional.
+local dir = debug.getinfo(1, "S").source:match("^@?(.*[\\/])")
 
 local log_path = lfs.writedir() .. "Logs\\dsc-cni.log"
 do

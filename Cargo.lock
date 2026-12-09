@@ -972,6 +972,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dsc-haptics"
+version = "1.0.0-beta.20"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+]
+
+[[package]]
 name = "dsc-input"
 version = "1.0.0-beta.20"
 dependencies = [

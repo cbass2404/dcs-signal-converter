@@ -86,7 +86,21 @@ the F-15EX handle profile, 7749 points:
 - **`x` and `c`** are clamped to `xMin..xMax` and `cMin..cMax` by the caller;
   a `c` outside the rows is an error from the model.
 - A row with fewer than 5 points (never seen in a shipped profile) is fitted
-  some other way, not yet pinned down.
+  some other way, and a multi-row curve's answer depends on the order its
+  points are written in.
+
+The converter's evaluator is `crates/dsc-haptics/src/curve.rs`. It matches
+SimAppPro on every sample in `crates/dsc-haptics/tests/fixtures/curve_vectors.json`:
+made-up curves (never WinWing's profiles) run through SimAppPro's module by
+`tools/haptics_curve_vectors.js`, which says how to rerun it. Where
+SimAppPro errors or depends on an accident, the converter does the sane
+thing instead:
+
+| Case | SimAppPro | Converter |
+|---|---|---|
+| `x` past a multi-row curve's points, `c` past its rows | error; its loop then sends 0 | holds the end value |
+| multi-row points not in `x` order | depends on the order written | sorts by `x` |
+| a row of fewer than 5 points | an odd fit | the polynomial through every point |
 
 **Triggered effects play flat.** Touchdown, cannon and weapon release start
 when their trigger fires and last `xMax - xMin` seconds, but SimAppPro's

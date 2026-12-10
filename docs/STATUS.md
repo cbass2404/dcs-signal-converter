@@ -73,7 +73,7 @@ stable. Cory is moving the week of 2026-12-14 and back on this around
   and names every line left. Every path run by Cory.
 - **Setup docs: written.** README (setup checklist, install, SimAppPro note,
   uninstall, troubleshooting, further reading) and HAPTICS.md's install
-  note. The CHANGELOG entry for haptics is still to write.
+  note. The CHANGELOG entry for haptics is written.
 
 Cory's Export.lua already has the haptics line, and the installed script in
 `Scripts\DSC-Haptics` matches `tools/haptics`.

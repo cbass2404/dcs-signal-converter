@@ -75,6 +75,11 @@ pub struct Effect {
     pub c_max: f64,
     #[serde(default)]
     pub points: Option<Points>,
+    /// Ours, not SimAppPro's: how much of its strength the effect may lose
+    /// at random, 0 (steady) to 1, so it reads as buffet. SimAppPro ignores
+    /// it.
+    #[serde(default, rename = "dscTexture", deserialize_with = "num")]
+    pub texture: f64,
 }
 
 fn hundred() -> f64 {

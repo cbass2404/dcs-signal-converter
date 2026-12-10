@@ -11,7 +11,7 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 758 passing
+cargo test --workspace            # expect 761 passing (with DCS closed)
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
@@ -32,17 +32,36 @@ so a grip swap keeps the Orion II, the `Export.lua` data script
 (`tools/haptics`, flown in the F-16, text on 127.0.0.1:16541), the curve
 evaluator (`crates/dsc-haptics`, matches SimAppPro's native model on test
 vectors), the default profile baseline (`data/haptics/default.json`,
-WinWing's stock), and the daemon side (built 2026-12-09, not flown: see
+WinWing's stock), and the daemon side (built 2026-12-09, see
 HAPTICS.md, "The converter's side"; grips found by heartbeat from the
 `motor` field in the device data, its own thread on 16541 posting into the
 throttle's writer, triggered curves played over their length, zero on
-`stop`, 250 ms of silence and exit, `dcs-signal-haptics.log`). **Next:** fly
-it on the F-15EX handles with `dcs-signal-haptics.log` open (cannon should
-start at 198, as SimAppPro's did), then tune `data/haptics/default.json` by
-feel; the profile is read again at each flight's first line, so no restart
-between changes. Then the editor's Disabled / Default / Custom choice, the
-two untested grips, the installer and the setup docs. Cory's Export.lua already has the haptics line (backup of the old
-one was in a session scratchpad, now gone).
+`stop`, 250 ms of silence and exit, `dcs-signal-haptics.log`). Flown
+2026-12-09 on the F-15EX handles in the F-16: everything felt right. Then
+our own gear buffet and turbulence effects went into the default (HAPTICS.md,
+"Our own effects"), flown the same day; the default is now our own format and
+out of THIRD_PARTY_NOTICES.md. Afterburner was dropped: DCS has no flag.
+
+**Now:** Cory flies it for a few days before anything more; beta.021 is only
+the default profiles for the remaining four aircraft. Open when haptics comes
+back:
+
+- **Rotary default (decided, not built).** Fixed wheels read as gear down,
+  so most helicopters would hum with gear buffet. Ship a rotary default
+  without it, chosen per aircraft profile beside Fixed wing: helicopters
+  get Rotary except the Mi-24P and Ka-50 (retracting gear, so they keep
+  buffet). See HAPTICS.md, "Profiles". The Huey gives no gear data and was
+  quiet anyway.
+- **Helicopter shake: not available.** Into overspeed, the Huey's
+  turbulence peaked at 4 of 255: its vibration is not in the vertical G the
+  export gives. Rotor RPM is not in the generic export either, and
+  per-aircraft cockpit arguments were ruled out. Skid landings get no
+  touchdown for the same lack of data.
+- Then the editor's Disabled / Fixed wing / Rotary / Custom choice, the two untested
+  grips, the installer and the setup docs.
+
+Cory's Export.lua already has the haptics line, and the installed script in
+`Scripts\DSC-Haptics` matches `tools/haptics`.
 
 **Ready to ship in beta.019: VIRPIL Controls devices, colour chosen by
 conditions, and the WinCtrl airliner panels.** VIRPIL is built and flown, see

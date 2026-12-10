@@ -378,6 +378,14 @@ impl Beat {
     fn quiet(&mut self) {
         self.last_line = None;
         self.player.reset();
+        if self.value != 0 {
+            // Through the throttle, so a value it is holding back is
+            // replaced by this one rather than written after it.
+            let line = "motor      0  stopped".to_string();
+            if let Some(line) = self.throttle.offer("motor", Instant::now(), line) {
+                hlog(Level::Trace, &line);
+            }
+        }
         self.value = 0;
     }
 

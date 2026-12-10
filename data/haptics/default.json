@@ -1657,5 +1657,95 @@
         }
       ]
     }
+  },
+  "Leaf_dscGearBuffet": {
+    "enable": true,
+    "xAxis": "Direct_trueAirSpeed",
+    "xMin": 0,
+    "xMax": 150,
+    "vMin": 0,
+    "vMax": 100,
+    "cMin": 0,
+    "cMax": 0,
+    "dscTexture": 0.5,
+    "points": {
+      "x": [
+        0,
+        30,
+        60,
+        90,
+        120,
+        150
+      ],
+      "cv": [
+        {
+          "c": 0,
+          "v": [
+            0,
+            0,
+            6,
+            10,
+            13,
+            15
+          ]
+        },
+        {
+          "c": 1,
+          "v": [
+            0,
+            0,
+            6,
+            10,
+            13,
+            15
+          ]
+        }
+      ]
+    }
+  },
+  "Leaf_dscTurbulence": {
+    "enable": true,
+    "xAxis": "Indirect_dscTurbulence",
+    "xMin": 0,
+    "xMax": 1,
+    "vMin": 0,
+    "vMax": 100,
+    "cMin": 0,
+    "cMax": 0,
+    "dscTexture": 0.3,
+    "points": {
+      "x": [
+        0,
+        0.03,
+        0.1,
+        0.25,
+        0.5,
+        1
+      ],
+      "cv": [
+        {
+          "c": 0,
+          "v": [
+            0,
+            0,
+            6,
+            14,
+            22,
+            25
+          ]
+        },
+        {
+          "c": 1,
+          "v": [
+            0,
+            0,
+            6,
+            14,
+            22,
+            25
+          ]
+        }
+      ]
+    }
   }
 }

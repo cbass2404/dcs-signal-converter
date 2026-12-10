@@ -106,6 +106,62 @@ terms of this script's fields. "×100" is SimAppPro's `scale`: the curve's
 - SimAppPro's `rateOfAngleOfAttack` keeps its last value when AoA has not
   changed since the last tick.
 
+## Our own effects
+
+Added 2026-12-09 after the first F-15EX flight, which felt right but gave
+nothing with the gear down and locked: SimAppPro's gear effect plays only in
+transit, and none of its 21 effects says what the air is doing. The aim is
+feedback on what the airframe is going through, kept gentle: nothing that
+annoys over a long flight or shakes a rig loose. Each is in the default
+profile in SimAppPro's shape, a curve with an input, so it is tuned the same
+way; SimAppPro does not know them, and a user's own SimAppPro profile simply
+lacks them.
+
+| Key | Plays while | `x` | Default |
+|---|---|---|---|
+| `Leaf_dscGearBuffet` | gear > 0 and every strut DCS gives at 0 (in the air) | `tas`, m/s | 0 below 30 m/s, 6 at 60, 15 from 150; texture 0.5 |
+| `Leaf_dscTurbulence` | always | `Indirect_dscTurbulence`, g | 0 below 0.03 g, 6 at 0.1, 14 at 0.25, 22 at 0.5, 25 from 1; texture 0.3 |
+
+- **Gear buffet** stops at touchdown, where the touchdown effect takes over,
+  and never plays on the ground. With no strut data at all it does not play:
+  not known to be airborne.
+- **Turbulence** is how far vertical G strays from what its recent level and
+  trend predicted (0.15 s and 0.4 s), smoothed over 0.2 s. A steady turn and
+  a smooth pull are predicted, so they are quiet but for a short bump as a
+  pull starts and ends; chop is not, so it is felt, in any aircraft and
+  configuration, the runway's bumps included. Dropped: the stray from a plain
+  0.5 s average, which a 1 to 6 g pull over a second drove to full strength
+  for its whole length.
+- **`dscTexture`**, on any effect, 0 to 1: every 60 ms of sim time the
+  effect keeps a random share of its strength between `1 - texture` and all
+  of it, so it reads as buffet rather than a steady hum. Sixty milliseconds
+  is about 16 changes a second, and few enough writes to keep the throttle
+  free. The random numbers start from a fixed seed, so a replay feels the
+  same.
+- **Straight lines, not a polynomial.** Both curves have two identical rows,
+  which takes the several-rows path (see "Curve model") and gives straight
+  lines between the points; a single row is a degree-4 fit that can
+  overshoot between them.
+- **Strengths are low on purpose.** SimAppPro's touchdown peaks at 100 and
+  its cannon at 78; these stay at or under 25, and the motor takes the
+  strongest effect, never a sum, so they never stack.
+
+**Flown in the UH-1H** 2026-12-09: quiet in cruise, felt only at high AoA
+and high G (SimAppPro's AoA effect, up to 64 of 255). Neither gear buffet nor
+touchdown ever played: the Huey seems to give no gear or skid data. Into
+overspeed, turbulence peaked at 4 of 255, so its rotor vibration is not in
+the vertical G the export gives, and there is no generic way to feel it.
+
+Dropped, 2026-12-09: **an afterburner effect.** DCS's export functions
+have no afterburner flag. Fuel flow (`LoGetEngineInfo().FuelConsumption`)
+jumps in afterburner and could stand in for one, but its threshold differs
+by aircraft, and getting it right for each is the per-aircraft tuning this
+default avoids. Worth doing only if DCS ever exports a flag.
+
+Settled strengths from made-up lines (motor byte, 0..255): steady 5 g 0;
+light chop (0.05 g) 0; moderate chop (0.15 g) 10 to 16; rough air (0.4 g)
+25 to 38; gear down at 70 m/s 9 to 18.
+
 ## Curve model
 
 Each effect in a SimAppPro profile is `points.x` with one or more rows of
@@ -165,12 +221,26 @@ Decided 2026-12-09:
   the F-15EX handles from there; git history has every change. Decided
   2026-12-09: these profiles are shared openly, imported and exported in
   SimAppPro, so starting from WinWing's is the shortest way to a default that
-  already feels right. Noted in THIRD_PARTY_NOTICES.md.
+  already feels right. It has since gained effects and a texture key of our
+  own (see "Our own effects"), so its schema is ours, a superset of
+  SimAppPro's. Decided 2026-12-09: not listed in THIRD_PARTY_NOTICES.md;
+  curves are tuning values, not proprietary, and the file is now our own
+  format.
 - **Custom: any profile file the user points at,** in SimAppPro's format.
   Usually one they made or downloaded in SimAppPro, but any path works.
-- **Per grip with a motor:** Disabled, Default or Custom, chosen per aircraft
-  profile in the editor. Disabled sends that motor nothing. A custom file that
-  is gone falls back to the default, with a short warning in the editor.
+- **Two defaults, fixed wing and rotary.** Decided 2026-12-09, not yet
+  built. Rotary is the fixed-wing default without gear buffet: most
+  helicopters have fixed wheels that read as gear down all the time, which
+  would hum through every flight. The fixed-wing default is the one above.
+- **Per grip with a motor:** Disabled, Fixed wing, Rotary or Custom, chosen
+  per aircraft profile in the editor. Disabled sends that motor nothing. A
+  custom file that is gone falls back to the aircraft's default, with a short
+  warning in the editor.
+- **What the shipped profiles choose.** Helicopters get Rotary, except the
+  Mi-24P and the Ka-50, whose gear retracts: they get Fixed wing, so gear
+  buffet tells their pilot the gear is still down. Everything else, and any
+  aircraft without a shipped profile (a community mod), gets Fixed wing; the
+  user can switch it.
 - **Any profile fits any aircraft and grip.** A profile names no aircraft or
   grip; its effects read the same flight data from every module. So a C-130J,
   a community mod or an F-16D can use a curve made for the F-16C in
@@ -179,12 +249,11 @@ Decided 2026-12-09:
   reaches every profile that points at it.
 - **Read only.** Nothing of SimAppPro's is written, ever.
 
-Why one default, not one per aircraft or a fixed-wing and a rotary pair:
-WinWing's stock profile is byte-identical in all 66 of its aircraft folders,
-the helicopters included, except the three P-47 variants (speedbrakes off).
-Effects an aircraft cannot produce never fire, so a Huey needs no separate
-file. A second default is worth it only for an effect one kind of aircraft
-needs, such as rotor vibration, which SimAppPro's effects do not have.
+Why two defaults and not one per aircraft: WinWing's stock profile is
+byte-identical in all 66 of its aircraft folders, the helicopters included,
+except the three P-47 variants (speedbrakes off). Effects an aircraft cannot
+produce never fire, so a Huey needs no file of its own. Gear buffet is the
+one effect that needs the split: fixed wheels look like gear left down.
 
 Dropped:
 
@@ -195,6 +264,12 @@ Dropped:
   `OH-58D CPG`).
 - **Copying a profile per unsupported aircraft.** Pointing at one file does
   the same with nothing to go stale.
+- **Gear buffet only once the gear has been seen moving this flight.**
+  Generic and needs no second default, but it gives nothing on the first
+  climb-out, and that is when buffet tells a pilot they forgot the gear.
+- **Rotary or fixed wing picked from DCS's export**
+  (`LoGetSelfData().Type`). Never seen, and the Mi-24P and Ka-50 would need
+  exceptions anyway; a choice the user can see and change does both.
 
 ### Where SimAppPro keeps its own
 
@@ -218,7 +293,14 @@ format is the same as the stock profiles'.
 ## The converter's side
 
 Built 2026-12-09 in `crates/dsc-cli/src/haptics.rs`, with the line parser and
-the player in `crates/dsc-haptics`. Not yet flown.
+the player in `crates/dsc-haptics`. Flown 2026-12-09 in the F-16 on the
+F-15EX handles: every effect felt right.
+
+**Bench tested 2026-12-09** on the Orion II, no DCS: made-up lines sent to
+16541 for a cannon burst and a touchdown. Both handles answered the 250 ms
+heartbeat, both vibrated, and each event started strong and tapered off,
+the curve played over its length rather than SimAppPro's flat pulse. The
+`stop` line and the converter's exit both left the motors still.
 
 - **Which grips.** A part's motor is in the device data: `"motor": 0` on the
   F-15EX handles in `data/devices/winctrl.json`, the LED index the motor

@@ -42,9 +42,11 @@ our own gear buffet and turbulence effects went into the default (HAPTICS.md,
 "Our own effects"), flown the same day; the default is now our own format and
 out of THIRD_PARTY_NOTICES.md. Afterburner was dropped: DCS has no flag.
 
-**Now:** Cory flies it for a few days before anything more; beta.021 is only
-the default profiles for the remaining four aircraft. Open when haptics comes
-back:
+**Now:** beta.020 ships haptics as it is; #193 is done. beta.021 is tuning
+the haptic defaults by feel (#200) and the default profiles for the remaining
+four aircraft (SA342, F-86F, F-5E-3, C-101). After beta.021, prep for 1.0.0
+stable. Cory is moving the week of 2026-12-14 and back on this around
+2026-12-23. Where haptics stands:
 
 - **Rotary default and the per-aircraft choice: built and flown
   2026-12-09.** `haptics` in each profile (fixed wing, rotary, custom, off),

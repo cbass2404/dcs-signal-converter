@@ -312,7 +312,14 @@ The handles have no lights, and nothing was written there outside a flight,
 so that entry is a leftover and the index is the motor's alone.
 
 The vendor table lists no motor for F15 HANDLE L, F16 TGRIP or F18 HANDLE.
-The two "vendor" rows above are untested.
+The two "vendor" rows above are untested. Both are Orion II parts in the
+inventory. The F15 HANDLE R combinations, `0xbd63` alone and `0xbd65` with
+the F-15EX left handle, are in `usb_pid`, from `config/GamePreSets/deviceConfig.json`
+in `app.asar`. That list has no Orion II + ViperAce Metal 2 combination, so
+the pid the base takes with that grip is unknown and the base is not found
+with it fitted. Its `Backlight` 0 and `Screen_Backlight` 1 are left out until
+seen on a grip. The other bases the vendor table fits these grips to
+(Throttle Base 1 and 2, T3) are not in the inventory.
 
 ### CarrierAce UFC part `0xbed0`, HUD part `0xbe0e`
 

@@ -22,6 +22,16 @@ the script. Lamps and screens stay on DCS-BIOS.
 | Rate | one line every 20 ms of sim time |
 | Test | `python tools/haptics_test.py`, under DCS's own Lua |
 
+**The installer offers it** as "Throttle grip vibration", beside the C-130J
+CNI-MU tool, on one page of optional DCS scripts. Ticked, setup copies
+`tools/haptics` (shipped as `scripts\DSC-Haptics` in the install folder) into
+`Scripts\DSC-Haptics` and shows the Export.lua line with a Copy button. It never
+opens `Export.lua`, for the reasons [SOURCES.md](SOURCES.md) gives. Unticked or
+uninstalled, the folder goes and the uninstaller shows the line to delete. The
+answer is kept as `HapticsTool` beside `CniTool`, so an update asks with it
+ticked. The folder is replaced whole on every install, so a custom curve file
+kept there would be lost; the editor's file picker can point anywhere else.
+
 A line is the header, the format's version, the sim time, then `key=value`
 fields separated by single spaces:
 

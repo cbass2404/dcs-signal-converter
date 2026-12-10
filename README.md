@@ -193,6 +193,9 @@ them lit.
 - [ ] [Run the installer](#2-install) from the latest release
 - [ ] **C-130J with an MCDU only** [Tick the CNI-MU tool](#2-install) in the
       installer and add the line it shows you to `Export.lua`
+- [ ] **Throttle grip with a vibration motor only**
+      [Tick grip vibration](#2-install) in the installer and add the line it
+      shows you to `Export.lua`
 - [ ] [Start DCS and fly](#3-fly)
 - [ ] **Optional** [Open the editor](#4-make-it-yours) to change what a lamp does
 
@@ -204,7 +207,9 @@ can stay closed.
 > SimAppPro not to sync with DCS. For the F-16, set every ICP page selection to
 > disabled; for the F/A-18, set every UFC page selection to disabled. Leaving them
 > on will not harm your devices, but the two apps will fight over the panels,
-> causing extra writes and potentially strange visuals.
+> causing extra writes and potentially strange visuals. If you install grip
+> vibration, turn off SimAppPro's vibration for the throttle grips too, or both
+> apps drive the motors.
 
 ### 1. Install DCS-BIOS
 
@@ -232,11 +237,16 @@ affected, and they come back on their own when you update DCS-BIOS.
   asks you to pick it rather than guess.
 - It asks where to keep your profiles. The default,
   `Saved Games\DCS Signal Converter`, is fine for almost everyone.
-- It offers the optional **C-130J CNI-MU screen tool**. DCS-BIOS does not
-  export the text on the C-130J's CNI-MU screens, and this tool fills that
-  gap. Tick it only if you fly the C-130J with an MCDU. Setup then shows one
-  line to add to `Export.lua`, with a button to copy it; it never edits that
-  file itself. [More on the tool](tools/sources/C-130J-CNI/README.md).
+- It offers two optional DCS scripts, for what DCS-BIOS does not export. Tick
+  only the ones you need. For each, setup shows one line to add to
+  `Export.lua`, with a button to copy it; it never edits that file itself.
+  - **C-130J CNI-MU screens**, if you fly the C-130J with an MCDU.
+    [More on the tool](tools/sources/C-130J-CNI/README.md).
+  - **Throttle grip vibration**, if your WinWing throttle grip has a vibration
+    motor, such as the F-15EX handles. The grip then shakes for gear, touchdown,
+    the cannon, weapon release, speedbrakes, high AoA and turbulence, with no
+    SimAppPro. Each aircraft's profile picks fixed wing, rotary, your own curve
+    file or off, in the throttle's section of the editor. [More on it](docs/HAPTICS.md).
 
 **Close DCS first.** DCS reads hooks only when it launches, so a DCS left running
 keeps the old hook until you restart it. The installer tells you if it finds DCS
@@ -381,8 +391,8 @@ deleted. The
 release notes name every shipped row that moved either way.
 
 **Uninstalling.** From **Settings → Apps**, like any other program. It removes the
-program, the DCS hook and the C-130J CNI-MU tool if you installed it. Your
-profiles are kept unless you tick **delete app data**. The tool's line in
+program, the DCS hook and the optional DCS scripts you installed. Your
+profiles are kept unless you tick **delete app data**. A script's line in
 `Export.lua` is yours to delete; the uninstaller shows it to you.
 
 ---
@@ -441,6 +451,12 @@ installer again with the tool ticked, and check its line is in
 `Saved Games\DCS\Scripts\Export.lua`. The
 [tool's README](tools/sources/C-130J-CNI/README.md#if-the-screens-stay-blank)
 says where it logs.
+
+**The throttle grip does not vibrate.**
+Vibration needs the optional grip vibration script. Run the installer again
+with it ticked, and check its line is in `Saved Games\DCS\Scripts\Export.lua`.
+Then check the aircraft's profile does not have **Grip vibration** set to Off.
+[docs/HAPTICS.md](docs/HAPTICS.md#logs) says where both sides log.
 
 **A DCS-BIOS sketch board stays dark.**
 Only one program can hold a COM port. If DCSBIOSBridge, or anything else, has
@@ -530,6 +546,7 @@ ships, and nothing you do while developing reaches the profiles you fly.
 | [docs/PROTOCOL-TC.md](docs/PROTOCOL-TC.md)                                                  | The Total Controls backlight command and why it is written sparingly |
 | [docs/PROTOCOL-VIRPIL.md](docs/PROTOCOL-VIRPIL.md)                                          | The VIRPIL LED report, its colour byte and how a light is addressed  |
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md)                                                  | Memory, CPU and install size, and how they were measured             |
+| [docs/HAPTICS.md](docs/HAPTICS.md)                                                          | Throttle grip vibration: the flight data script, effects and curves  |
 | [docs/SOURCES.md](docs/SOURCES.md)                                                          | Optional tools that send what DCS-BIOS does not, like the C-130J CNI |
 | [CHANGELOG.md](CHANGELOG.md)                                                                | What changed in each release, and which shipped profiles moved       |
 | [docs/STATUS.md](docs/STATUS.md)                                                            | Development status, verified hardware facts, and what is next        |

@@ -11,7 +11,7 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 761 passing (with DCS closed)
+cargo test --workspace            # expect 766 passing (with DCS closed)
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
@@ -46,19 +46,32 @@ out of THIRD_PARTY_NOTICES.md. Afterburner was dropped: DCS has no flag.
 the default profiles for the remaining four aircraft. Open when haptics comes
 back:
 
-- **Rotary default and the per-aircraft choice: built 2026-12-09, not yet
-  clicked through or flown.** `haptics` in each profile (fixed wing, rotary,
-  custom, off), **Grip vibration** in the throttle's editor section, the
-  eight shipped helicopter profiles on rotary (not Mi-24P or Ka-50). Check:
-  the Huey plays rotary (no `Leaf_dscGearBuffet` in the haptics log's
-  profile line), Off goes still, a custom file plays, and a deleted custom
-  file falls back to fixed wing with the editor saying so.
+- **Rotary default and the per-aircraft choice: built and flown
+  2026-12-09.** `haptics` in each profile (fixed wing, rotary, custom, off),
+  **Grip vibration** in the throttle's editor section, the eight shipped
+  helicopter profiles on rotary (not Mi-24P or Ka-50). Flown in the UH-1H
+  (skids) and AH-64D (fixed wheels): no vibration after takeoff unless
+  another effect's condition held. Mi-24P (fixed wing): buffet after takeoff
+  until the wheels were up and speed built, as meant. Editor clicked
+  through by Cory: Off, a custom file, and a deleted custom file.
 - **Helicopter shake: not available.** Into overspeed, the Huey's
   turbulence peaked at 4 of 255: its vibration is not in the vertical G the
   export gives. Rotor RPM is not in the generic export either, and
   per-aircraft cockpit arguments were ruled out. Skid landings get no
   touchdown for the same lack of data.
-- Then the two untested grips, the installer and the setup docs.
+- **Two more grips, from the vendor table, untested.** F15 HANDLE R
+  (`0xbf03`, motor 0) and ViperAce Throttle Grip Metal 2 (`0xb965`, motor
+  17) are Orion II parts. SimAppPro has no pid for an Orion II with the
+  ViperAce grip, so that base is not found with it fitted until a user
+  reports the pid (PROTOCOL-WINCTRL.md, "Throttle grip motors").
+- **Installer: built and tested 2026-12-09.** One "Optional DCS scripts"
+  page with both the CNI-MU tool and grip vibration, one Export.lua page
+  showing each ticked line under its option's name with its own Copy button,
+  `HapticsTool` beside `CniTool`, uninstall removes `Scripts\DSC-Haptics`
+  and names every line left. Every path run by Cory.
+- **Setup docs: written.** README (setup checklist, install, SimAppPro note,
+  uninstall, troubleshooting, further reading) and HAPTICS.md's install
+  note. The CHANGELOG entry for haptics is still to write.
 
 Cory's Export.lua already has the haptics line, and the installed script in
 `Scripts\DSC-Haptics` matches `tools/haptics`.

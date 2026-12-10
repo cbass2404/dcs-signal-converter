@@ -122,9 +122,13 @@ under the converter where a triggered curve is not flat.
 
 Decided 2026-12-09:
 
-- **One default, ours, shipped in `data/`.** Our own curves, in SimAppPro's
-  file format, tuned by feel on the F-15EX handles. Not WinWing's stock file:
-  shipping that would be redistributing their data.
+- **One default, shipped as `data/haptics/default.json`.** It starts as
+  WinWing's stock profile from SimAppPro 1.17.19, the one SimAppPro uses for
+  every aircraft, copied unchanged but for formatting, and is tuned by feel on
+  the F-15EX handles from there; git history has every change. Decided
+  2026-12-09: these profiles are shared openly, imported and exported in
+  SimAppPro, so starting from WinWing's is the shortest way to a default that
+  already feels right. Noted in THIRD_PARTY_NOTICES.md.
 - **Custom: any profile file the user points at,** in SimAppPro's format.
   Usually one they made or downloaded in SimAppPro, but any path works.
 - **Per grip with a motor:** Disabled, Default or Custom, chosen per aircraft
@@ -152,7 +156,6 @@ Dropped:
   official modules (113 of the aircraft our profiles cover have none, the
   C-130J among them), and some of its names differ from DCS's (`MIG-21Bis`,
   `OH-58D CPG`).
-- **Shipping WinWing's stock file,** for the licence reason above.
 - **Copying a profile per unsupported aircraft.** Pointing at one file does
   the same with nothing to go stale.
 

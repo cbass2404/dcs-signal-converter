@@ -39,6 +39,7 @@
       "../../data/default-pages/": "data/default-pages/",
       "../../data/displays/": "data/displays/",
       "../../data/mcdu/": "data/mcdu/",
+      "../../data/haptics/": "data/haptics/",
       "../../LICENSE": "LICENSE",
       "../../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
     },

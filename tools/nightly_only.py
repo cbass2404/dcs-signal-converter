@@ -13,6 +13,10 @@ Downloads the stable release from GitHub into a temporary folder and runs
 `dcs-signal nightly-only` against it. The nightly side is the catalogue built from
 the DCS-BIOS installed on this machine, which should be the nightly the
 defaults were written against.
+
+Our own sources in `tools/sources` (the C-130J CNI) are not in any DCS-BIOS,
+so the stable side gets them too: they ship with this app, not with the
+nightly, and must never be listed as needing it.
 """
 import argparse
 import json
@@ -22,6 +26,8 @@ import sys
 import tempfile
 import urllib.request
 import zipfile
+
+from fetch_bios import add_sources
 
 REPO = "DCS-Skunkworks/dcs-bios"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -58,6 +64,7 @@ def main():
         urllib.request.urlretrieve(asset["browser_download_url"], archive)
         with zipfile.ZipFile(archive) as z:
             z.extractall(tmp)
+        add_sources(tmp)
         stable = os.path.join(tmp, "DCS-BIOS", "doc", "json")
         if not os.path.isdir(stable):
             sys.exit("%s has no DCS-BIOS/doc/json" % asset["name"])

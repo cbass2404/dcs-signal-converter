@@ -16,6 +16,10 @@ so on a development machine this repoints it away from the DCS-BIOS installed
 in Saved Games; `dcs-signal --bios <that doc/json> catalogue --rebuild` puts it
 back.
 
+Our own DCS-BIOS-shaped sources in `tools/sources` go into `DSC-Sources`
+beside it, as the installer puts them beside `Scripts/DCS-BIOS`, so the
+catalogue holds their signals as a user's does.
+
 `--zip` unpacks a local nightly zip instead of downloading.
 """
 import argparse
@@ -68,6 +72,7 @@ def main():
 
     with zipfile.ZipFile(archive) as z:
         z.extractall(OUT)
+    add_sources(OUT)
     config = os.path.join(OUT, "DCS-BIOS", "BIOSConfig.lua")
     with open(config, encoding="utf-8") as f:
         found = re.search(r'version\s*=\s*"([^"]+)"', f.read())
@@ -90,6 +95,13 @@ def main():
             sys.stderr.write(out.stdout + out.stderr)
             sys.exit(out.returncode)
         print(out.stdout.splitlines()[0] if out.stdout else "catalogue built")
+
+
+def add_sources(dest):
+    """Copy `tools/sources` to `<dest>/DSC-Sources`, where the catalogue
+    builder looks for sources beside a `DCS-BIOS` unpacked into `dest`."""
+    shutil.copytree(os.path.join(ROOT, "tools", "sources"),
+                    os.path.join(dest, "DSC-Sources"))
 
 
 if __name__ == "__main__":

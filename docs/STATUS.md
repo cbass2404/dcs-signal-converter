@@ -11,7 +11,7 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 719 passing
+cargo test --workspace            # expect 742 passing
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
@@ -22,6 +22,25 @@ An address never changes between DCS-BIOS releases (Cory works on DCS-BIOS:
 its CI refuses a PR that moves one), and new outputs only ever get new
 addresses. Nothing needs doing after a clone: every command that
 reads the catalogue builds it first if it is missing or out of date (see below).
+
+**In progress on beta.020: throttle grip haptics (#193).** The converter
+drives the vibration motors in WinWing throttle grips, so SimAppPro is not
+needed. [HAPTICS.md](HAPTICS.md) has the design and every finding; the
+issue's checklist has what is left. Done: the motor command (plain
+`SET_LEDX` index 0 on the F-15EX handle parts, captured), `usb_pid` as a list
+so a grip swap keeps the Orion II, the `Export.lua` data script
+(`tools/haptics`, flown in the F-16, text on 127.0.0.1:16541), the curve
+evaluator (`crates/dsc-haptics`, matches SimAppPro's native model on test
+vectors), and the default profile baseline (`data/haptics/default.json`,
+WinWing's stock). **Next:** the daemon side: read 16541, work out each
+effect's input and trigger (SimAppPro's `VibrationEffect_V1.5.js`, see
+HAPTICS.md), play triggered curves over their length rather than SimAppPro's
+flat pulse, take the strongest per grip every 20 ms, write `v/100*255` to
+the motor only on change, zero on stop or silence, and log to
+`dcs-signal-haptics.log`. Then fly it on the F-15EX handles and tune the
+default by feel. The editor's Disabled / Default / Custom choice comes
+after. Cory's Export.lua already has the haptics line (backup of the old
+one was in a session scratchpad, now gone).
 
 **Ready to ship in beta.019: VIRPIL Controls devices, colour chosen by
 conditions, and the WinCtrl airliner panels.** VIRPIL is built and flown, see

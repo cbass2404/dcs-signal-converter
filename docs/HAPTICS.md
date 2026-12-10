@@ -69,6 +69,43 @@ so an effect a user turns on in SimAppPro works here too. `stores` stands in
 for SimAppPro's whole station list: SimAppPro triggers weapon release on any
 station's count or container changing, and a release lowers the total.
 
+## Effects
+
+What each profile key reads and when it plays, from SimAppPro's
+`%APPDATA%\SimAppPro\ShakeEffect\effect\DCS\VibrationEffect_V1.5.js`
+(`treeLeaf`, `directParam`, `indirectParam`) and `DCSShakeEffect.js`, in
+terms of this script's fields. "×100" is SimAppPro's `scale`: the curve's
+`x` or `c` is the field times 100.
+
+| Key (`Leaf_…`) | Plays while / when | `x` | `c` |
+|---|---|---|---|
+| `gearInFlight` | `gear` > 0 | `gear` ×100 | `tas` |
+| `gearTouchGorund` (sic) | fires when any strut goes from 0 to not 0 | seconds since | - |
+| `fireCannonShells` | fires when `shells` drops and is not 0 | seconds since | - |
+| `payloadStations` | fires when the stores change (ours: `stores` changes) | seconds since | - |
+| `speedbrakes` | always | `sb` ×100 | `tas` |
+| `elevatorSurface`, `elevonSurface`, `rudderSurface` | always | `elev`, `elevon`, `rudder` ×100 | `tas` |
+| `xNormal…`, `yNormal…`, `zNormal…` `WithPayload` / `WithNoPayload` | `stores` > 0 / = 0 | `tas` | `ax`, `ay`, `az` |
+| `angleOfAttackWithPayload` / `…WithNoPayload` | `stores` > 0 / = 0 | `aoa` | `tas` |
+| `rateOfAngleOfAttack…` | `stores` > 0 / = 0 | AoA change per second | `tas` |
+| `trueAirSpeed` | always | `tas` | - |
+| `engineThrust` | always | `ax` | - |
+| `verticalVelocity` | always | `vy` | `tas` |
+
+- An effect plays only if `enable` is true in the profile.
+- **Continuous** effects (those with an `x` input) give 0 while their
+  condition is false. `x` is held to `xMin..xMax` and `c` to `cMin..cMax`
+  before the curve.
+- **Triggered** effects (no `x` input) run for `xMax - xMin` seconds from
+  the moment they fire, `x` going from `xMin` to `xMax`; firing again
+  restarts them. See "Curve model" for SimAppPro's flat-pulse bug, which the
+  converter does not copy.
+- A grip's strength is the largest of its effects at that moment, every 20 ms.
+- A field missing from the line (no cannon, no stores) makes its condition
+  false and its triggers never fire.
+- SimAppPro's `rateOfAngleOfAttack` keeps its last value when AoA has not
+  changed since the last tick.
+
 ## Curve model
 
 Each effect in a SimAppPro profile is `points.x` with one or more rows of

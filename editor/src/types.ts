@@ -757,6 +757,8 @@ export interface Profile {
    * opinion about what the screen should look like.
    */
   font?: string;
+  /** What the throttle grips' motors play in this aircraft. Absent is fixed wing. */
+  haptics?: Haptics;
   bindings: Binding[];
   readouts?: Readout[];
   /**
@@ -921,6 +923,16 @@ export interface FontGlyphs {
   small: Record<string, string[]>;
 }
 
+/**
+ * The haptic profile an aircraft plays on every grip with a motor. Rotary is
+ * fixed wing without gear buffet, which fixed wheels would set off all flight.
+ */
+export interface Haptics {
+  profile: "fixed-wing" | "rotary" | "off" | "custom";
+  /** The file a custom choice plays. */
+  file?: string;
+}
+
 export interface Device {
   key: string;
   display_name: string;
@@ -944,6 +956,8 @@ export interface Device {
   web_file?: string;
   /** Why a web device's page could not be written, when it could not. */
   web_file_problem?: string;
+  /** The grips with a vibration motor, by name. Absent for every panel but a throttle. */
+  motors?: string[];
 }
 
 /** A profile picked for import, before anything is written. */

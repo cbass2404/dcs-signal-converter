@@ -953,6 +953,7 @@ dependencies = [
  "dsc-config",
  "dsc-device",
  "dsc-engine",
+ "dsc-haptics",
  "dsc-input",
  "hidapi",
  "serde",

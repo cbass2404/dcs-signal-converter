@@ -4017,6 +4017,13 @@ fn run(
             rebuilt = false;
         }
 
+        // What the grips' motors play is the aircraft profile's choice. Every
+        // pass, so an edit saved in the editor reaches them with the reload;
+        // only a change goes to the haptics thread.
+        if let (Some(p), Some(aircraft)) = (engine.active_profile(), engine.aircraft()) {
+            motors.choose(&p.haptics, aircraft);
+        }
+
         apply(&batch, &mut panels, dry_run, &mut trace, elapsed)?;
 
         if !version_checked && engine.aircraft().is_some() {

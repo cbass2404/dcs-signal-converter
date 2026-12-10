@@ -8,6 +8,7 @@
     "BlackHawk"
   ],
   "module": "AH-6J",
+  "haptics": { "profile": "rotary" },
   "bindings": [
     {
       "device": "AGP_32",

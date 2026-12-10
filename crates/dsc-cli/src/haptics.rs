@@ -22,6 +22,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::{Context, Result};
 use dsc_config::log::{self as dlog, Level};
+use dsc_config::{HapticProfile, Haptics};
 use dsc_engine::{LedId, LedWrite};
 use dsc_haptics::{motor_byte, Line, LineError, Player, Profile};
 
@@ -29,9 +30,6 @@ use crate::panels::Poster;
 
 /// Where the script sends its lines: the next port up from the sources'.
 pub const PORT: u16 = 16541;
-
-/// The shipped profile every grip plays, until the editor can choose.
-pub const DEFAULT_PROFILE: &str = "default.json";
 
 /// How long the thread waits for a line before looking at anything else. The
 /// script's own beat, so a stop is noticed within one.
@@ -74,26 +72,89 @@ impl Grip {
     }
 }
 
+/// What the motors play: a profile's file, and the file to play instead if
+/// it cannot be read, or nothing at all.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Choice {
+    /// What the log calls it: the choice and the aircraft.
+    label: String,
+    path: Option<PathBuf>,
+    fallback: Option<PathBuf>,
+}
+
+impl Choice {
+    /// What `haptics` asks for, with the shipped profiles in `dir`. A custom
+    /// file that is not there is played as fixed wing, and the label says so.
+    pub fn resolve(haptics: &Haptics, dir: &Path, aircraft: &str) -> Choice {
+        let fixed = dir.join(HapticProfile::FixedWing.shipped_file().unwrap_or_default());
+        let (label, path, fallback) = match haptics.profile {
+            HapticProfile::Off => ("off".to_string(), None, None),
+            HapticProfile::FixedWing | HapticProfile::Rotary => {
+                let file = haptics.profile.shipped_file().unwrap_or_default();
+                let name = if haptics.profile == HapticProfile::Rotary {
+                    "rotary"
+                } else {
+                    "fixed wing"
+                };
+                (name.to_string(), Some(dir.join(file)), None)
+            }
+            HapticProfile::Custom => match haptics.file.as_deref().map(PathBuf::from) {
+                Some(file) if file.is_file() => (
+                    format!("custom {}", file.display()),
+                    Some(file),
+                    Some(fixed),
+                ),
+                Some(file) => (
+                    format!("custom {} is missing, so fixed wing", file.display()),
+                    Some(fixed),
+                    None,
+                ),
+                None => (
+                    "custom with no file, so fixed wing".to_string(),
+                    Some(fixed),
+                    None,
+                ),
+            },
+        };
+        Choice {
+            label: format!("{label} for {aircraft}"),
+            path,
+            fallback,
+        }
+    }
+}
+
+/// What the main loop leaves for the thread.
+#[derive(Default)]
+struct Inbox {
+    grips: Option<Vec<Grip>>,
+    choice: Option<Choice>,
+}
+
 /// Haptics for the run: started when the first grip with a motor turns up,
-/// then told each time the grips change.
+/// then told each time the grips or the aircraft's choice change.
 pub struct Motors {
-    profile: PathBuf,
+    dir: PathBuf,
+    /// What the motors play now, kept for a thread not yet started.
+    chosen: Choice,
     running: Option<Running>,
     /// Starting failed once; said once, not tried again this run.
     failed: bool,
 }
 
 struct Running {
-    grips: Arc<Mutex<Option<Vec<Grip>>>>,
+    inbox: Arc<Mutex<Inbox>>,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
 }
 
 impl Motors {
-    /// Haptics with the profile in `dir`, not yet listening.
+    /// Haptics with the shipped profiles in `dir`, not yet listening, fixed
+    /// wing until an aircraft says otherwise.
     pub fn new(dir: &Path) -> Motors {
         Motors {
-            profile: dir.join(DEFAULT_PROFILE),
+            dir: dir.to_path_buf(),
+            chosen: Choice::resolve(&Haptics::default(), dir, "no aircraft yet"),
             running: None,
             failed: false,
         }
@@ -104,13 +165,13 @@ impl Motors {
     /// new set.
     pub fn set(&mut self, grips: Vec<Grip>) {
         if let Some(running) = &self.running {
-            *running.grips.lock().expect("grips poisoned") = Some(grips);
+            running.inbox.lock().expect("inbox poisoned").grips = Some(grips);
             return;
         }
         if grips.is_empty() || self.failed {
             return;
         }
-        match Running::start(&self.profile, grips) {
+        match Running::start(self.chosen.clone(), grips) {
             Ok((running, log)) => {
                 let log = log.map_or_else(
                     || "no log (the session log is not open)".to_string(),
@@ -126,6 +187,19 @@ impl Motors {
                 self.failed = true;
                 main_log(Level::Warn, &format!("haptics  off: {e:#}"));
             }
+        }
+    }
+
+    /// The active aircraft profile's choice. Called every pass; only a
+    /// change reaches the thread.
+    pub fn choose(&mut self, haptics: &Haptics, aircraft: &str) {
+        let choice = Choice::resolve(haptics, &self.dir, aircraft);
+        if choice == self.chosen {
+            return;
+        }
+        self.chosen = choice.clone();
+        if let Some(running) = &self.running {
+            running.inbox.lock().expect("inbox poisoned").choice = Some(choice);
         }
     }
 
@@ -145,10 +219,7 @@ impl Drop for Motors {
 }
 
 impl Running {
-    fn start(profile_path: &Path, grips: Vec<Grip>) -> Result<(Running, Option<PathBuf>)> {
-        // Read once before anything else, so a profile that cannot be read
-        // stops haptics here, said in the session log.
-        Profile::load(profile_path)?;
+    fn start(choice: Choice, grips: Vec<Grip>) -> Result<(Running, Option<PathBuf>)> {
         let socket = UdpSocket::bind((Ipv4Addr::LOCALHOST, PORT))
             .with_context(|| format!("cannot listen on 127.0.0.1:{PORT}"))?;
         socket.set_read_timeout(Some(BEAT))?;
@@ -161,23 +232,21 @@ impl Running {
             "run      DCS Signal Converter {}",
             dsc_config::build_label()
         ));
-        let mut file = ProfileFile {
-            path: profile_path.to_path_buf(),
-            stamp: None,
-        };
-        let player = file.read()?.context("the profile was just read")?;
-        let shared = Arc::new(Mutex::new(Some(grips)));
+        let inbox = Arc::new(Mutex::new(Inbox {
+            grips: Some(grips),
+            choice: Some(choice),
+        }));
         let stop = Arc::new(AtomicBool::new(false));
         let thread = {
-            let shared = Arc::clone(&shared);
+            let inbox = Arc::clone(&inbox);
             let stop = Arc::clone(&stop);
             std::thread::Builder::new()
                 .name("haptics".into())
-                .spawn(move || Beat::new(player, Some(file)).run(&socket, &shared, &stop))?
+                .spawn(move || Beat::new(None, None).run(&socket, &inbox, &stop))?
         };
         Ok((
             Running {
-                grips: shared,
+                inbox,
                 stop,
                 thread: Some(thread),
             },
@@ -199,12 +268,15 @@ impl Running {
 /// the next without restarting the converter.
 struct ProfileFile {
     path: PathBuf,
+    /// Played instead if `path` cannot be read: fixed wing, for a custom file.
+    fallback: Option<PathBuf>,
     stamp: Option<(SystemTime, u64)>,
 }
 
 impl ProfileFile {
     /// The profile, ready to play, if the file is new or has changed since
-    /// it was last read.
+    /// it was last read. One that cannot be read is said, and its fallback
+    /// is read in its place from then on.
     fn read(&mut self) -> Result<Option<Player>> {
         let stamp = std::fs::metadata(&self.path)
             .ok()
@@ -212,7 +284,21 @@ impl ProfileFile {
         if stamp.is_some() && stamp == self.stamp {
             return Ok(None);
         }
-        let profile = Profile::load(&self.path)?;
+        let profile = match Profile::load(&self.path) {
+            Ok(p) => p,
+            Err(e) => match self.fallback.take() {
+                Some(fallback) => {
+                    hlog(
+                        Level::Warn,
+                        &format!("profile  {e}; playing {} instead", fallback.display()),
+                    );
+                    self.path = fallback;
+                    self.stamp = None;
+                    return self.read();
+                }
+                None => return Err(e.into()),
+            },
+        };
         self.stamp = stamp;
         let (player, notes) = Player::new(&profile);
         dlog::HAPTICS.context(&format!(
@@ -229,7 +315,8 @@ impl ProfileFile {
 
 /// The thread's state from one line to the next.
 struct Beat {
-    player: Player,
+    /// `None` while the aircraft's choice is off, or its file unreadable.
+    player: Option<Player>,
     /// Where the player came from, for reading it again. `None` in tests.
     file: Option<ProfileFile>,
     /// Each grip, and what its motor was last sent.
@@ -243,7 +330,7 @@ struct Beat {
 }
 
 impl Beat {
-    fn new(player: Player, file: Option<ProfileFile>) -> Beat {
+    fn new(player: Option<Player>, file: Option<ProfileFile>) -> Beat {
         Beat {
             player,
             file,
@@ -255,11 +342,18 @@ impl Beat {
         }
     }
 
-    fn run(mut self, socket: &UdpSocket, shared: &Mutex<Option<Vec<Grip>>>, stop: &AtomicBool) {
+    fn run(mut self, socket: &UdpSocket, inbox: &Mutex<Inbox>, stop: &AtomicBool) {
         let mut buf = [0u8; 2048];
         while !stop.load(Ordering::SeqCst) {
-            if let Some(grips) = shared.lock().expect("grips poisoned").take() {
+            let (grips, choice) = {
+                let mut inbox = inbox.lock().expect("inbox poisoned");
+                (inbox.grips.take(), inbox.choice.take())
+            };
+            if let Some(grips) = grips {
                 self.take_grips(grips);
+            }
+            if let Some(choice) = choice {
+                self.take_choice(choice);
             }
             match socket.recv(&mut buf) {
                 Ok(n) => {
@@ -323,6 +417,27 @@ impl Beat {
         }
     }
 
+    /// Play what the aircraft's profile chose, from the next line.
+    fn take_choice(&mut self, choice: Choice) {
+        hlog(Level::Info, &format!("profile  {}", choice.label));
+        self.quiet();
+        self.player = None;
+        self.file = choice.path.map(|path| ProfileFile {
+            path,
+            fallback: choice.fallback,
+            stamp: None,
+        });
+        if let Some(file) = &mut self.file {
+            match file.read() {
+                Ok(player) => self.player = player,
+                Err(e) => hlog(
+                    Level::Warn,
+                    &format!("profile  {e:#}; the motors play nothing"),
+                ),
+            }
+        }
+    }
+
     fn line(&mut self, text: &str) {
         match Line::parse(text) {
             Ok(Line::Frame(frame)) => {
@@ -331,7 +446,7 @@ impl Beat {
                     hlog(Level::Info, &format!("lines    started at sim time {:.2}", frame.t));
                     // A failed read keeps the curves already playing.
                     match self.file.as_mut().map(ProfileFile::read) {
-                        Some(Ok(Some(player))) => self.player = player,
+                        Some(Ok(Some(player))) => self.player = Some(player),
                         Some(Err(e)) => hlog(
                             Level::Warn,
                             &format!("profile  could not be read again ({e}); the last one plays"),
@@ -340,7 +455,10 @@ impl Beat {
                     }
                 }
                 self.last_line = Some(now);
-                let step = self.player.step(&frame);
+                let Some(player) = self.player.as_mut() else {
+                    return;
+                };
+                let step = player.step(&frame);
                 for key in &step.fired {
                     if let Some(line) = self.throttle.offer(
                         &format!("fired:{key}"),
@@ -377,7 +495,9 @@ impl Beat {
     /// Motors off and the flight forgotten, until lines come again.
     fn quiet(&mut self) {
         self.last_line = None;
-        self.player.reset();
+        if let Some(player) = &mut self.player {
+            player.reset();
+        }
         if self.value != 0 {
             // Through the throttle, so a value it is holding back is
             // replaced by this one rather than written after it.
@@ -467,7 +587,7 @@ mod tests {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let writer = Writer::start("test", Box::new(Fake(Arc::clone(&seen)))).unwrap();
         let (player, _) = Player::new(&Profile::parse(PROFILE).unwrap());
-        let mut beat = Beat::new(player, None);
+        let mut beat = Beat::new(Some(player), None);
         beat.take_grips(vec![Grip {
             device: "Orion".into(),
             device_name: "Orion".into(),
@@ -497,5 +617,67 @@ mod tests {
         beat.push();
         writer.finish(Duration::from_secs(1)).unwrap();
         assert_eq!(*seen.lock().unwrap(), [0, 255, 0]);
+    }
+
+    fn haptics(profile: HapticProfile, file: Option<&str>) -> Haptics {
+        Haptics {
+            profile,
+            file: file.map(str::to_string),
+        }
+    }
+
+    #[test]
+    fn each_choice_resolves_to_its_file() {
+        let dir = Path::new("shipped");
+        let c = Choice::resolve(&haptics(HapticProfile::FixedWing, None), dir, "F-16C_50");
+        assert_eq!(c.path, Some(dir.join("fixed-wing.json")));
+        assert_eq!(c.label, "fixed wing for F-16C_50");
+        let c = Choice::resolve(&haptics(HapticProfile::Rotary, None), dir, "UH-1H");
+        assert_eq!(c.path, Some(dir.join("rotary.json")));
+        let c = Choice::resolve(&haptics(HapticProfile::Off, None), dir, "UH-1H");
+        assert_eq!(c.path, None, "off plays nothing");
+    }
+
+    #[test]
+    fn a_custom_file_that_is_gone_plays_fixed_wing() {
+        let dir = Path::new("shipped");
+        let gone = haptics(HapticProfile::Custom, Some("Z:/nowhere/mine.json"));
+        let c = Choice::resolve(&gone, dir, "F-16C_50");
+        assert_eq!(c.path, Some(dir.join("fixed-wing.json")));
+        assert!(c.label.contains("is missing"), "{}", c.label);
+
+        let here = std::env::temp_dir().join(format!("dsc-custom-{}.json", std::process::id()));
+        std::fs::write(&here, PROFILE).unwrap();
+        let mine = haptics(HapticProfile::Custom, here.to_str());
+        let c = Choice::resolve(&mine, dir, "F-16C_50");
+        assert_eq!(c.path, Some(here.clone()));
+        assert_eq!(c.fallback, Some(dir.join("fixed-wing.json")));
+        let _ = std::fs::remove_file(&here);
+    }
+
+    #[test]
+    fn off_sends_the_grips_nothing_but_zero() {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let writer = Writer::start("test", Box::new(Fake(Arc::clone(&seen)))).unwrap();
+        let (player, _) = Player::new(&Profile::parse(PROFILE).unwrap());
+        let mut beat = Beat::new(Some(player), None);
+        beat.take_grips(vec![Grip {
+            device: "Orion".into(),
+            device_name: "Orion".into(),
+            name: "F15EX HANDLE L".into(),
+            part_id: 0xbf01,
+            index: 0,
+            poster: writer.poster(),
+        }]);
+        beat.take_choice(Choice::resolve(
+            &haptics(HapticProfile::Off, None),
+            Path::new("shipped"),
+            "UH-1H",
+        ));
+        beat.line("dsc-haptics 1 t=1.00 shells=10");
+        beat.line("dsc-haptics 1 t=1.02 shells=8");
+        beat.push();
+        writer.finish(Duration::from_secs(1)).unwrap();
+        assert_eq!(*seen.lock().unwrap(), [0], "a burst plays nothing");
     }
 }

@@ -2267,6 +2267,10 @@ pub struct Profile {
     /// font, which keeps its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
+    /// What the throttle grips' motors play in this aircraft. Absent is the
+    /// fixed-wing default. See docs/HAPTICS.md, "Profiles".
+    #[serde(default, skip_serializing_if = "Haptics::is_default")]
+    pub haptics: Haptics,
     #[serde(default)]
     pub bindings: Vec<Binding>,
     /// Fields of a segment display, and what feeds each of them.
@@ -2316,6 +2320,53 @@ pub struct Profile {
     /// runs. Filled by [`with_pages`](Self::with_pages), never written.
     #[serde(skip)]
     pub page_runs: BTreeMap<String, PageRun>,
+}
+
+/// The haptic profile an aircraft profile plays on every grip with a motor.
+///
+/// An object rather than a bare name, so a choice per grip can be added
+/// beside `profile` later without changing what is already written.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Haptics {
+    #[serde(default)]
+    pub profile: HapticProfile,
+    /// The file a `custom` choice plays: any path, usually a profile made or
+    /// downloaded in SimAppPro.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+}
+
+impl Haptics {
+    pub fn is_default(&self) -> bool {
+        *self == Haptics::default()
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum HapticProfile {
+    /// The shipped default for aircraft with wings.
+    #[default]
+    FixedWing,
+    /// The shipped default for helicopters: fixed wing without gear buffet,
+    /// which fixed wheels would set off all flight.
+    Rotary,
+    /// The motors are sent nothing.
+    Off,
+    /// The file in [`Haptics::file`].
+    Custom,
+}
+
+impl HapticProfile {
+    /// The shipped file for a default, in `data/haptics`. `None` for off and
+    /// custom, which name none.
+    pub fn shipped_file(self) -> Option<&'static str> {
+        match self {
+            HapticProfile::FixedWing => Some("fixed-wing.json"),
+            HapticProfile::Rotary => Some("rotary.json"),
+            HapticProfile::Off | HapticProfile::Custom => None,
+        }
+    }
 }
 
 /// A file that does not say is from before the version was written down,
@@ -2469,6 +2520,8 @@ impl Profile {
             aircraft: vec![aircraft.to_string()],
             module: module.to_string(),
             font: None,
+            // Fixed wing, which a stub cannot know is wrong; the user picks.
+            haptics: Haptics::default(),
             bindings,
             // A stub lists hardware, and a display field is not hardware: it is
             // a decision about what to show. The editor shows a row for every
@@ -4601,6 +4654,11 @@ fn reconcile_settings(profile: &mut Profile, shipped: &Profile, was: &Profile) -
         changed += 1;
     }
 
+    if profile.haptics == was.haptics && shipped.haptics != was.haptics {
+        profile.haptics = shipped.haptics.clone();
+        changed += 1;
+    }
+
     let followers: BTreeSet<&String> = was.follows.keys().chain(shipped.follows.keys()).collect();
     for device in followers {
         let (before, after) = (was.follows.get(device), shipped.follows.get(device));
@@ -5772,6 +5830,7 @@ mod tests {
             aircraft: vec!["A".into()],
             module: "M".into(),
             font: None,
+            haptics: Haptics::default(),
             bindings: vec![
                 Binding {
                     device: "D".into(),

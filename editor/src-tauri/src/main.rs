@@ -12,6 +12,7 @@ mod check;
 mod claims;
 mod converter;
 mod guide;
+mod haptics;
 mod learn;
 mod pages;
 mod settings;
@@ -726,6 +727,8 @@ fn main() {
             share::export_profile,
             share::export_pages,
             share::import_pick,
+            haptics::haptics_pick,
+            haptics::haptics_problem,
             share::import_profile,
             share::merge_parts,
             share::merge_profile,

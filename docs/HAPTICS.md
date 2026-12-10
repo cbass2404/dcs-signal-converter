@@ -215,7 +215,8 @@ under the converter where a triggered curve is not flat.
 
 Decided 2026-12-09:
 
-- **One default, shipped as `data/haptics/default.json`.** It starts as
+- **The fixed-wing default, shipped as `data/haptics/fixed-wing.json`**
+  (`default.json` until rotary came). It starts as
   WinWing's stock profile from SimAppPro 1.17.19, the one SimAppPro uses for
   every aircraft, copied unchanged but for formatting, and is tuned by feel on
   the F-15EX handles from there; git history has every change. Decided
@@ -228,14 +229,24 @@ Decided 2026-12-09:
   format.
 - **Custom: any profile file the user points at,** in SimAppPro's format.
   Usually one they made or downloaded in SimAppPro, but any path works.
-- **Two defaults, fixed wing and rotary.** Decided 2026-12-09, not yet
-  built. Rotary is the fixed-wing default without gear buffet: most
-  helicopters have fixed wheels that read as gear down all the time, which
-  would hum through every flight. The fixed-wing default is the one above.
-- **Per grip with a motor:** Disabled, Fixed wing, Rotary or Custom, chosen
-  per aircraft profile in the editor. Disabled sends that motor nothing. A
-  custom file that is gone falls back to the aircraft's default, with a short
-  warning in the editor.
+- **Two defaults, fixed wing and rotary.** Built 2026-12-09.
+  `data/haptics/rotary.json` is the fixed-wing file with gear buffet's
+  `enable` false and nothing else changed: most helicopters have fixed wheels
+  that read as gear down all the time, which would hum through every flight.
+  The two are kept in step by hand; a change to one goes in both.
+- **One choice per aircraft profile, for every grip:** Fixed wing, Rotary,
+  Custom or Off, the profile's `haptics` field (CONFIG.md, "Grip
+  vibration"), **Grip vibration** in the throttle's section of the editor.
+  Off sends the motors nothing. A custom file that is gone or will not load
+  plays fixed wing, said in the editor and in the haptics log. Decided
+  2026-12-09: per profile rather than per grip, one control and one value
+  for the shipped presets; `haptics` is an object so a choice per grip can
+  be added beside it. The converter takes the active profile's choice every
+  pass, so a change saved in the editor is felt at once.
+- **Shown for every throttle with a motor part,** plugged in or not, like
+  every panel's settings. The issue asked for detected grips only, but the
+  editor cannot ask the throttle which grips answer without talking to a
+  device the converter owns.
 - **What the shipped profiles choose.** Helicopters get Rotary, except the
   Mi-24P and the Ka-50, whose gear retracts: they get Fixed wing, so gear
   buffet tells their pilot the gear is still down. Everything else, and any
@@ -320,8 +331,8 @@ the curve played over its length rather than SimAppPro's flat pulse. The
 - **One step per line.** Each line is played as it arrives: the script
   already sends one per 20 ms of sim time, and a triggered curve moves with
   sim time, so it stops where it is in a pause. The value goes out only when
-  it changes. Every grip gets the same value while there is only the
-  default profile.
+  it changes. Every grip gets the same value: the choice is per aircraft,
+  not per grip.
 - **Stopping.** The motors go to 0 at the script's `stop` line, after 250 ms
   without a line (lines arrive every 22 ms; a pause or a menu stops them),
   and at exit, before the writers finish so the zero is not lost. A silence

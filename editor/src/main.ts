@@ -24,6 +24,8 @@ import {
   deleteProfile,
   exportPages,
   exportProfile,
+  hapticsPick,
+  hapticsProblem,
   importPick,
   importProfile,
   connectedDevices,
@@ -57,6 +59,7 @@ import type {
   Binding,
   Device,
   ExportPage,
+  Haptics,
   ImportPreview,
   Led,
   MergeParts,
@@ -2425,6 +2428,7 @@ function deviceSection(
 
   section.append(summary);
   if (device.web_file || device.web_file_problem) section.append(webPage(device));
+  if (device.motors?.length) section.append(gripVibration(device, session));
   section.append(table);
   // Every screen takes its fields from pages rather than from the profile.
   for (const display of device.displays) {
@@ -2487,6 +2491,82 @@ function webPage(device: Device): HTMLElement {
   if (device.web_file_problem) {
     box.append(el("div", { class: "meta" }, device.web_file_problem));
   }
+  return box;
+}
+
+/**
+ * What the throttle grips' motors play in this aircraft: one choice for every
+ * grip. Rotary is fixed wing without gear buffet, for helicopters whose fixed
+ * wheels would set it off all flight. A custom file is checked when picked
+ * and again when shown, and one that will not play says so here; the
+ * converter plays fixed wing in its place.
+ */
+function gripVibration(device: Device, session: Session): HTMLElement {
+  const box = el("div", { class: "haptics" });
+  const choices: [Haptics["profile"], string][] = [
+    ["fixed-wing", "Fixed wing"],
+    ["rotary", "Rotary (no gear buffet)"],
+    ["custom", "Custom file"],
+    ["off", "Off"],
+  ];
+  const select = el("select", {}) as HTMLSelectElement;
+  for (const [value, label] of choices) select.append(el("option", { value }, label));
+  const file = el("div", {});
+  const problem = el("div", { class: "meta" });
+
+  const current = (): Haptics => session.profile.haptics ?? { profile: "fixed-wing" };
+  const store = (h: Haptics): void => {
+    if (h.profile === "fixed-wing") delete session.profile.haptics;
+    else session.profile.haptics = h;
+    session.refreshDirty();
+    draw();
+  };
+  const pick = async (): Promise<void> => {
+    try {
+      const path = await hapticsPick();
+      if (path) store({ profile: "custom", file: path });
+      else draw();
+    } catch (e) {
+      showError("Choosing a haptic profile", e);
+      draw();
+    }
+  };
+  const draw = (): void => {
+    const h = current();
+    select.value = h.profile;
+    file.replaceChildren();
+    problem.replaceChildren();
+    file.hidden = problem.hidden = true;
+    if (h.profile !== "custom" || !h.file) return;
+    file.hidden = false;
+    const change = el("button", { class: "small", type: "button" }, "Change");
+    change.addEventListener("click", () => void pick());
+    file.append(el("code", {}, h.file), change);
+    void hapticsProblem(h.file).then((why) => {
+      if (!why || current().file !== h.file) return;
+      problem.textContent = why;
+      problem.hidden = false;
+    });
+  };
+  select.addEventListener("change", () => {
+    const chosen = select.value as Haptics["profile"];
+    // A custom choice is a file: none picked leaves the choice as it was.
+    if (chosen === "custom") void pick();
+    else store({ profile: chosen });
+  });
+
+  box.append(
+    el(
+      "div",
+      {},
+      el("span", {}, "Grip vibration"),
+      select,
+      el("span", { class: "meta" }, `${device.motors?.join(", ")}, every grip alike`),
+    ),
+    file,
+    problem,
+  );
+  draw();
   return box;
 }
 

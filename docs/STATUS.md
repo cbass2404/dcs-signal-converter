@@ -31,7 +31,7 @@ issue's checklist has what is left. Done: the motor command (plain
 so a grip swap keeps the Orion II, the `Export.lua` data script
 (`tools/haptics`, flown in the F-16, text on 127.0.0.1:16541), the curve
 evaluator (`crates/dsc-haptics`, matches SimAppPro's native model on test
-vectors), the default profile baseline (`data/haptics/default.json`,
+vectors), the default profile baseline (now `data/haptics/fixed-wing.json`,
 WinWing's stock), and the daemon side (built 2026-12-09, see
 HAPTICS.md, "The converter's side"; grips found by heartbeat from the
 `motor` field in the device data, its own thread on 16541 posting into the
@@ -46,19 +46,19 @@ out of THIRD_PARTY_NOTICES.md. Afterburner was dropped: DCS has no flag.
 the default profiles for the remaining four aircraft. Open when haptics comes
 back:
 
-- **Rotary default (decided, not built).** Fixed wheels read as gear down,
-  so most helicopters would hum with gear buffet. Ship a rotary default
-  without it, chosen per aircraft profile beside Fixed wing: helicopters
-  get Rotary except the Mi-24P and Ka-50 (retracting gear, so they keep
-  buffet). See HAPTICS.md, "Profiles". The Huey gives no gear data and was
-  quiet anyway.
+- **Rotary default and the per-aircraft choice: built 2026-12-09, not yet
+  clicked through or flown.** `haptics` in each profile (fixed wing, rotary,
+  custom, off), **Grip vibration** in the throttle's editor section, the
+  eight shipped helicopter profiles on rotary (not Mi-24P or Ka-50). Check:
+  the Huey plays rotary (no `Leaf_dscGearBuffet` in the haptics log's
+  profile line), Off goes still, a custom file plays, and a deleted custom
+  file falls back to fixed wing with the editor saying so.
 - **Helicopter shake: not available.** Into overspeed, the Huey's
   turbulence peaked at 4 of 255: its vibration is not in the vertical G the
   export gives. Rotor RPM is not in the generic export either, and
   per-aircraft cockpit arguments were ruled out. Skid landings get no
   touchdown for the same lack of data.
-- Then the editor's Disabled / Fixed wing / Rotary / Custom choice, the two untested
-  grips, the installer and the setup docs.
+- Then the two untested grips, the installer and the setup docs.
 
 Cory's Export.lua already has the haptics line, and the installed script in
 `Scripts\DSC-Haptics` matches `tools/haptics`.

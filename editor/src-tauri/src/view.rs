@@ -92,6 +92,10 @@ pub struct DeviceView {
     /// Why a web device's page could not be written, when it could not.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub web_file_problem: Option<String>,
+    /// The parts with a vibration motor, by name: the grips a profile's
+    /// haptics choice drives. Empty for every panel but a throttle.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub motors: Vec<String>,
 }
 
 /// A segment display, described only as far as the window needs it.
@@ -329,6 +333,12 @@ impl DeviceView {
             user: spec.user,
             web_file: None,
             web_file_problem: None,
+            motors: spec
+                .parts
+                .iter()
+                .filter(|p| p.motor.is_some())
+                .map(|p| p.name.clone())
+                .collect(),
         }
     }
 

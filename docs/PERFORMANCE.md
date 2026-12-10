@@ -278,6 +278,7 @@ other.
 | beta.017 | 2026-11-06 | 0.14% | 1.53% | 4.84% | 62.2 MB | not measured | No notable change. Typical and stress read higher than beta.016's run, but beta.016's own build, run back to back the same day, read 1.67% and 5.01%, and a second beta.017 pass 1.61% and 5.06%: the machine, not the code. The Total Controls MPDs are skipped (`--skip-protocol tc`), since they store every level they are sent |
 | beta.018 | not run | not run | not run | not run | not run | not measured | Skipped: the panels were packed for a move, and only the HSS sketch board, which arrived that day, was to hand. beta.019 is compared with beta.017; a spike there would rerun beta.017 for a fresh baseline, then beta.018 to place it |
 | beta.019 | 2026-12-08 | 0.13% | 1.77% | 5.87% | 68.4 MB | not measured | No notable change. beta.017 rebuilt and run back to back the same day read 0.11%, 1.78% and 5.35%, with 62.5 MB, its own row's memory to 0.3 MB. Stress up about 0.5%, in the panel writers (3.49% against 3.12%): this run also drives the VIRPIL grip and the HSS sketch board, which beta.017 does not know. Memory up 6 MB, 5.6 MB of it before any device is opened: a dry run of each build read 60.7 and 66.3 MB, so it is the airliner devices, their rows in every profile and the new code, not driving the two new devices. The longest pass was 165 ms in stress, and beta.017's same-day run 157 and 158 ms, so it predates this release (#190) |
+| beta.020 | 2026-12-09 | 0.23% | 1.97% | 5.91% | 71.3 MB | not measured | No notable change in flight. Idle up 0.1%: the haptics thread, which runs whenever a throttle grip with a motor is fitted, even with no flight data or Grip vibration off, and wakes every 20 ms to check for data (0.07% at idle). beta.019 rebuilt and run back to back the same day read 0.14%, 1.92% and 5.48%, with 68.0 MB; its stress is lower because, run from its own worktree, it drove neither the VIRPIL grip nor the HSS sketch board (writers 3.11% against 3.54%). Both builds read about 1% fewer datagrams than were sent (beta.020 1,872 of 1,892 at typical, beta.019 1,880), so that predates this release. Memory up 3 MB |
 
 - **beta.005's two memory figures differ** because the first is a
   development build before release, and the second is the release build.
@@ -395,6 +396,13 @@ python tools/bench_daemon.py --exe ..\dsc-baseline\target\release\dcs-signal.exe
 The last line measures another build, such as the commit before a change,
 checked out with `git worktree add ..\dsc-baseline <commit>` and built
 there, so the two are measured by the same script.
+
+The daemon reads `data/` from the folder the script is in, so when a release
+changes the shape of `data/`, such as beta.020's `usb_pid` list, an older
+build exits at once with `--exe`. Run that build's own script from its
+worktree instead: `cd ..\dsc-baseline; python tools/bench_daemon.py`. Remove
+the worktree afterwards (`git worktree remove --force ..\dsc-baseline`); its
+build alone is about 700 MB.
 
 The tool needs only the Python standard library, and DCS does not need to be
 running. It plays the synthetic stream onto 239.255.50.10:5010 from the

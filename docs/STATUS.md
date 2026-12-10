@@ -11,7 +11,7 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 719 passing
+cargo test --workspace            # expect 766 passing (with DCS closed)
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
@@ -22,6 +22,61 @@ An address never changes between DCS-BIOS releases (Cory works on DCS-BIOS:
 its CI refuses a PR that moves one), and new outputs only ever get new
 addresses. Nothing needs doing after a clone: every command that
 reads the catalogue builds it first if it is missing or out of date (see below).
+
+**In progress on beta.020: throttle grip haptics (#193).** The converter
+drives the vibration motors in WinWing throttle grips, so SimAppPro is not
+needed. [HAPTICS.md](HAPTICS.md) has the design and every finding; the
+issue's checklist has what is left. Done: the motor command (plain
+`SET_LEDX` index 0 on the F-15EX handle parts, captured), `usb_pid` as a list
+so a grip swap keeps the Orion II, the `Export.lua` data script
+(`tools/haptics`, flown in the F-16, text on 127.0.0.1:16541), the curve
+evaluator (`crates/dsc-haptics`, matches SimAppPro's native model on test
+vectors), the default profile baseline (now `data/haptics/fixed-wing.json`,
+WinWing's stock), and the daemon side (built 2026-12-09, see
+HAPTICS.md, "The converter's side"; grips found by heartbeat from the
+`motor` field in the device data, its own thread on 16541 posting into the
+throttle's writer, triggered curves played over their length, zero on
+`stop`, 250 ms of silence and exit, `dcs-signal-haptics.log`). Flown
+2026-12-09 on the F-15EX handles in the F-16: everything felt right. Then
+our own gear buffet and turbulence effects went into the default (HAPTICS.md,
+"Our own effects"), flown the same day; the default is now our own format and
+out of THIRD_PARTY_NOTICES.md. Afterburner was dropped: DCS has no flag.
+
+**Now:** beta.020 ships haptics as it is; #193 is done. beta.021 is tuning
+the haptic defaults by feel (#200) and the default profiles for the remaining
+four aircraft (SA342, F-86F, F-5E-3, C-101). After beta.021, prep for 1.0.0
+stable. Cory is moving the week of 2026-12-14 and back on this around
+2026-12-23. Where haptics stands:
+
+- **Rotary default and the per-aircraft choice: built and flown
+  2026-12-09.** `haptics` in each profile (fixed wing, rotary, custom, off),
+  **Grip vibration** in the throttle's editor section, the eight shipped
+  helicopter profiles on rotary (not Mi-24P or Ka-50). Flown in the UH-1H
+  (skids) and AH-64D (fixed wheels): no vibration after takeoff unless
+  another effect's condition held. Mi-24P (fixed wing): buffet after takeoff
+  until the wheels were up and speed built, as meant. Editor clicked
+  through by Cory: Off, a custom file, and a deleted custom file.
+- **Helicopter shake: not available.** Into overspeed, the Huey's
+  turbulence peaked at 4 of 255: its vibration is not in the vertical G the
+  export gives. Rotor RPM is not in the generic export either, and
+  per-aircraft cockpit arguments were ruled out. Skid landings get no
+  touchdown for the same lack of data.
+- **Two more grips, from the vendor table, untested.** F15 HANDLE R
+  (`0xbf03`, motor 0) and ViperAce Throttle Grip Metal 2 (`0xb965`, motor
+  17) are Orion II parts. SimAppPro has no pid for an Orion II with the
+  ViperAce grip, so that base is not found with it fitted until a user
+  reports the pid (PROTOCOL-WINCTRL.md, "Throttle grip motors").
+- **Installer: built and tested 2026-12-09.** One "Optional DCS scripts"
+  page with both the CNI-MU tool and grip vibration, one Export.lua page
+  showing each ticked line under its option's name with its own Copy button,
+  `HapticsTool` beside `CniTool`, uninstall removes `Scripts\DSC-Haptics`
+  and names every line left. Every path run by Cory.
+- **Setup docs: written.** README (setup checklist, install, SimAppPro note,
+  uninstall, troubleshooting, further reading) and HAPTICS.md's install
+  note. The CHANGELOG entry for haptics is written.
+
+Cory's Export.lua already has the haptics line, and the installed script in
+`Scripts\DSC-Haptics` matches `tools/haptics`.
 
 **Ready to ship in beta.019: VIRPIL Controls devices, colour chosen by
 conditions, and the WinCtrl airliner panels.** VIRPIL is built and flown, see

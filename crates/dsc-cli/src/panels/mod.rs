@@ -30,7 +30,7 @@ mod wctrl;
 mod web;
 mod writer;
 
-pub use writer::Writer;
+pub use writer::{Poster, Writer};
 
 /// Every protocol this build can drive.
 ///
@@ -149,6 +149,13 @@ pub trait Panel: Send {
 
     /// Everything sent so far.
     fn sent(&self) -> Sent;
+
+    /// The parts that answered when the device was opened, for a protocol
+    /// that asks. `None` for one that did not: then every part listed is
+    /// taken as there. Read before the panel goes to its writer.
+    fn fitted(&self) -> Option<Vec<u32>> {
+        None
+    }
 
     /// How often [`check`](Panel::check) wants calling while the panel is
     /// open, for a protocol that can ask its device whether it is still in

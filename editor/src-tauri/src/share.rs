@@ -237,7 +237,9 @@ fn settle(mut profile: Profile, name: String, aircraft: Vec<String>) -> Result<P
     Ok(profile)
 }
 
-fn chosen(path: Option<tauri_plugin_dialog::FilePath>) -> Result<Option<PathBuf>, String> {
+pub(crate) fn chosen(
+    path: Option<tauri_plugin_dialog::FilePath>,
+) -> Result<Option<PathBuf>, String> {
     path.map(|p| {
         p.into_path()
             .map_err(|e| format!("reading the chosen path: {e}"))

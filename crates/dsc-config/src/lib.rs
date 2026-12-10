@@ -838,6 +838,11 @@ pub struct Part {
     /// parts of which only some have glass.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display: Option<String>,
+    /// The LED index of this part's vibration motor, on a throttle grip that
+    /// has one: driven by haptics, never by a profile's lamps. See
+    /// docs/HAPTICS.md and docs/PROTOCOL-WINCTRL.md, "Throttle grip motors".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motor: Option<u8>,
 }
 
 /// The protocol every device spoke before there was more than one, and what a
@@ -882,6 +887,72 @@ fn default_protocol() -> String {
     DEFAULT_PROTOCOL.to_string()
 }
 
+/// The USB product ids one device can enumerate under, any of which is it.
+///
+/// Most devices have one. A throttle base takes a different id for every set
+/// of grips fitted to it (the Orion II is `0xbe60` alone and `0xbd64` with
+/// both F-15EX handles), and swapping a grip re-enumerates it under the new
+/// one while DCS runs. Listing them all keeps it one device, so its lamps,
+/// which belong to the base's part, follow it through a swap.
+///
+/// Written in a device file as one number or a list of them. One reads back
+/// as a number, so a file nobody lists ids in never changes shape.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UsbPids(Vec<u16>);
+
+impl UsbPids {
+    pub fn one(pid: u16) -> Self {
+        UsbPids(vec![pid])
+    }
+
+    pub fn contains(&self, pid: u16) -> bool {
+        self.0.contains(&pid)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = u16> + '_ {
+        self.0.iter().copied()
+    }
+}
+
+impl std::fmt::Display for UsbPids {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for (i, pid) in self.0.iter().enumerate() {
+            if i > 0 {
+                f.write_str("|")?;
+            }
+            write!(f, "0x{pid:04x}")?;
+        }
+        Ok(())
+    }
+}
+
+impl Serialize for UsbPids {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> std::result::Result<S::Ok, S::Error> {
+        match self.0.as_slice() {
+            [one] => s.serialize_u16(*one),
+            many => many.serialize(s),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for UsbPids {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Form {
+            One(u16),
+            Many(Vec<u16>),
+        }
+        match Form::deserialize(d)? {
+            Form::One(pid) => Ok(UsbPids::one(pid)),
+            Form::Many(pids) if pids.is_empty() => {
+                Err(serde::de::Error::custom("usb_pid lists no product id"))
+            }
+            Form::Many(pids) => Ok(UsbPids(pids)),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeviceSpec {
     pub key: String,
@@ -898,7 +969,7 @@ pub struct DeviceSpec {
     /// from a newer release still drives the panels it can.
     #[serde(default = "default_protocol")]
     pub protocol: String,
-    pub usb_pid: u16,
+    pub usb_pid: UsbPids,
     pub parts: Vec<Part>,
     /// The panel's own keys, by the number Windows gives them. Nothing outside
     /// this entry knows a number: a page key, or anything else that reads a
@@ -2196,6 +2267,10 @@ pub struct Profile {
     /// font, which keeps its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
+    /// What the throttle grips' motors play in this aircraft. Absent is the
+    /// fixed-wing default. See docs/HAPTICS.md, "Profiles".
+    #[serde(default, skip_serializing_if = "Haptics::is_default")]
+    pub haptics: Haptics,
     #[serde(default)]
     pub bindings: Vec<Binding>,
     /// Fields of a segment display, and what feeds each of them.
@@ -2245,6 +2320,53 @@ pub struct Profile {
     /// runs. Filled by [`with_pages`](Self::with_pages), never written.
     #[serde(skip)]
     pub page_runs: BTreeMap<String, PageRun>,
+}
+
+/// The haptic profile an aircraft profile plays on every grip with a motor.
+///
+/// An object rather than a bare name, so a choice per grip can be added
+/// beside `profile` later without changing what is already written.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Haptics {
+    #[serde(default)]
+    pub profile: HapticProfile,
+    /// The file a `custom` choice plays: any path, usually a profile made or
+    /// downloaded in SimAppPro.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+}
+
+impl Haptics {
+    pub fn is_default(&self) -> bool {
+        *self == Haptics::default()
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum HapticProfile {
+    /// The shipped default for aircraft with wings.
+    #[default]
+    FixedWing,
+    /// The shipped default for helicopters: fixed wing without gear buffet,
+    /// which fixed wheels would set off all flight.
+    Rotary,
+    /// The motors are sent nothing.
+    Off,
+    /// The file in [`Haptics::file`].
+    Custom,
+}
+
+impl HapticProfile {
+    /// The shipped file for a default, in `data/haptics`. `None` for off and
+    /// custom, which name none.
+    pub fn shipped_file(self) -> Option<&'static str> {
+        match self {
+            HapticProfile::FixedWing => Some("fixed-wing.json"),
+            HapticProfile::Rotary => Some("rotary.json"),
+            HapticProfile::Off | HapticProfile::Custom => None,
+        }
+    }
 }
 
 /// A file that does not say is from before the version was written down,
@@ -2398,6 +2520,8 @@ impl Profile {
             aircraft: vec![aircraft.to_string()],
             module: module.to_string(),
             font: None,
+            // Fixed wing, which a stub cannot know is wrong; the user picks.
+            haptics: Haptics::default(),
             bindings,
             // A stub lists hardware, and a display field is not hardware: it is
             // a decision about what to show. The editor shows a row for every
@@ -4530,6 +4654,11 @@ fn reconcile_settings(profile: &mut Profile, shipped: &Profile, was: &Profile) -
         changed += 1;
     }
 
+    if profile.haptics == was.haptics && shipped.haptics != was.haptics {
+        profile.haptics = shipped.haptics.clone();
+        changed += 1;
+    }
+
     let followers: BTreeSet<&String> = was.follows.keys().chain(shipped.follows.keys()).collect();
     for device in followers {
         let (before, after) = (was.follows.get(device), shipped.follows.get(device));
@@ -5701,6 +5830,7 @@ mod tests {
             aircraft: vec!["A".into()],
             module: "M".into(),
             font: None,
+            haptics: Haptics::default(),
             bindings: vec![
                 Binding {
                     device: "D".into(),
@@ -5941,6 +6071,24 @@ mod tests {
         )
         .expect("a device without a protocol still parses");
         assert_eq!(spec.protocol, DEFAULT_PROTOCOL);
+    }
+
+    /// A device file may give one product id or a list, and one id writes
+    /// back as a number, so files written before lists existed keep their
+    /// shape when the editor saves them.
+    #[test]
+    fn usb_pid_is_one_number_or_a_list() {
+        let one: UsbPids = serde_json::from_str("48484").unwrap();
+        assert_eq!(one, UsbPids::one(0xbd64));
+        assert_eq!(serde_json::to_string(&one).unwrap(), "48484");
+
+        let many: UsbPids = serde_json::from_str("[48736, 48484]").unwrap();
+        assert!(many.contains(0xbe60) && many.contains(0xbd64));
+        assert!(!many.contains(0xbe62));
+        assert_eq!(serde_json::to_string(&many).unwrap(), "[48736,48484]");
+        assert_eq!(many.to_string(), "0xbe60|0xbd64");
+
+        assert!(serde_json::from_str::<UsbPids>("[]").is_err());
     }
 
     /// Parses the real inventory, so a change to `data/devices` that the

@@ -30,7 +30,7 @@ use std::collections::BTreeSet;
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
-use dsc_config::DeviceInventory;
+use dsc_config::{DeviceInventory, UsbPids};
 
 #[cfg(windows)]
 use crate::buttons;
@@ -143,10 +143,10 @@ pub fn start(
 /// The collection that declares a panel's buttons, and its path: on the MCDU
 /// the game controller, one of several interfaces under the one PID.
 #[cfg(windows)]
-fn find(api: &hidapi::HidApi, pid: u16) -> Option<(String, buttons::Collection)> {
+fn find(api: &hidapi::HidApi, pid: &UsbPids) -> Option<(String, buttons::Collection)> {
     wctrl_hid::enumerate(api)
         .iter()
-        .filter(|d| d.product_id == pid)
+        .filter(|d| pid.contains(d.product_id))
         .filter_map(|d| {
             buttons::Collection::open(&d.path)
                 .ok()
@@ -191,7 +191,7 @@ pub fn start(
         // Its path is kept, to open it again whenever the panel is driven
         // again. One not plugged in is looked for once it is driven.
         let opened = if connected.contains(&spec.key) {
-            let Some((path, collection)) = find(&api, spec.usb_pid) else {
+            let Some((path, collection)) = find(&api, &spec.usb_pid) else {
                 lines.push(format!(
                     "keys     {}: no collection declares buttons, so its page keys do nothing",
                     spec.key
@@ -209,7 +209,7 @@ pub fn start(
         } else {
             None
         };
-        let pid = spec.usb_pid;
+        let pid = spec.usb_pid.clone();
         let tx = tx.clone();
         let device = spec.key.clone();
         let modifier = Arc::clone(modifier);
@@ -243,7 +243,9 @@ pub fn start(
                             .as_deref()
                             .and_then(|p| buttons::Collection::open(p).ok())
                             .map(|c| (path.clone().unwrap_or_default(), c))
-                            .or_else(|| hidapi::HidApi::new().ok().and_then(|api| find(&api, pid)));
+                            .or_else(|| {
+                                hidapi::HidApi::new().ok().and_then(|api| find(&api, &pid))
+                            });
                         let Some((p, c)) = opened else {
                             let seen = driven.generation();
                             let _ = tx.send(KeyEvent::Unseen {

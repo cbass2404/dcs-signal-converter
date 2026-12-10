@@ -562,8 +562,10 @@ details.device[open] > summary {
   box-shadow: 0 1px 0 var(--line);
 }
 
-/* A web device's file and address, between its title and its lamps. */
-.web-address {
+/* A web device's file and address, or a throttle's grip vibration, between
+   its title and its lamps. */
+.web-address,
+.haptics {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -571,14 +573,20 @@ details.device[open] > summary {
   border-bottom: 1px solid var(--line);
 }
 
-.web-address > div {
+.web-address > div,
+.haptics > div {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 10px;
 }
 
-.web-address code {
+.haptics > div[hidden] {
+  display: none;
+}
+
+.web-address code,
+.haptics code {
   font:
     12.5px/1.5 "Cascadia Mono",
     Consolas,

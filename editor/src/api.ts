@@ -227,6 +227,10 @@ export const exportProfile = (file: string, also: string[]) =>
   invoke<string | null>("export_profile", { file, also });
 /** Every page on a profile's module, for choosing which go with an export. */
 export const exportPages = (file: string) => invoke<ExportPage[]>("export_pages", { file });
+/** Asks for a haptic profile and checks it plays. Null if the dialog was cancelled. */
+export const hapticsPick = () => invoke<string | null>("haptics_pick");
+/** Why the haptic profile at `path` will not play, or null if it will. */
+export const hapticsProblem = (path: string) => invoke<string | null>("haptics_problem", { path });
 /** Asks for a file and checks it. Null if the dialog was cancelled; refused if it would not load. */
 export const importPick = () => invoke<ImportPreview | null>("import_pick");
 /**

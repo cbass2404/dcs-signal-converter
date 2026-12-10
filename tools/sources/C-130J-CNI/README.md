@@ -10,8 +10,8 @@ to this computer (127.0.0.1, port 16540), and only while you fly the C-130J.
 
 ## Installing
 
-Tick **Install the C-130J CNI-MU screen tool** in DCS Signal Converter's
-installer. It puts this folder in `Saved Games\DCS\Scripts\DSC-Sources\`,
+Tick **C-130J CNI-MU screens** under the optional DCS scripts in DCS Signal
+Converter's installer. It puts this folder in `Saved Games\DCS\Scripts\DSC-Sources\`,
 then shows this line with a button to copy it. Add it at the end of
 `Saved Games\DCS\Scripts\Export.lua`:
 

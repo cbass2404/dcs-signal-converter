@@ -66,7 +66,7 @@ else refers to it.
   means a source can be retired by deleting it, and the profiles built on it
   keep working.
 - **Its own Export.lua line,** rather than a hook inside another script
-  (#193's haptics script), so each can be installed, skipped or removed alone.
+  (the haptics script, [HAPTICS.md](HAPTICS.md)), so each can be installed, skipped or removed alone.
 - **The installer shows the line; the user adds it.** Setup copies a source's
   folder when it is ticked and removes it when unticked or uninstalled, but
   never opens `Export.lua`. Other tools (DCS-BIOS, SRS, VAICOM and more)

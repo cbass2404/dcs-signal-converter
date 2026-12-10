@@ -12,6 +12,7 @@ mod check;
 mod claims;
 mod converter;
 mod guide;
+mod haptics;
 mod learn;
 mod pages;
 mod settings;
@@ -122,8 +123,10 @@ fn connected_devices() -> Reply<Vec<String>> {
         .iter()
         .filter(|d| {
             d.protocol == dsc_config::WEB_PROTOCOL
-                || (d.protocol == dsc_config::DEFAULT_PROTOCOL && pids.contains(&d.usb_pid))
-                || (d.protocol == dsc_config::TC_PROTOCOL && tc_pids.contains(&d.usb_pid))
+                || (d.protocol == dsc_config::DEFAULT_PROTOCOL
+                    && d.usb_pid.iter().any(|p| pids.contains(&p)))
+                || (d.protocol == dsc_config::TC_PROTOCOL
+                    && d.usb_pid.iter().any(|p| tc_pids.contains(&p)))
                 || (d.protocol == dsc_config::SKETCH_PROTOCOL
                     && d.serial
                         .as_ref()
@@ -724,6 +727,8 @@ fn main() {
             share::export_profile,
             share::export_pages,
             share::import_pick,
+            haptics::haptics_pick,
+            haptics::haptics_problem,
             share::import_profile,
             share::merge_parts,
             share::merge_profile,

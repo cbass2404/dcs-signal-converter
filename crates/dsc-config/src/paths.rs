@@ -67,6 +67,8 @@ pub struct Paths {
     pub user_devices: PathBuf,
     /// Cell and glyph maps for panels with glass. Read-only.
     pub displays: PathBuf,
+    /// Shipped haptic profiles for the throttle grips' motors. Read-only.
+    pub haptics: PathBuf,
     /// What the shipped defaults read that only the DCS-BIOS nightly has.
     /// Built at release; absent in a checkout that has not generated one.
     pub nightly_only: PathBuf,
@@ -176,6 +178,7 @@ impl Paths {
             devices: root.join(DEVICES),
             user_devices: root.join(USER_DEVICES),
             displays: root.join("displays"),
+            haptics: root.join("haptics"),
             nightly_only: root.join("nightly-only.json"),
             catalogue: root.join("catalogue"),
             profiles: Profiles::new(root.join("defaults"), root.join("defaults")),
@@ -190,6 +193,7 @@ impl Paths {
             devices: root.join(DEVICES),
             user_devices: root.join(USER_DEVICES),
             displays: root.join("displays"),
+            haptics: root.join("haptics"),
             nightly_only: root.join("nightly-only.json"),
             catalogue: root.join("catalogue"),
             profiles: Profiles::new(root.join("defaults"), root.join("profiles")),
@@ -205,6 +209,7 @@ impl Paths {
             devices: shipped.join(DEVICES),
             user_devices: writable.join(USER_DEVICES),
             displays: shipped.join("displays"),
+            haptics: shipped.join("haptics"),
             nightly_only: shipped.join("nightly-only.json"),
             catalogue: writable.join("catalogue"),
             profiles: Profiles::new(shipped.join("defaults"), writable.join("profiles")),

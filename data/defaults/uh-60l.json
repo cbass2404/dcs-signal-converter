@@ -9,6 +9,7 @@
   ],
   "module": "MH-60R",
   "font": "../mcdu/f14bu-font-21x31.json",
+  "haptics": { "profile": "rotary" },
   "bindings": [
     {
       "device": "AGP_32",

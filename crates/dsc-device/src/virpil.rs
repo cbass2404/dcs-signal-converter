@@ -207,6 +207,7 @@ pub fn spec(name: &str, place: HidPlace, lights: &[Light]) -> Result<DeviceSpec,
                     name: light.board.part_name().to_string(),
                     leds: Vec::new(),
                     display: None,
+                    motor: None,
                 });
                 parts.len() - 1
             }
@@ -234,7 +235,7 @@ pub fn spec(name: &str, place: HidPlace, lights: &[Light]) -> Result<DeviceSpec,
         display_name: name.to_string(),
         product_name: name.to_string(),
         protocol: VIRPIL_PROTOCOL.to_string(),
-        usb_pid: place.pid,
+        usb_pid: dsc_config::UsbPids::one(place.pid),
         parts,
         buttons: Vec::new(),
         page_keys: Vec::new(),

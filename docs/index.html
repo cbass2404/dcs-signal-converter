@@ -725,8 +725,9 @@
         <div class="prose" style="margin-bottom: 26px">
           <p>
             DCS Signal Converter reads the cockpit through DCS-BIOS and drives the lamps, backlights
-            and screens on your panels to match. It starts with DCS on its own, so there is nothing
-            to remember before a flight and no alt-tabbing when you change aircraft.
+            and screens on your panels to match, and can shake your throttle grips. It starts with
+            DCS on its own, so there is nothing to remember before a flight and no alt-tabbing when
+            you change aircraft.
           </p>
         </div>
         <div class="feats">
@@ -748,11 +749,19 @@
             <h3>Screens</h3>
             <p>
               The Hornet UFC on the UFC, the Viper's DED on the ICP, and on your MCDU or PFP the
-              A-10C, CH-47F and F-14B (Upgrade) CDU, the AH-64D KU, the Hornet's IFEI or a Viper
-              flight page. No CDU of your own? The Kneeboard CDU draws the same screen in
-              OpenKneeboard 1.10 or later, or a browser. Every screen takes pages you build
-              yourself: write a label, put a reading beside it, and pick the colour and size of
-              each.
+              A-10C, CH-47F and F-14B (Upgrade) CDU, the AH-64D KU, the C-130J's CNI-MUs, the
+              Hornet's IFEI or a Viper flight page. No CDU of your own? The Kneeboard CDU draws the
+              same screen in OpenKneeboard 1.10 or later, or a browser. Every screen takes pages you
+              build yourself: write a label, put a reading beside it, and pick the colour and size
+              of each.
+            </p>
+          </div>
+          <div class="feat">
+            <h3>Grip vibration</h3>
+            <p>
+              WinWing throttle grips with a motor, such as the F-15EX handles, shake for gear in
+              transit, touchdown, the cannon, weapon release, speedbrakes and high AoA, without
+              SimAppPro. Each aircraft picks fixed wing, rotary, a curve file of your own, or off.
             </p>
           </div>
         </div>
@@ -923,7 +932,9 @@
               <li><span class="gi-name">Alpha Jet</span></li>
               <li><span class="gi-name">AV-8B Night Attack</span></li>
               <li><span class="gi-name">C-101CC / EB</span></li>
-              <li><span class="gi-name">C-130J-30</span><span class="gi-pct">DED</span></li>
+              <li>
+                <span class="gi-name">C-130J-30</span><span class="gi-pct">CNI-MU · DED</span>
+              </li>
               <li><span class="gi-name">Christen Eagle II</span></li>
               <li><span class="gi-name">Edge 540 / Extra 330SR</span></li>
               <li><span class="gi-name">F-4E</span></li>
@@ -1427,6 +1438,7 @@
           <div class="feat">
             <h3>Your changes are kept</h3>
             <p>
+              A Windows notification says when a new release is out; nothing downloads by itself.
               Updates add new profiles, panels and pages but never rewrite a lamp you have changed.
               A page or slot still exactly as it shipped is corrected for you; one you have touched
               is yours and is left alone. Release notes say which shipped rows moved.
@@ -1462,7 +1474,8 @@
               it, turn off <strong>Sync with DCS</strong> for each panel so the two do not fight
               over the backlights. In the Hornet and the Viper it also draws the UFC and the DED
               itself; to leave those to SimAppPro, untick <strong>drive this panel</strong> for that
-              panel in the profile, or set its page slots to Disabled.
+              panel in the profile, or set its page slots to Disabled. With the converter's grip
+              vibration, turn off SimAppPro's too, or both drive the motors.
             </div>
           </div>
         </div>

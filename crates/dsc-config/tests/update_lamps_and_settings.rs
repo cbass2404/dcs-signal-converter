@@ -9,7 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
-use dsc_config::{DeviceInventory, Profile, Profiles};
+use dsc_config::{DeviceInventory, HapticProfile, Profile, Profiles};
 
 struct Scratch(PathBuf);
 
@@ -278,4 +278,29 @@ fn it_runs_once_per_version() {
     merge(&dir, "alpha.004");
 
     assert_eq!(mfd_l(&mine(&dir)).same_as_device, None);
+}
+
+/// A helicopter's profile gains Rotary at the update that ships it, unless
+/// the user already chose; the choice is theirs either way after.
+#[test]
+fn a_haptics_choice_still_as_shipped_takes_the_new_one() {
+    let dir = scratch("haptics-new");
+    let rotary = r#""haptics": { "profile": "rotary" },"#;
+    lay(&dir, ("", OWN), (rotary, OWN), ("", OWN));
+
+    merge(&dir, "beta.021");
+
+    assert_eq!(mine(&dir).haptics.profile, HapticProfile::Rotary);
+}
+
+#[test]
+fn a_haptics_choice_the_user_made_is_theirs() {
+    let dir = scratch("haptics-theirs");
+    let rotary = r#""haptics": { "profile": "rotary" },"#;
+    let off = r#""haptics": { "profile": "off" },"#;
+    lay(&dir, ("", OWN), (rotary, OWN), (off, OWN));
+
+    merge(&dir, "beta.021");
+
+    assert_eq!(mine(&dir).haptics.profile, HapticProfile::Off);
 }

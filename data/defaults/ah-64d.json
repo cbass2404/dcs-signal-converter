@@ -7,6 +7,7 @@
     "AH-64D_BLK_II"
   ],
   "module": "AH-64D",
+  "haptics": { "profile": "rotary" },
   "bindings": [
     {
       "device": "AGP_32",

@@ -911,6 +911,7 @@ dependencies = [
  "dsc-config",
  "dsc-device",
  "dsc-engine",
+ "dsc-haptics",
  "dsc-input",
  "hidapi",
  "serde_json",
@@ -952,6 +953,7 @@ dependencies = [
  "dsc-config",
  "dsc-device",
  "dsc-engine",
+ "dsc-haptics",
  "dsc-input",
  "hidapi",
  "serde",
@@ -969,6 +971,15 @@ dependencies = [
  "dsc-bios",
  "dsc-config",
  "serde_json",
+]
+
+[[package]]
+name = "dsc-haptics"
+version = "1.0.0-beta.20"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
 ]
 
 [[package]]

@@ -42,6 +42,9 @@ Aircraft: AH-64D_BLK_II                              Devices: PTO2, Orion II
   // one DCS-BIOS exports. Left out where every aircraft here has its own,
   // which this one does. See "Text grids".
   // "font": "../mcdu/f14bu-font-21x31.json",
+  // What the throttle grips' motors play. Left out for fixed wing; see
+  // "Grip vibration".
+  "haptics": { "profile": "rotary" },
 
   "bindings": [
     {
@@ -1020,6 +1023,30 @@ use covers the other.
 Its lamps and fields stay in the profile and are simply ignored, so turning the
 panel back on restores exactly what was set up. In the editor the panel's
 section stays closed while it is not driven.
+
+## Grip vibration
+
+`haptics` says what a throttle grip's vibration motor plays in this aircraft,
+the same on every grip that has one:
+
+```jsonc
+"haptics": { "profile": "rotary" }
+"haptics": { "profile": "custom", "file": "C:\\Users\\me\\Desktop\\gentle.json" }
+```
+
+| `profile` | Plays |
+|---|---|
+| `fixed-wing` | `data/haptics/fixed-wing.json`. The default: a profile without `haptics` plays this. |
+| `rotary` | `data/haptics/rotary.json`: fixed wing without gear buffet, which a helicopter's fixed wheels would set off all flight. |
+| `custom` | the profile at `file`, in SimAppPro's format, usually one made or downloaded there. One that is gone or will not load plays fixed wing, and the editor says so. |
+| `off` | nothing: the motors are left still. |
+
+The shipped helicopter profiles choose `rotary`, except the Mi-24P and Ka-50,
+whose gear retracts, so gear buffet still tells their pilot it is down. An
+update brings a changed choice only to a profile whose choice is still the one
+last shipped, as it does `font`. In the editor it is **Grip vibration**, in
+the throttle's section. Everything else about haptics is in
+[HAPTICS.md](HAPTICS.md).
 
 ## One panel under several names
 

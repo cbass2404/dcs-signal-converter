@@ -198,6 +198,35 @@ A part id is not the USB product id: the Orion II enumerates under PID `0xbd64`
 as a composite device but answers as part `0xbe60`, with its handles as separate
 parts.
 
+### Grip swaps
+
+A throttle base's USB PID depends on the grips fitted: the Orion II is `0xbe60`
+alone, `0xbd61` with the F-15EX left handle, `0xbd64` with both, and so on
+through SimAppPro's own table. `usb_pid` in the inventory lists all of them, so
+the base stays one device and its lamps, which belong to part `0xbe60`, follow
+it.
+
+Tested 2026-12-09 on the Orion II with the converter running, removing and
+refitting the F-15EX handles one at a time:
+
+| Step              | Windows                         | Converter             |
+| ----------------- | ------------------------------- | --------------------- |
+| Remove right      | `0xbd64` gone, `0xbd61` arrives | unplugged, plugged in |
+| Remove left       | `0xbd61` gone, `0xbe60` arrives | unplugged, plugged in |
+| Refit right, left | nothing                         | nothing               |
+
+**Removing a grip re-enumerates at once. Fitting one does not, and leaves the
+base unusable** until its USB cable is unplugged and plugged back in. After the
+refits the base still sat on `0xbe60`, hidapi read no product name or serial
+for it, and no part answered a heartbeat, the base included. SimAppPro went
+blank the same way, so this is the firmware, not something the converter can
+work around. After a replug it came back as `0xbd64` with parts `0xbe60`,
+`0xbf01` and `0xbf02` answering.
+
+So the grips fitted can be read from the parts that answer when the device is
+opened: any change of grips that leaves the base working is a fresh
+enumeration.
+
 ## LED indices
 
 From `www/js/DeviceConfig.js` inside `app.asar`. These are the `index` byte.
@@ -258,6 +287,39 @@ near 0 where SimAppPro had left it. A dimmer nothing writes is invisible state.
 | 0     | Backlight |
 | 1     | A/A       |
 | 2     | A/G       |
+
+### Throttle grip motors (#193)
+
+A grip's vibration motor is an LED index on the grip's own part, driven with
+the plain `SET_LEDX`: `49 <index> <value>`, value 0..255 for motor strength.
+
+| Part     | Grip                           | Motor index | Source   |
+| -------- | ------------------------------ | ----------- | -------- |
+| `0xbf01` | F15EX HANDLE L                 | 0           | captured |
+| `0xbf02` | F15EX HANDLE R                 | 0           | captured |
+| `0xbf03` | F15 HANDLE R                   | 0           | vendor   |
+| `0xb965` | ViperAce Throttle Grip Metal 2 | 17          | vendor   |
+
+**Captured 2026-12-09** on the Orion II with both F-15EX handles, SimAppPro
+driving them from an F-16 flight (speedbrake, cannon, gear).
+`crates/dsc-config/tests/fixtures/haptics_simapppro_f15ex.txt` holds every
+handle write from it. SimAppPro wrote nothing to the handles until DCS started,
+sent both the same value in the same order, about one write every 30 ms while
+an effect played, peaked at 198, and ended every effect with a 0.
+
+The vendor table also lists `LCDBacklight` at index 0 on the F-15EX handles.
+The handles have no lights, and nothing was written there outside a flight,
+so that entry is a leftover and the index is the motor's alone.
+
+The vendor table lists no motor for F15 HANDLE L, F16 TGRIP or F18 HANDLE.
+The two "vendor" rows above are untested. Both are Orion II parts in the
+inventory. The F15 HANDLE R combinations, `0xbd63` alone and `0xbd65` with
+the F-15EX left handle, are in `usb_pid`, from `config/GamePreSets/deviceConfig.json`
+in `app.asar`. That list has no Orion II + ViperAce Metal 2 combination, so
+the pid the base takes with that grip is unknown and the base is not found
+with it fitted. Its `Backlight` 0 and `Screen_Backlight` 1 are left out until
+seen on a grip. The other bases the vendor table fits these grips to
+(Throttle Base 1 and 2, T3) are not in the inventory.
 
 ### CarrierAce UFC part `0xbed0`, HUD part `0xbe0e`
 

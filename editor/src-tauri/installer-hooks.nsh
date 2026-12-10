@@ -11,7 +11,8 @@
 ;   * the DCS hook itself, with DSC_DIR filled in, and its removal
 ;   * not starting at all while DCS, the daemon or the editor is running
 ;   * not replacing dcs-signal.exe while DCS has it running
-;   * the optional C-130J CNI-MU tool, and the Export.lua line it needs
+;   * the optional DCS scripts (C-130J CNI-MU, grip vibration), and the
+;     Export.lua line each needs
 ;
 ; The two folders are recorded under HKCU\Software\DCS Signal Converter, which
 ; dsc-config's paths module reads. Keep the names in step with it.
@@ -31,88 +32,135 @@ Var DscSavedGames
 Var DscDcsDir
 Var DscDataDir
 
-; ---------------------------------------------------------------- C-130J CNI
+; ------------------------------------------------------- optional DCS scripts
 ;
-; The optional C-130J CNI-MU screen tool (docs/SOURCES.md). A page before the
-; install asks whether to install it, and setup copies it into
-; Scripts\DSC-Sources. A page after the install shows the one Export.lua line
-; it needs, with a button to copy it.
+; Two optional scripts that run inside DCS, each for what DCS-BIOS does not
+; export: the C-130J CNI-MU screen tool (docs/SOURCES.md) and the flight data
+; for throttle grip vibration (docs/HAPTICS.md). A page before the install
+; asks which to install, and setup copies each into the DCS Scripts folder. A
+; page after the install shows the Export.lua line each one needs, with a
+; button to copy it.
 ;
 ; Setup never opens Export.lua. Other tools write that file too, and an edit
 ; that goes wrong there breaks every one of them and lands on us as a support
 ; question. The user adds the line, and deletes it to purge.
 ;
-; The answer is kept under DSC_KEY as CniTool, so an update asks with the
-; last answer ticked and a silent update keeps it. The pages are macros, so
-; the template inserts them where its page list and $PassiveMode exist.
+; Each answer is kept under DSC_KEY, CniTool and HapticsTool, so an update
+; asks with the last answers ticked and a silent update keeps them. The pages
+; are macros, so the template inserts them where its page list and
+; $PassiveMode exist.
 
 !include nsDialogs.nsh
 
 !define DSC_CNI "C-130J-CNI"
 !define DSC_CNI_LINE "pcall(function() local lfs=require('lfs');dofile(lfs.writedir()..[[Scripts\DSC-Sources\C-130J-CNI\dsc-cni.lua]]); end,nil)"
+!define DSC_HAPTICS "DSC-Haptics"
+!define DSC_HAPTICS_LINE "pcall(function() local lfs=require('lfs');dofile(lfs.writedir()..[[Scripts\DSC-Haptics\dsc-haptics.lua]]); end,nil)"
 
 Var DscCniWanted
-Var DscCniAsked
+Var DscHapticsWanted
+Var DscToolsAsked
 Var DscCniBox
+Var DscHapticsBox
 Var DscCniText
+Var DscHapticsText
 
 ; What was answered last time, unless the page has asked already.
-!macro DSC_CNI_REMEMBERED
-  ${If} $DscCniAsked != 1
+!macro DSC_TOOLS_REMEMBERED
+  ${If} $DscToolsAsked != 1
     ReadRegStr $DscCniWanted HKCU "${DSC_KEY}" "CniTool"
+    ReadRegStr $DscHapticsWanted HKCU "${DSC_KEY}" "HapticsTool"
   ${EndIf}
 !macroend
 
-!macro DSC_CNI_CHOICE_PAGE
-  Page custom DscCniPage DscCniPageLeave
+!macro DSC_TOOLS_CHOICE_PAGE
+  Page custom DscToolsPage DscToolsPageLeave
 
-  Function DscCniPage
-    !insertmacro DSC_CNI_REMEMBERED
+  Function DscToolsPage
+    !insertmacro DSC_TOOLS_REMEMBERED
     ${IfThen} $PassiveMode = 1 ${|} Abort ${|}
-    !insertmacro MUI_HEADER_TEXT "Optional: C-130J CNI-MU screens" "Only for flying the C-130J with an MCDU."
+    !insertmacro MUI_HEADER_TEXT "Optional DCS scripts" "Leave both unticked if neither is for you."
     nsDialogs::Create 1018
     Pop $0
-    ${NSD_CreateLabel} 0 0 100% 48u "DCS-BIOS does not export the text on the C-130J's CNI-MU screens. This optional tool reads them inside DCS and sends them to DCS Signal Converter, so an MCDU can show all three.$\r$\n$\r$\nIt goes into Scripts\DSC-Sources in your DCS Saved Games folder, and needs one line added to Export.lua. Setup shows you the line after the install."
+    ${NSD_CreateLabel} 0 0 100% 20u "These run inside DCS and send what DCS-BIOS does not export. Each needs one line in Export.lua; setup shows it after the install."
     Pop $0
-    ${NSD_CreateCheckbox} 0 56u 100% 12u "Install the C-130J CNI-MU screen tool"
+    ${NSD_CreateCheckbox} 0 28u 100% 12u "C-130J CNI-MU screens"
     Pop $DscCniBox
     ${If} $DscCniWanted == 1
       ${NSD_Check} $DscCniBox
     ${EndIf}
+    ${NSD_CreateLabel} 12u 41u 100% 18u "Only for the C-130J with an MCDU: shows its CNI-MU screens."
+    Pop $0
+    ${NSD_CreateCheckbox} 0 66u 100% 12u "Throttle grip vibration"
+    Pop $DscHapticsBox
+    ${If} $DscHapticsWanted == 1
+      ${NSD_Check} $DscHapticsBox
+    ${EndIf}
+    ${NSD_CreateLabel} 12u 79u 100% 18u "Only for a WinWing throttle grip with a vibration motor, such as the F-15EX handles."
+    Pop $0
     nsDialogs::Show
   FunctionEnd
 
-  Function DscCniPageLeave
+  Function DscToolsPageLeave
     ${NSD_GetState} $DscCniBox $0
     ${If} $0 == ${BST_CHECKED}
       StrCpy $DscCniWanted 1
     ${Else}
       StrCpy $DscCniWanted 0
     ${EndIf}
-    StrCpy $DscCniAsked 1
+    ${NSD_GetState} $DscHapticsBox $0
+    ${If} $0 == ${BST_CHECKED}
+      StrCpy $DscHapticsWanted 1
+    ${Else}
+      StrCpy $DscHapticsWanted 0
+    ${EndIf}
+    StrCpy $DscToolsAsked 1
   FunctionEnd
 !macroend
 
-!macro DSC_CNI_LINE_PAGE
-  Page custom DscCniLinePage
+!macro DSC_TOOLS_LINE_PAGE
+  Page custom DscToolsLinePage
 
-  Function DscCniLinePage
-    ${If} $DscCniWanted != 1
-    ${OrIf} $PassiveMode = 1
+  Function DscToolsLinePage
+    ${If} $PassiveMode = 1
       Abort
     ${EndIf}
-    !insertmacro MUI_HEADER_TEXT "Add one line to Export.lua" "Setup does not change Export.lua. You add the line."
+    ${If} $DscCniWanted != 1
+    ${AndIf} $DscHapticsWanted != 1
+      Abort
+    ${EndIf}
+    !insertmacro MUI_HEADER_TEXT "Add to Export.lua" "Setup does not change Export.lua. You add the lines."
     nsDialogs::Create 1018
     Pop $0
-    ${NSD_CreateLabel} 0 0 100% 30u "Open this file in a text editor:$\r$\n$DscDcsDir\Scripts\Export.lua$\r$\nand add this line at the end, below the DCS-BIOS line:"
+    ${NSD_CreateLabel} 0 0 100% 30u "Open this file in a text editor:$\r$\n$DscDcsDir\Scripts\Export.lua$\r$\nand add each line below at the end, under the DCS-BIOS line:"
     Pop $0
-    ${NSD_CreateText} 0 34u 100% 13u "${DSC_CNI_LINE}"
-    Pop $DscCniText
-    SendMessage $DscCniText ${EM_SETREADONLY} 1 0
-    ${NSD_CreateButton} 0 52u 60u 15u "Copy"
-    Pop $0
-    ${NSD_OnClick} $0 DscCniCopy
-    ${NSD_CreateLabel} 0 76u 100% 48u "If the line is already there from an earlier install, there is nothing to do. The screens show from the next mission you start.$\r$\n$\r$\nTo remove the tool, delete the line, then run setup again and untick it, or uninstall."
+    ; Each line under the name of the option it belongs to: the boxes are
+    ; too narrow to show the folder that tells them apart.
+    StrCpy $1 34
+    ${If} $DscCniWanted == 1
+      ${NSD_CreateLabel} 0 $1u 100% 10u "C-130J CNI-MU screens:"
+      Pop $0
+      IntOp $1 $1 + 10
+      ${NSD_CreateText} 0 $1u 245u 13u "${DSC_CNI_LINE}"
+      Pop $DscCniText
+      SendMessage $DscCniText ${EM_SETREADONLY} 1 0
+      ${NSD_CreateButton} 250u $1u 50u 13u "Copy"
+      Pop $0
+      ${NSD_OnClick} $0 DscCniCopy
+      IntOp $1 $1 + 18
+    ${EndIf}
+    ${If} $DscHapticsWanted == 1
+      ${NSD_CreateLabel} 0 $1u 100% 10u "Throttle grip vibration:"
+      Pop $0
+      IntOp $1 $1 + 10
+      ${NSD_CreateText} 0 $1u 245u 13u "${DSC_HAPTICS_LINE}"
+      Pop $DscHapticsText
+      SendMessage $DscHapticsText ${EM_SETREADONLY} 1 0
+      ${NSD_CreateButton} 250u $1u 50u 13u "Copy"
+      Pop $0
+      ${NSD_OnClick} $0 DscHapticsCopy
+    ${EndIf}
+    ${NSD_CreateLabel} 0 96u 100% 40u "Added in an earlier install? Nothing to do. The scripts run from your next mission.$\r$\n$\r$\nTo remove one, delete its line and untick it here, or uninstall."
     Pop $0
     nsDialogs::Show
   FunctionEnd
@@ -124,36 +172,49 @@ Var DscCniText
     SendMessage $DscCniText ${WM_COPY} 0 0
     SendMessage $0 ${WM_SETTEXT} 0 "STR:Copied"
   FunctionEnd
+
+  Function DscHapticsCopy
+    Pop $0
+    SendMessage $DscHapticsText ${EM_SETSEL} 0 -1
+    SendMessage $DscHapticsText ${WM_COPY} 0 0
+    SendMessage $0 ${WM_SETTEXT} 0 "STR:Copied"
+  FunctionEnd
 !macroend
 
-; Copy the tool in, or take it out if it was installed and is now unticked.
+; Copy a script in, or take it out if it was installed and is now unticked.
 ; Replaced whole, so a file a release dropped does not linger. A folder setup
-; did not install is never removed.
-!macro DSC_CNI_INSTALL
-  !insertmacro DSC_CNI_REMEMBERED
-  StrCpy $8 "$DscDcsDir\Scripts\DSC-Sources\${DSC_CNI}"
-  ${If} $DscCniWanted == 1
+; did not install is never removed. PARENT is a folder that holds it and goes
+; too when left empty, or the same as TO when there is none.
+!macro DSC_TOOL_INSTALL WANTED KEY FROM TO PARENT NAME
+  StrCpy $8 "${TO}"
+  ${If} ${WANTED} == 1
     RMDir /r "$8"
     CreateDirectory "$8"
     ClearErrors
-    CopyFiles /SILENT "$INSTDIR\sources\${DSC_CNI}\*.*" "$8"
+    CopyFiles /SILENT "${FROM}\*.*" "$8"
     ${If} ${Errors}
-      StrCpy $DscCniWanted 0
-      DetailPrint "Could not copy the C-130J CNI-MU tool to $8"
-      MessageBox MB_OK|MB_ICONEXCLAMATION "Setup could not copy the C-130J CNI-MU tool to$\r$\n$8$\r$\n$\r$\nThe C-130J's CNI-MU screens will stay blank until it is there." /SD IDOK
+      StrCpy ${WANTED} 0
+      DetailPrint "Could not copy the ${NAME} script to $8"
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Setup could not copy the ${NAME} script to$\r$\n$8$\r$\n$\r$\nIt does nothing until it is there." /SD IDOK
     ${Else}
-      DetailPrint "C-130J CNI-MU tool installed in $8"
-      WriteRegStr HKCU "${DSC_KEY}" "CniTool" "1"
+      DetailPrint "${NAME} script installed in $8"
+      WriteRegStr HKCU "${DSC_KEY}" "${KEY}" "1"
     ${EndIf}
   ${Else}
-    ReadRegStr $9 HKCU "${DSC_KEY}" "CniTool"
+    ReadRegStr $9 HKCU "${DSC_KEY}" "${KEY}"
     ${If} $9 == 1
       RMDir /r "$8"
-      RMDir "$DscDcsDir\Scripts\DSC-Sources"
-      DetailPrint "C-130J CNI-MU tool removed; its line in Export.lua can be deleted"
+      RMDir "${PARENT}"
+      DetailPrint "${NAME} script removed; its line in Export.lua can be deleted"
     ${EndIf}
-    WriteRegStr HKCU "${DSC_KEY}" "CniTool" "0"
+    WriteRegStr HKCU "${DSC_KEY}" "${KEY}" "0"
   ${EndIf}
+!macroend
+
+!macro DSC_TOOLS_INSTALL
+  !insertmacro DSC_TOOLS_REMEMBERED
+  !insertmacro DSC_TOOL_INSTALL $DscCniWanted "CniTool" "$INSTDIR\sources\${DSC_CNI}" "$DscDcsDir\Scripts\DSC-Sources\${DSC_CNI}" "$DscDcsDir\Scripts\DSC-Sources" "C-130J CNI-MU"
+  !insertmacro DSC_TOOL_INSTALL $DscHapticsWanted "HapticsTool" "$INSTDIR\scripts\${DSC_HAPTICS}" "$DscDcsDir\Scripts\${DSC_HAPTICS}" "$DscDcsDir\Scripts\${DSC_HAPTICS}" "Grip vibration"
 !macroend
 
 ; The user's Saved Games folder, asked of Windows because users move it.
@@ -265,6 +326,7 @@ FunctionEnd
   RMDir /r "$INSTDIR\hook"
   Delete "$INSTDIR\${DSC_DAEMON}"
   RMDir /r "$INSTDIR\sources"
+  RMDir /r "$INSTDIR\scripts"
   Delete "$INSTDIR\run-hidden.vbs"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\THIRD_PARTY_NOTICES.md"
@@ -318,7 +380,7 @@ FunctionEnd
   FileClose $3
   FileClose $4
 
-  !insertmacro DSC_CNI_INSTALL
+  !insertmacro DSC_TOOLS_INSTALL
 !macroend
 
 ; Where DCS saves, and where profiles go.
@@ -391,16 +453,26 @@ FunctionEnd
     Delete "$DscDcsDir\Scripts\Hooks\${DSC_HOOK}"
   ${EndIf}
 
-  ; The CNI tool goes with the app. Its Export.lua line is the user's to
-  ; delete: setup never edits that file, and the line does nothing without
-  ; the folder.
-  ReadRegStr $8 HKCU "${DSC_KEY}" "CniTool"
+  ; The scripts go with the app. Their Export.lua lines are the user's to
+  ; delete: setup never edits that file, and a line does nothing without its
+  ; folder. One message names every line left behind.
   ${If} $UpdateMode <> 1
   ${AndIf} $DscDcsDir != ""
-  ${AndIf} $8 == 1
-    RMDir /r "$DscDcsDir\Scripts\DSC-Sources\${DSC_CNI}"
-    RMDir "$DscDcsDir\Scripts\DSC-Sources"
-    MessageBox MB_OK|MB_ICONINFORMATION "The C-130J CNI-MU tool was removed. Its line in$\r$\n$DscDcsDir\Scripts\Export.lua$\r$\nnow does nothing, and you can delete it:$\r$\n$\r$\n${DSC_CNI_LINE}" /SD IDOK
+    StrCpy $7 ""
+    ReadRegStr $8 HKCU "${DSC_KEY}" "CniTool"
+    ${If} $8 == 1
+      RMDir /r "$DscDcsDir\Scripts\DSC-Sources\${DSC_CNI}"
+      RMDir "$DscDcsDir\Scripts\DSC-Sources"
+      StrCpy $7 "$7$\r$\n$\r$\n${DSC_CNI_LINE}"
+    ${EndIf}
+    ReadRegStr $8 HKCU "${DSC_KEY}" "HapticsTool"
+    ${If} $8 == 1
+      RMDir /r "$DscDcsDir\Scripts\${DSC_HAPTICS}"
+      StrCpy $7 "$7$\r$\n$\r$\n${DSC_HAPTICS_LINE}"
+    ${EndIf}
+    ${If} $7 != ""
+      MessageBox MB_OK|MB_ICONINFORMATION "The optional DCS scripts were removed. Their lines in$\r$\n$DscDcsDir\Scripts\Export.lua$\r$\nnow do nothing, and you can delete them:$7" /SD IDOK
+    ${EndIf}
   ${EndIf}
 
   ; The catalogue is rebuilt from DCS-BIOS whenever it is missing, so it goes.

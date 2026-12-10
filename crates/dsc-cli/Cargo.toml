@@ -18,6 +18,7 @@ dsc-config = { path = "../dsc-config" }
 dsc-engine = { path = "../dsc-engine" }
 dsc-input = { path = "../dsc-input" }
 dsc-device = { path = "../dsc-device" }
+dsc-haptics = { path = "../dsc-haptics" }
 anyhow.workspace = true
 clap = { version = "4", features = ["derive"] }
 ctrlc = "3"

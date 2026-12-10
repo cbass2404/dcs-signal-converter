@@ -296,6 +296,7 @@ pub fn spec(name: &str, place: SerialPlace, outputs: &[Output]) -> Result<Device
             name: name.to_string(),
             leds,
             display: None,
+            motor: None,
         }],
         buttons: Vec::new(),
         page_keys: Vec::new(),

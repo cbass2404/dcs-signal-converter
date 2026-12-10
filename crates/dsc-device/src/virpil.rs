@@ -207,6 +207,7 @@ pub fn spec(name: &str, place: HidPlace, lights: &[Light]) -> Result<DeviceSpec,
                     name: light.board.part_name().to_string(),
                     leds: Vec::new(),
                     display: None,
+                    motor: None,
                 });
                 parts.len() - 1
             }

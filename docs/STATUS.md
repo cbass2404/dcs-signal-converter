@@ -11,7 +11,7 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 742 passing
+cargo test --workspace            # expect 758 passing
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
@@ -31,15 +31,17 @@ issue's checklist has what is left. Done: the motor command (plain
 so a grip swap keeps the Orion II, the `Export.lua` data script
 (`tools/haptics`, flown in the F-16, text on 127.0.0.1:16541), the curve
 evaluator (`crates/dsc-haptics`, matches SimAppPro's native model on test
-vectors), and the default profile baseline (`data/haptics/default.json`,
-WinWing's stock). **Next:** the daemon side: read 16541, work out each
-effect's input and trigger (SimAppPro's `VibrationEffect_V1.5.js`, see
-HAPTICS.md), play triggered curves over their length rather than SimAppPro's
-flat pulse, take the strongest per grip every 20 ms, write `v/100*255` to
-the motor only on change, zero on stop or silence, and log to
-`dcs-signal-haptics.log`. Then fly it on the F-15EX handles and tune the
-default by feel. The editor's Disabled / Default / Custom choice comes
-after. Cory's Export.lua already has the haptics line (backup of the old
+vectors), the default profile baseline (`data/haptics/default.json`,
+WinWing's stock), and the daemon side (built 2026-12-09, not flown: see
+HAPTICS.md, "The converter's side"; grips found by heartbeat from the
+`motor` field in the device data, its own thread on 16541 posting into the
+throttle's writer, triggered curves played over their length, zero on
+`stop`, 250 ms of silence and exit, `dcs-signal-haptics.log`). **Next:** fly
+it on the F-15EX handles with `dcs-signal-haptics.log` open (cannon should
+start at 198, as SimAppPro's did), then tune `data/haptics/default.json` by
+feel; the profile is read again at each flight's first line, so no restart
+between changes. Then the editor's Disabled / Default / Custom choice, the
+two untested grips, the installer and the setup docs. Cory's Export.lua already has the haptics line (backup of the old
 one was in a session scratchpad, now gone).
 
 **Ready to ship in beta.019: VIRPIL Controls devices, colour chosen by

@@ -239,12 +239,14 @@
         {
           "part_id": 48897,
           "name": "F15EX HANDLE L",
-          "leds": []
+          "leds": [],
+          "motor": 0
         },
         {
           "part_id": 48898,
           "name": "F15EX HANDLE R",
-          "leds": []
+          "leds": [],
+          "motor": 0
         }
       ],
       "_notes": [

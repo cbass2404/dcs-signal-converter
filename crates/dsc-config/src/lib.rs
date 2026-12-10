@@ -838,6 +838,11 @@ pub struct Part {
     /// parts of which only some have glass.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display: Option<String>,
+    /// The LED index of this part's vibration motor, on a throttle grip that
+    /// has one: driven by haptics, never by a profile's lamps. See
+    /// docs/HAPTICS.md and docs/PROTOCOL-WINCTRL.md, "Throttle grip motors".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motor: Option<u8>,
 }
 
 /// The protocol every device spoke before there was more than one, and what a

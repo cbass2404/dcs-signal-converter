@@ -28,6 +28,7 @@ use wctrl_hid::Device;
 
 #[cfg(windows)]
 mod buttons;
+mod haptics;
 #[cfg(windows)]
 mod keyboard;
 mod modifier;
@@ -1000,6 +1001,7 @@ fn main() -> Result<()> {
                 &pages.unwrap_or(paths.pages.active),
                 &default_pages.unwrap_or(paths.pages.defaults),
                 &displays.unwrap_or(paths.displays),
+                &paths.haptics,
                 &nightly_only.unwrap_or(paths.nightly_only),
                 &paths.settings,
                 &web_page,
@@ -3354,6 +3356,7 @@ fn run(
     pages_dir: &PathBuf,
     default_pages_dir: &PathBuf,
     displays_dir: &PathBuf,
+    haptics_dir: &Path,
     nightly_path: &Path,
     settings_path: &Path,
     web_page: &Path,
@@ -3381,6 +3384,7 @@ fn run(
         ("pages    ", pages_dir.as_path()),
         ("shipped pages", default_pages_dir.as_path()),
         ("displays ", displays_dir.as_path()),
+        ("haptics  ", haptics_dir),
         ("nightly  ", nightly_path),
         ("settings ", settings_path),
     ] {
@@ -3604,20 +3608,24 @@ fn run(
     }
     kept!("keys     page modifier {}", settings.page_modifier.name());
 
-    let mut writers = HashMap::new();
-    for (key, panel) in handles {
-        let writer = panels::Writer::start(&key, panel)
-            .with_context(|| format!("starting the writer for {key}"))?;
-        writers.insert(key, writer);
-    }
     let mut panels = Panels {
-        writers,
+        writers: HashMap::new(),
+        fitted: HashMap::new(),
         finished: HashMap::new(),
         displays: displays.clone(),
         reported: HashMap::new(),
     };
+    for (key, panel) in handles {
+        panels
+            .add(&key, panel)
+            .with_context(|| format!("starting the writer for {key}"))?;
+    }
     let mut engine = Engine::new(inventory, cat, profiles).with_displays(displays.clone());
     engine.set_connected(connected);
+    // The grips' motors, from the haptics script's lines, on their own
+    // thread. Started only once a grip with a motor is plugged in.
+    let mut motors = haptics::Motors::new(haptics_dir);
+    motors.set(panels.grips(engine.devices()));
 
     // A panel unplugged in flight is dropped rather than stopping the run, and
     // one plugged in is opened and painted. Windows says when a HID device
@@ -4109,6 +4117,7 @@ fn run(
                     &mut panels,
                 );
             }
+            motors.set(panels.grips(engine.devices()));
             if present != engine.connected() {
                 let batch = engine.replug(present);
                 apply(&batch, &mut panels, dry_run, &mut trace, elapsed)?;
@@ -4138,6 +4147,8 @@ fn run(
     let cleared = batch.writes.len();
     let elapsed = started.elapsed().as_millis();
     apply(&batch, &mut panels, dry_run, &mut trace, elapsed)?;
+    // The motors' zeroes go to the writers before they finish.
+    motors.finish();
     panels.finish()?;
     // Past the throttle's window, so the last second of a flight is written
     // rather than held back by a daemon that is about to exit.
@@ -4166,6 +4177,9 @@ enum Ended {
 /// which font its grid is holding, belongs to the backend behind [`Panel`].
 struct Panels {
     writers: HashMap<String, panels::Writer>,
+    /// The parts that answered when each panel was opened, for a panel whose
+    /// protocol asks; see [`Panel::fitted`].
+    fitted: HashMap<String, Vec<u32>>,
     /// What each writer had sent in all when it finished, for the last
     /// status line.
     finished: HashMap<String, panels::Sent>,
@@ -4179,6 +4193,49 @@ struct Panels {
 const FINISH_WITHIN: Duration = Duration::from_secs(5);
 
 impl Panels {
+    /// Give a panel just opened its writer.
+    fn add(&mut self, key: &str, panel: Box<dyn Panel>) -> Result<()> {
+        let fitted = panel.fitted();
+        let writer = panels::Writer::start(key, panel)?;
+        self.writers.insert(key.to_string(), writer);
+        match fitted {
+            Some(parts) => self.fitted.insert(key.to_string(), parts),
+            None => self.fitted.remove(key),
+        };
+        Ok(())
+    }
+
+    /// Every grip motor on an open panel. A part is taken as fitted if it
+    /// answered at open, or if nothing did: a throttle that does not answer
+    /// the heartbeat still has the grips its pid says.
+    fn grips(&self, inventory: &DeviceInventory) -> Vec<haptics::Grip> {
+        let mut grips = Vec::new();
+        for (key, writer) in &self.writers {
+            let Some(spec) = inventory.device(key) else {
+                continue;
+            };
+            let answered = self.fitted.get(key).filter(|p| !p.is_empty());
+            for part in &spec.parts {
+                let Some(index) = part.motor else {
+                    continue;
+                };
+                if answered.is_some_and(|a| !a.contains(&part.part_id)) {
+                    continue;
+                }
+                grips.push(haptics::Grip {
+                    device: key.clone(),
+                    device_name: spec.display_name.clone(),
+                    name: part.name.clone(),
+                    part_id: part.part_id,
+                    index,
+                    poster: writer.poster(),
+                });
+            }
+        }
+        grips.sort_by(|a, b| (&a.device, a.part_id).cmp(&(&b.device, b.part_id)));
+        grips
+    }
+
     /// Leave a batch's writes with each panel's writer.
     fn post(&self, batch: &Batch) {
         for (key, writer) in &self.writers {
@@ -4202,6 +4259,7 @@ impl Panels {
     /// opened again in its place starts its status line from nothing.
     fn forget(&mut self, key: &str) {
         self.writers.remove(key);
+        self.fitted.remove(key);
         self.reported.remove(key);
     }
 
@@ -4294,11 +4352,9 @@ fn look_for_panels(
                 if !dry_run {
                     let opened = protocol
                         .open(spec, displays)
-                        .and_then(|panel| panels::Writer::start(&spec.key, panel));
+                        .and_then(|panel| panels.add(&spec.key, panel));
                     match opened {
-                        Ok(writer) => {
-                            panels.writers.insert(spec.key.clone(), writer);
-                        }
+                        Ok(()) => {}
                         Err(e) => {
                             warn!(
                                 "panels   {} plugged in, but could not be opened: {e:#}",

@@ -29,6 +29,11 @@ use super::{Found, Panel, Protocol, Sent};
 /// it is ready instead of this, has not been captured.
 const TEXT_GRID_GAP: Duration = Duration::from_millis(40);
 
+/// How long the parts are given to answer the heartbeat when a throttle with
+/// grip motors is opened. They answer within a few milliseconds; this is the
+/// whole wait, paid once per open.
+const PARTS_ANSWER_WITHIN: Duration = Duration::from_millis(250);
+
 pub struct Wctrl {
     /// Held rather than rebuilt per call: it caches the device list that
     /// enumerating and opening both read.
@@ -81,8 +86,18 @@ impl Protocol for Wctrl {
             .with_context(|| format!("{} is not plugged in", spec.display_name))?;
         let dev = Device::open(&self.api, pid)
             .with_context(|| format!("opening {}", spec.display_name))?;
+        // Which grips are on a throttle with motors in them: the pid says
+        // which combination it enumerated as, but the parts that answer are
+        // what is really there. Asked only of a device with a motor part, so
+        // opening any other panel costs nothing more.
+        let fitted = if spec.parts.iter().any(|p| p.motor.is_some()) {
+            dev.discover_parts(PARTS_ANSWER_WITHIN).ok()
+        } else {
+            None
+        };
         Ok(Box::new(WctrlPanel {
             dev,
+            fitted,
             key: spec.key.clone(),
             displays: displays.clone(),
             font: None,
@@ -95,6 +110,9 @@ impl Protocol for Wctrl {
 
 struct WctrlPanel {
     dev: Device,
+    /// The parts that answered the heartbeat at open, on a device with a
+    /// motor part.
+    fitted: Option<Vec<u32>>,
     /// The device's key, for error messages, since a write names the device it
     /// was meant for and a commit does not.
     key: String,
@@ -242,6 +260,10 @@ impl Panel for WctrlPanel {
                 .with_context(|| format!("committing {} screen", self.key))?;
         }
         Ok(())
+    }
+
+    fn fitted(&self) -> Option<Vec<u32>> {
+        self.fitted.clone()
     }
 
     fn sent(&self) -> Sent {

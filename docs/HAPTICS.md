@@ -215,6 +215,43 @@ physical throttle. Each grip has a mode in `config.json`,
 profile for each F-15EX handle in the F-16 and diffing the folder. The file
 format is the same as the stock profiles'.
 
+## The converter's side
+
+Built 2026-12-09 in `crates/dsc-cli/src/haptics.rs`, with the line parser and
+the player in `crates/dsc-haptics`. Not yet flown.
+
+- **Which grips.** A part's motor is in the device data: `"motor": 0` on the
+  F-15EX handles in `data/devices/winctrl.json`, the LED index the motor
+  takes. When a device with a motor part is opened, the converter broadcasts
+  the heartbeat and waits 250 ms; the parts that answer are the grips
+  fitted. If none answers, every motor part listed is taken as fitted. A
+  replug opens the device again and asks again.
+- **Started only with a grip.** Nothing listens on 16541 until a grip with a
+  motor is plugged in, as every input reader waits for its device. A port
+  already taken or a profile that cannot be read is one warning in the
+  session log, and haptics stays off for that run.
+- **Its own thread, through the panel's writer.** The main loop waits up to
+  a frame (40 ms) for DCS-BIOS, twice the motor's beat, so haptics reads its
+  lines on a thread of its own. It posts the motor's value into the
+  throttle's own writer, the same mailbox as its lamps, so the two never
+  cross on the wire and the throttle is opened once.
+- **One step per line.** Each line is played as it arrives: the script
+  already sends one per 20 ms of sim time, and a triggered curve moves with
+  sim time, so it stops where it is in a pause. The value goes out only when
+  it changes. Every grip gets the same value while there is only the
+  default profile.
+- **Stopping.** The motors go to 0 at the script's `stop` line, after 250 ms
+  without a line (lines arrive every 22 ms; a pause or a menu stops them),
+  and at exit, before the writers finish so the zero is not lost. A silence
+  forgets the flight, so the first line after it fires nothing.
+- **No trigger on the first line.** With nothing to compare against, an
+  aircraft that spawns on its wheels has not touched down. Sim time going
+  backwards is a new mission, and starts afresh the same way.
+- **The profile is read again** when lines start coming, if the file has
+  changed since, so a curve changed between flights, or during a pause, is
+  felt next time without a restart. A file that cannot be read keeps the
+  curves already playing.
+
 ## Logs
 
 Haptics keeps its own logs, out of `dcs-signal.log`, by that log's rules:
@@ -224,7 +261,7 @@ the session rolls over into the same pair, so nothing grows without end.
 | File | Written by | Cap |
 |---|---|---|
 | `Saved Games\DCS\Logs\dsc-haptics.log` | the script: start, stop, each distinct error once; in debug mode, every field's changes too | 10 MB |
-| `dcs-signal-haptics.log`, beside `dcs-signal.log` | the converter: grips found, the box, the profile loaded, lines starting and stopping, effects firing (one line a second each, as the main log throttles gauges) | 10 MB |
+| `dcs-signal-haptics.log`, beside `dcs-signal.log` | the converter: grips found and the throttle they are on, the profile and the effects it plays, lines starting and stopping, effects firing and the motor's value with the effect giving it (one line a second each, as the main log throttles gauges) | 10 MB |
 
 **Debug mode** is an empty file named `debug` in the script's folder,
 `Scripts\DSC-Haptics`, looked for at each mission start. It logs every
@@ -235,8 +272,9 @@ already says what arrived; it is for checking the script without the
 converter.
 
 A session is one mission for the script, which DCS loads afresh with
-`Export.lua` each time, and one run for the converter. The main log says
-only whether haptics is on and where its log is. The converter's file is
+`Export.lua` each time, and one run for the converter, opened when haptics
+starts, so a user with no grip never gets the file. The main log says only
+whether haptics is on and where its log is. The converter's file is
 written by a second instance of the main log's writer, not a copy of it.
 
 ## Why it is shaped this way

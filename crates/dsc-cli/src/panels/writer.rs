@@ -102,6 +102,12 @@ impl Writer {
         self.shared.wake.notify_one();
     }
 
+    /// A handle that leaves lamps in this panel's mailbox from another
+    /// thread, as haptics does with a grip's motor on its own beat.
+    pub fn poster(&self) -> Poster {
+        Poster(Arc::clone(&self.shared))
+    }
+
     /// Why the writer stopped, if it has.
     pub fn failed(&self) -> Option<String> {
         self.shared
@@ -155,6 +161,21 @@ impl Writer {
             .expect("mailbox poisoned")
             .closing = true;
         self.shared.wake.notify_one();
+    }
+}
+
+/// Leaves lamps with one panel's writer, from any thread. Posting after the
+/// writer has stopped does nothing.
+#[derive(Clone)]
+pub struct Poster(Arc<Shared>);
+
+impl Poster {
+    /// Leave one lamp, replacing any value for it not yet written.
+    pub fn post(&self, w: LedWrite) {
+        let mut mb = self.0.mailbox.lock().expect("mailbox poisoned");
+        mb.lamps.insert((w.id.part_id, w.id.index), w);
+        drop(mb);
+        self.0.wake.notify_one();
     }
 }
 

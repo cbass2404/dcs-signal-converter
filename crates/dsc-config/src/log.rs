@@ -23,7 +23,7 @@ use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 /// This session's log.
@@ -70,6 +70,27 @@ impl Level {
     }
 }
 
+/// Haptics' own log, beside [`FILE`] and kept by the same rules. See
+/// docs/HAPTICS.md, "Logs".
+pub const HAPTICS_FILE: &str = "dcs-signal-haptics.log";
+/// The haptics session before this one.
+pub const HAPTICS_BACKUP: &str = "dcs-signal-haptics.log.bak";
+
+/// One log: a file, its backup, and the open sink, written from anywhere in
+/// the process. The session log is [`MAIN`], which the free functions in
+/// this module write to; [`HAPTICS`] is a second instance, not a copy.
+pub struct Log {
+    file: &'static str,
+    backup: &'static str,
+    sink: Mutex<Option<Sink>>,
+}
+
+/// The session log.
+pub static MAIN: Log = Log::new(FILE, BACKUP);
+
+/// Haptics' log, so a busy motor never buries the panels' account.
+pub static HAPTICS: Log = Log::new(HAPTICS_FILE, HAPTICS_BACKUP);
+
 /// The open log, if one is open. Nothing here is fatal: a daemon that cannot
 /// write its log still drives the panels, which is what the user wants from it.
 struct Sink {
@@ -77,6 +98,8 @@ struct Sink {
     /// Windows will let the file be renamed.
     file: Option<File>,
     dir: PathBuf,
+    name: &'static str,
+    backup: &'static str,
     bytes: u64,
     cap: u64,
     /// Repeated at the top of each rolled file, so it stands on its own.
@@ -86,50 +109,103 @@ struct Sink {
     context: Option<String>,
 }
 
-static SINK: OnceLock<Mutex<Option<Sink>>> = OnceLock::new();
+impl Log {
+    pub const fn new(file: &'static str, backup: &'static str) -> Log {
+        Log {
+            file,
+            backup,
+            sink: Mutex::new(None),
+        }
+    }
 
-/// The sink, locked. A poisoned lock is taken anyway: a panic elsewhere is the
-/// moment the log matters most, and the panic hook itself writes through here.
-fn locked() -> std::sync::MutexGuard<'static, Option<Sink>> {
-    SINK.get_or_init(|| Mutex::new(None))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
+    /// The sink, locked. A poisoned lock is taken anyway: a panic elsewhere is
+    /// the moment the log matters most, and the panic hook itself writes
+    /// through here.
+    fn locked(&self) -> std::sync::MutexGuard<'_, Option<Sink>> {
+        self.sink.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Begin a session's log in `dir`, rotating what was there.
+    ///
+    /// Returns the file written to, so the caller can say where it is.
+    pub fn start(&self, dir: &Path) -> std::io::Result<PathBuf> {
+        self.start_capped(dir, MAX_BYTES)
+    }
+
+    /// [`start`](Log::start) with a smaller rollover, for tests.
+    pub fn start_capped(&self, dir: &Path, cap: u64) -> std::io::Result<PathBuf> {
+        std::fs::create_dir_all(dir)?;
+        rotate(dir, self.file, self.backup);
+        let file = open_fresh(dir, self.file)?;
+        *self.locked() = Some(Sink {
+            file: Some(file),
+            dir: dir.to_path_buf(),
+            name: self.file,
+            backup: self.backup,
+            bytes: 0,
+            cap,
+            header: Vec::new(),
+            context: None,
+        });
+        Ok(dir.join(self.file))
+    }
+
+    /// Stop logging and close the file.
+    pub fn stop(&self) {
+        *self.locked() = None;
+    }
+
+    /// The folder this log is being written in, if it is open.
+    pub fn dir(&self) -> Option<PathBuf> {
+        self.locked().as_ref().map(|s| s.dir.clone())
+    }
+
+    /// Write one record, if the log is open.
+    pub fn record(&self, level: Level, text: &str) {
+        if let Some(sink) = self.locked().as_mut() {
+            sink.line(level, text);
+        }
+    }
+
+    /// Write a record and keep it for the top of any rolled file.
+    pub fn header(&self, text: &str) {
+        if let Some(sink) = self.locked().as_mut() {
+            sink.line(Level::Info, text);
+            sink.header.push(text.to_string());
+        }
+    }
+
+    /// Write a record and keep it as the current state of the session,
+    /// replacing whatever was kept before.
+    pub fn context(&self, text: &str) {
+        if let Some(sink) = self.locked().as_mut() {
+            sink.line(Level::Info, text);
+            sink.context = Some(text.to_string());
+        }
+    }
 }
 
-/// Begin a session's log in `dir`, rotating what was there.
+/// Begin the session log in `dir`, rotating what was there.
 ///
 /// Returns the file written to, so the caller can say where it is.
 pub fn start(dir: &Path) -> std::io::Result<PathBuf> {
-    start_capped(dir, MAX_BYTES)
+    MAIN.start(dir)
 }
 
 /// [`start`] with a smaller rollover, for tests.
 pub fn start_capped(dir: &Path, cap: u64) -> std::io::Result<PathBuf> {
-    std::fs::create_dir_all(dir)?;
-    rotate(dir);
-    let file = open_fresh(dir)?;
-    *locked() = Some(Sink {
-        file: Some(file),
-        dir: dir.to_path_buf(),
-        bytes: 0,
-        cap,
-        header: Vec::new(),
-        context: None,
-    });
-    Ok(dir.join(FILE))
+    MAIN.start_capped(dir, cap)
 }
 
 /// Stop logging and close the file. Only tests need this; a daemon logs until
 /// the process ends.
 pub fn stop() {
-    *locked() = None;
+    MAIN.stop();
 }
 
-/// Write one record, if a log is open.
+/// Write one record to the session log, if it is open.
 pub fn record(level: Level, text: &str) {
-    if let Some(sink) = locked().as_mut() {
-        sink.line(level, text);
-    }
+    MAIN.record(level, text);
 }
 
 /// Write a record and keep it for the top of any rolled file.
@@ -137,19 +213,13 @@ pub fn record(level: Level, text: &str) {
 /// For the things that are true for the whole session: the build, where its
 /// files came from, which panels were found.
 pub fn header(text: &str) {
-    if let Some(sink) = locked().as_mut() {
-        sink.line(Level::Info, text);
-        sink.header.push(text.to_string());
-    }
+    MAIN.header(text);
 }
 
 /// Write a record and keep it as the current state of the session, replacing
 /// whatever was kept before. For the aircraft and profile in use.
 pub fn context(text: &str) {
-    if let Some(sink) = locked().as_mut() {
-        sink.line(Level::Info, text);
-        sink.context = Some(text.to_string());
-    }
+    MAIN.context(text);
 }
 
 /// Delete the old backup and make this session's log the backup.
@@ -157,17 +227,17 @@ pub fn context(text: &str) {
 /// Best effort on purpose. If the user has the log open in something that locks
 /// it, a failure here must not stop the daemon: the worst case is a session
 /// appended to the wrong file, which still beats no log at all.
-fn rotate(dir: &Path) {
-    let _ = std::fs::remove_file(dir.join(BACKUP));
-    let _ = std::fs::rename(dir.join(FILE), dir.join(BACKUP));
+fn rotate(dir: &Path, file: &str, backup: &str) {
+    let _ = std::fs::remove_file(dir.join(backup));
+    let _ = std::fs::rename(dir.join(file), dir.join(backup));
 }
 
-fn open_fresh(dir: &Path) -> std::io::Result<File> {
+fn open_fresh(dir: &Path, file: &str) -> std::io::Result<File> {
     OpenOptions::new()
         .create(true)
         .write(true)
         .truncate(true)
-        .open(dir.join(FILE))
+        .open(dir.join(file))
 }
 
 impl Sink {
@@ -197,8 +267,8 @@ impl Sink {
     fn roll(&mut self) {
         // Closed first: Windows will not rename a file that is still open.
         self.file = None;
-        rotate(&self.dir);
-        match open_fresh(&self.dir) {
+        rotate(&self.dir, self.name, self.backup);
+        match open_fresh(&self.dir, self.name) {
             Ok(file) => {
                 self.file = Some(file);
                 self.bytes = 0;
@@ -209,8 +279,8 @@ impl Sink {
         self.line(
             Level::Info,
             &format!(
-                "log     rolled over at {} bytes; what came before is in {BACKUP}",
-                self.cap
+                "log     rolled over at {} bytes; what came before is in {}",
+                self.cap, self.backup
             ),
         );
         // Taken out and put back so the header can be written through `line`,
@@ -497,6 +567,24 @@ mod tests {
             "the roll keeps what came before as the backup"
         );
 
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_haptics_log_is_its_own_file() {
+        let dir = std::env::temp_dir().join(format!("dsc-log-haptics-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = HAPTICS.start(&dir).expect("opening the haptics log");
+        assert_eq!(path, dir.join(HAPTICS_FILE));
+        assert_eq!(HAPTICS.dir(), Some(dir.clone()));
+        HAPTICS.record(Level::Info, "grip F15EX HANDLE L");
+        HAPTICS.stop();
+        HAPTICS.start(&dir).expect("a second session");
+        HAPTICS.stop();
+        assert!(std::fs::read_to_string(dir.join(HAPTICS_BACKUP))
+            .expect("the backup")
+            .contains("F15EX HANDLE L"));
+        assert!(!dir.join(FILE).exists(), "the main log is not touched");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

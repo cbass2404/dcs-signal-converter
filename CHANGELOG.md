@@ -37,6 +37,11 @@ unless this says what moved.
 
 ### Fixed
 
+- **Less traffic to the MCDU screen.** Every repaint of an MCDU page sent
+  the screen's layout again before the text, about doubling what went to the
+  panel. It is now sent only when the layout changes, such as switching
+  between aircraft whose CDUs are different widths. Most noticeable on the
+  C-130J CNI-MU, whose clock repaints the screen every second.
 - **Shutting down or signing out of Windows clears the panels.** Before, a
   converter still running when Windows ended was closed without clearing, so
   lamps stayed lit and a grip motor could keep running on a USB port that

@@ -199,6 +199,7 @@ impl WctrlPanel {
             self.dev.clear_surface(part)?;
         }
         let upload = match (&w.font, &self.font) {
+            (Some(want), Some(Some(held))) if want == held && !resized => return Ok(()),
             (Some(want), Some(Some(held))) if want == held => None,
             (Some(want), _) => Some(want.clone()),
             (None, Some(_)) if !resized => return Ok(()),

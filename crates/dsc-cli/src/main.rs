@@ -28,6 +28,8 @@ use wctrl_hid::Device;
 
 #[cfg(windows)]
 mod buttons;
+#[cfg(windows)]
+mod endsession;
 mod haptics;
 #[cfg(windows)]
 mod keyboard;
@@ -3672,6 +3674,16 @@ fn run(
         ctrlc::set_handler(move || flag.store(false, Ordering::SeqCst))
             .context("installing the Ctrl-C handler")?;
     }
+    // Windows shutting down or signing out stops the loop the same way, and
+    // waits for the clearing, which ends when this is dropped on the way out.
+    #[cfg(windows)]
+    let _session = match endsession::watch(Arc::clone(&running)) {
+        Ok(w) => Some(w),
+        Err(e) => {
+            warn!("cannot hear Windows shutting down ({e}); a shutdown will leave the panels as they are");
+            None
+        }
+    };
 
     say!(
         "Running{}{}. Ctrl-C to stop and clear the panels.",

@@ -426,8 +426,10 @@ The converter stopped. The DCS hook starts it when a mission begins and does not
 notice that it has gone, so it will not come back until DCS is restarted. Open
 the editor, press the gear, then **Manage Converter...** and **Restart**. A panel
 plugged in or unplugged while it runs needs no restart: it is picked up and
-repainted on its own. **Kill** in that dialog is only for a converter that will not answer;
-it cannot clear the panels, because a killed program runs none of its shutdown.
+repainted on its own. **Stop** in that dialog ends the converter and turns off
+every lamp and grip motor it drove. **Kill** appears only once a Stop or Restart
+has failed, for a converter that will not answer; it cannot clear the panels,
+because a killed program runs none of its shutdown.
 
 **The panels stayed lit after DCS closed.**
 The panels hold whatever was last sent to them, and the converter did not get to

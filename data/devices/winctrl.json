@@ -272,6 +272,43 @@
       ]
     },
     {
+      "key": "ViperAce_Joystick",
+      "display_name": "ViperAce Joystick",
+      "product_name": "WINCTRL Joystick Base + JGRIP-F16",
+      "protocol": "wctrl",
+      "usb_pid": [
+        48656, 48660, 48664, 48665, 48704, 48708, 48712, 48713, 48800, 48804, 48808, 48809, 48810, 48811
+      ],
+      "parts": [
+        {
+          "part_id": 48656,
+          "name": "Joystick Base 1",
+          "leds": []
+        },
+        {
+          "part_id": 48704,
+          "name": "Joystick Base 2",
+          "leds": []
+        },
+        {
+          "part_id": 48800,
+          "name": "Orion Joystick Base 2",
+          "leds": []
+        },
+        {
+          "part_id": 48647,
+          "name": "F16 JGRIP",
+          "leds": [],
+          "motor": 0
+        }
+      ],
+      "_notes": [
+        "Haptics only: the stick has no lights. Keyed to the grip, not a base, because the grip's motor is the only thing driven and it is the same on every base (#208).",
+        "F16 JGRIP (0xbe07, motor 0) is SimAppPro's one F-16 stick grip, sold as the ViperAce Metal Joystick Grip and the ViperAce EX with the Shaker Kit. SimAppPro has no separate part for the kit and gives every 0xbe07 a motor, so a grip without the kit is driven too and does nothing. Untested.",
+        "usb_pid: Joystick Base 1 (0xbe10), Base 2 (0xbe40) and Orion Joystick Base 2 (0xbea0), each alone, with Z-axis, and with JGRIP-F16 (and MFSSB on the Orion), from SimAppPro's GamePreSets/deviceConfig.json. Combinations with the F18 grip, TM grip and JGRIP 320 are left out: none of those has a motor. The base-only ids cover a base still on its old id after a grip is refitted, as the Orion Throttle Base II does; the grip is driven only if 0xbe07 answers the heartbeat, or nothing does."
+      ]
+    },
+    {
       "key": "CarrierAce_UFC",
       "display_name": "CarrierAce UFC + HUD",
       "product_name": "WINCTRL CarrierAce UFC + CarrierAce HUD",

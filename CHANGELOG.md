@@ -98,6 +98,14 @@ unless this says what moved.
   follow the console lights knob instead of staying at full. Rows changed:
   the CarrierAce MFD C panel backlight, and the Takeoff panel's Landing gear,
   NOSE, LEFT, RIGHT and HOOK.
+- **C-101: the Takeoff panel follows the aircraft.** LEFT, RIGHT and NOSE
+  light while that wheel has weight on it, and the gear handle light comes
+  on with the gear transition light. FLAPS lights while the flap selector is
+  off UP, and HALF and FULL follow it at its middle and down positions.
+  Flaps and backlights follow whichever seat you are in, front or back, and
+  backlights now follow that seat's console lights knob instead of staying
+  at full. Rows changed: the CarrierAce MFD C panel backlight, and the
+  Takeoff panel's Landing gear, FLAPS, NOSE, FULL, RIGHT, LEFT and HALF.
 
 ### Fixed
 

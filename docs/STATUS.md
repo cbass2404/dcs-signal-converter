@@ -1406,6 +1406,14 @@ fails rather than quietly missing upstream fixes. Tested 2026-12-09 on a local
 build over an installed beta.019: "Do not uninstall" came up selected and the
 taskbar pin survived.
 
+tauri-cli 2.13 (2026-12-14, #206) moved the reinstall page out of the
+template into `includes/pages/reinstall.nsh`, which the bundler writes next to
+the rendered template and so cannot be patched there. The tool now also makes
+`editor/src-tauri/installer-reinstall.nsh`, a patched copy of that file, and
+the template includes it through `${TAURIDIR}` (new in 2.13, the folder of
+`tauri.conf.json`) in place of Tauri's. Dropped: setting the default from
+`.onInit`, since the page still focuses the first button, which selects it.
+
 To release: `tools\release.cmd`, adapted from the afterburner project. It
 runs only on `main` in step with origin, pushes nothing but the tag, and
 checks `version.py --check` and `nightly-only.json` first so the pipeline

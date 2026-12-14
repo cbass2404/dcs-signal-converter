@@ -299,6 +299,7 @@ the plain `SET_LEDX`: `49 <index> <value>`, value 0..255 for motor strength.
 | `0xbf02` | F15EX HANDLE R                 | 0           | captured |
 | `0xbf03` | F15 HANDLE R                   | 0           | vendor   |
 | `0xb965` | ViperAce Throttle Grip Metal 2 | 17          | vendor   |
+| `0xbe07` | F16 JGRIP (ViperAce joystick)  | 0           | vendor   |
 
 **Captured 2026-12-09** on the Orion II with both F-15EX handles, SimAppPro
 driving them from an F-16 flight (speedbrake, cannon, gear).
@@ -320,6 +321,22 @@ the pid the base takes with that grip is unknown and the base is not found
 with it fitted. Its `Backlight` 0 and `Screen_Backlight` 1 are left out until
 seen on a grip. The other bases the vendor table fits these grips to
 (Throttle Base 1 and 2, T3) are not in the inventory.
+
+**The F-16 stick grip (#208)** is SimAppPro's `JGRIP_F16`, sold as the
+ViperAce Metal Joystick Grip and as the ViperAce EX, which adds an
+attachment with the Shaker Kit. SimAppPro has one part for both and gives
+every `0xbe07` a motor, so the converter cannot tell a grip without the kit
+apart; writes to it do nothing, and its owner can set vibration to Off. The
+stick has no lights, so its device, `ViperAce_Joystick`, is keyed to the
+grip rather than to a base and carries only the motor. Its `usb_pid` holds
+Joystick Base 1 (`0xbe10`), Base 2 (`0xbe40`) and the Orion Joystick Base 2
+(`0xbea0`), each alone, with Z-axis, and with the grip (and MFSSB on the
+Orion): `0xbe10`, `0xbe14`, `0xbe18`, `0xbe19`, `0xbe40`, `0xbe44`, `0xbe48`,
+`0xbe49`, `0xbea0`, `0xbea4`, `0xbea8`, `0xbea9`, `0xbeaa`, `0xbeab`. The
+base-only ids cover a base left on its old id after a grip is refitted, as
+the Orion Throttle Base II does. Combinations with the F18 grip, TM grip and
+JGRIP 320 are left out: none of them has a motor, so the base would be opened
+with nothing to drive. Untested until a stick is flown.
 
 ### CarrierAce UFC part `0xbed0`, HUD part `0xbe0e`
 

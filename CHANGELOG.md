@@ -31,6 +31,8 @@ unless this says what moved.
   started again until the next mission. Kill is now offered only after a
   Stop or Restart has failed, because a killed converter leaves the lamps and
   motors as they were.
+- **CarrierAce UFC 2 + HUD.** The newer CarrierAce UFC 2 + HUD is recognised
+  as the CarrierAce UFC + HUD, with the same lamps, screens and profiles.
 
 ### Fixed
 

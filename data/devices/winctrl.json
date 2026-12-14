@@ -313,7 +313,7 @@
       "display_name": "CarrierAce UFC + HUD",
       "product_name": "WINCTRL CarrierAce UFC + CarrierAce HUD",
       "protocol": "wctrl",
-      "usb_pid": 48862,
+      "usb_pid": [48862, 48094],
       "parts": [
         {
           "part_id": 48848,

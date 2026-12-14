@@ -33,6 +33,7 @@ unless this says what moved.
   motors as they were.
 - **CarrierAce UFC 2 + HUD.** The newer CarrierAce UFC 2 + HUD is recognised
   as the CarrierAce UFC + HUD, with the same lamps, screens and profiles.
+  Included untested; please report how it behaves.
 
 ### Fixed
 

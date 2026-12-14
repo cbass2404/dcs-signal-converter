@@ -4238,7 +4238,7 @@ impl Panels {
                 let Some(index) = part.motor else {
                     continue;
                 };
-                if answered.is_some_and(|a| !a.contains(&part.part_id)) {
+                if answered.is_some_and(|a| !part.part_ids().any(|id| a.contains(&id))) {
                     continue;
                 }
                 grips.push(haptics::Grip {

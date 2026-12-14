@@ -227,6 +227,24 @@ So the grips fitted can be read from the parts that answer when the device is
 opened: any change of grips that leaves the base working is a fresh
 enumeration.
 
+### A part under more than one id
+
+A newer board can answer the same part under another id. The CarrierAce UFC 2 +
+HUD (PID `0xbbde`) answers the heartbeat with the UFC as `0xbbd0` where the
+first board (`0xbede`) has `0xbed0`; its HUD part, lamp indices and keys are
+the same (#207). Every frame carries the part id, so a write to `0xbed0` is
+not for the UFC 2.
+
+`part_id` in the inventory takes a list as `usb_pid` does. The first is the
+part's id everywhere above the wire: profiles, pages, the editor and logs name
+it, so one device entry covers both boards. The panel sends a heartbeat at
+open for any device with such a part and writes each part under the first of
+its ids that answered; if none did, under the first listed.
+
+Dropped: a second device entry for the UFC 2, because every profile and page
+names the device and its parts and would need both; and choosing the part id
+by USB PID, because it adds a mapping the heartbeat already gives.
+
 ## LED indices
 
 From `www/js/DeviceConfig.js` inside `app.asar`. These are the `index` byte.

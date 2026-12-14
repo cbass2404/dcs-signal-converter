@@ -316,7 +316,7 @@
       "usb_pid": [48862, 48094],
       "parts": [
         {
-          "part_id": 48848,
+          "part_id": [48848, 48080],
           "name": "UFC1",
           "leds": [
             {
@@ -371,6 +371,7 @@
       "_notes": [
         "Verified on hardware 2026-09-17 by capturing SimAppPro driving the panel in a live Hornet mission. All three indices were seen taking values across the 0-255 range (1, 12, 123, 211 on UFC1 index 0; 1, 12, 123, 178 on UFC1 index 1; 2, 25, 251 on HUD1 index 1), which is what makes them dimmers rather than indicators.",
         "One USB interface at PID 0xbede, two parts, both answering a broadcast heartbeat. The UFC and the HUD control panel below it are one physical assembly but separate part ids.",
+        "The CarrierAce UFC 2 + HUD enumerates as PID 0xbbde (48094) and answers the heartbeat with the UFC as part 0xbbd0 (48080) and the HUD as 0xbe0e, the same as here (#207). Lamp indices and buttons 20 to 25 match. Both UFC ids are listed; the panel writes to whichever answers. Reported working by the user with 0xbbd0 swapped in; the two-id entry itself is not yet tested on a UFC 2.",
         "NO DISCRETE INDICATORS. Every light on both panels is either a backlight or the segment display, so nothing here is a lamp in the sense the PTO2 uses the word.",
         "UFC1 carries a 96-byte segment display driven by SET_LCDS rather than SET_LEDX. Its cell and glyph map is data/displays/ufc1.json.",
         "SimAppPro drives LCDBacklight only from its own slider, never from DCS. INST_PNL_Backlight it drives from DCS only when the user has set that device to sync mode. Neither is a constraint on us; it just means a capture will not show them moving unless the sliders are.",

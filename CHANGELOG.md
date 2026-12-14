@@ -26,3 +26,19 @@ unless this says what moved.
   stick has no lights, so it shows no lamps. A ViperAce grip without the
   Shaker Kit looks the same to the converter; set it to off. Included
   untested; please report how it behaves.
+- **Stop in Manage Converter.** Stops the converter the proper way: it turns
+  off every lamp it lit and every grip motor, then exits, and nothing is
+  started again until the next mission. Kill is now offered only after a
+  Stop or Restart has failed, because a killed converter leaves the lamps and
+  motors as they were.
+
+### Fixed
+
+- **Shutting down or signing out of Windows clears the panels.** Before, a
+  converter still running when Windows ended was closed without clearing, so
+  lamps stayed lit and a grip motor could keep running on a USB port that
+  stays powered with the PC off.
+- **Grip motors are always told to stop.** When DCS stops sending (closed,
+  crashed or paused), when a mission ends and when the converter exits, every
+  grip motor is sent zero even if it was already at zero, so a grip that
+  restarted on its own and began vibrating is stopped too.

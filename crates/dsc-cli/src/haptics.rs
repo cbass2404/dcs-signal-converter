@@ -382,7 +382,7 @@ impl Beat {
                 hlog(Level::Trace, &line);
             }
         }
-        self.value = 0;
+        self.quiet();
         self.push();
         for line in self.throttle.due(Instant::now() + dlog::THROTTLE) {
             hlog(Level::Trace, &line);
@@ -493,7 +493,16 @@ impl Beat {
     }
 
     /// Motors off and the flight forgotten, until lines come again.
+    ///
+    /// The zero goes to every grip even if it was last sent one: a grip can
+    /// reset and start its motor by itself (seen after a Windows update
+    /// restarted the PC), and a motor left running buzzes until something
+    /// writes it, so silence, a mission's end and the exit never trust what
+    /// was sent before.
     fn quiet(&mut self) {
+        for (_, sent) in &mut self.grips {
+            *sent = None;
+        }
         self.last_line = None;
         if let Some(player) = &mut self.player {
             player.reset();
@@ -617,6 +626,39 @@ mod tests {
         beat.push();
         writer.finish(Duration::from_secs(1)).unwrap();
         assert_eq!(*seen.lock().unwrap(), [0, 255, 0]);
+    }
+
+    /// A grip that reset and started its motor by itself is still told zero:
+    /// the end of a flight writes it whatever was sent before.
+    #[test]
+    fn an_end_writes_zero_even_when_zero_was_last_sent() {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let writer = Writer::start("test", Box::new(Fake(Arc::clone(&seen)))).unwrap();
+        let (player, _) = Player::new(&Profile::parse(PROFILE).unwrap());
+        let mut beat = Beat::new(Some(player), None);
+        beat.take_grips(vec![Grip {
+            device: "Orion".into(),
+            device_name: "Orion".into(),
+            name: "F15EX HANDLE L".into(),
+            part_id: 0xbf01,
+            index: 0,
+            poster: writer.poster(),
+        }]);
+        beat.push();
+        assert_eq!(written(&seen, 1), [0]);
+
+        // No burst, so the motor stands at zero when the mission ends.
+        beat.line("dsc-haptics 1 t=1.00");
+        beat.push();
+        beat.line("dsc-haptics 1 stop");
+        beat.push();
+        assert_eq!(written(&seen, 2), [0, 0]);
+
+        // And again on the way out.
+        beat.quiet();
+        beat.push();
+        writer.finish(Duration::from_secs(1)).unwrap();
+        assert_eq!(*seen.lock().unwrap(), [0, 0, 0]);
     }
 
     fn haptics(profile: HapticProfile, file: Option<&str>) -> Haptics {

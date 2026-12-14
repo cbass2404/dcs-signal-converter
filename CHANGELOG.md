@@ -90,6 +90,15 @@ unless this says what moved.
   profile language guide as before, the Discord for questions, or the forms
   for reporting a bug, asking for a device, or asking for a feature.
 
+### Changed
+
+- **F-5E-3: the Takeoff panel follows the aircraft.** LEFT, RIGHT and NOSE
+  follow the gear position lights, the gear handle light comes on with the
+  gear warning lamp, and HOOK with the hook warning lamp. Backlights now
+  follow the console lights knob instead of staying at full. Rows changed:
+  the CarrierAce MFD C panel backlight, and the Takeoff panel's Landing gear,
+  NOSE, LEFT, RIGHT and HOOK.
+
 ### Fixed
 
 - **Lit line along the bottom of the ICP's DED.** The screen's last row of

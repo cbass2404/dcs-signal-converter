@@ -30,8 +30,9 @@ use super::{Found, Panel, Protocol, Sent};
 const TEXT_GRID_GAP: Duration = Duration::from_millis(40);
 
 /// How long the parts are given to answer the heartbeat when a throttle with
-/// grip motors is opened. They answer within a few milliseconds; this is the
-/// whole wait, paid once per open.
+/// grip motors, or a device with a part listed under more than one id, is
+/// opened. They answer within a few milliseconds; this is the whole wait,
+/// paid once per open.
 const PARTS_ANSWER_WITHIN: Duration = Duration::from_millis(250);
 
 pub struct Wctrl {
@@ -86,18 +87,26 @@ impl Protocol for Wctrl {
             .with_context(|| format!("{} is not plugged in", spec.display_name))?;
         let dev = Device::open(&self.api, pid)
             .with_context(|| format!("opening {}", spec.display_name))?;
-        // Which grips are on a throttle with motors in them: the pid says
-        // which combination it enumerated as, but the parts that answer are
-        // what is really there. Asked only of a device with a motor part, so
-        // opening any other panel costs nothing more.
-        let fitted = if spec.parts.iter().any(|p| p.motor.is_some()) {
+        // Which parts are really there. On a throttle with motors in its
+        // grips the pid says which combination it enumerated as, but the
+        // parts that answer are what is fitted; on a device with a part
+        // listed under more than one id, the one that answers is the one to
+        // write to. Asked only of those, so opening any other panel costs
+        // nothing more.
+        let ask = spec
+            .parts
+            .iter()
+            .any(|p| p.motor.is_some() || !p.other_part_ids.is_empty());
+        let fitted = if ask {
             dev.discover_parts(PARTS_ANSWER_WITHIN).ok()
         } else {
             None
         };
+        let routes = routes(spec, fitted.as_deref());
         Ok(Box::new(WctrlPanel {
             dev,
             fitted,
+            routes,
             key: spec.key.clone(),
             displays: displays.clone(),
             font: None,
@@ -108,11 +117,34 @@ impl Protocol for Wctrl {
     }
 }
 
+/// Where each part listed under more than one id is written: the first of its
+/// ids that answered the heartbeat, keyed by the part's own id, the first
+/// listed. A part whose first id answered, or none of whose ids did, or a
+/// board that did not answer at all, is not in it and keeps its first id.
+fn routes(spec: &DeviceSpec, answered: Option<&[u32]>) -> HashMap<u32, u32> {
+    let mut out = HashMap::new();
+    let Some(answered) = answered else {
+        return out;
+    };
+    for part in &spec.parts {
+        if let Some(id) = part.part_ids().find(|id| answered.contains(id)) {
+            if id != part.part_id {
+                out.insert(part.part_id, id);
+            }
+        }
+    }
+    out
+}
+
 struct WctrlPanel {
     dev: Device,
     /// The parts that answered the heartbeat at open, on a device with a
-    /// motor part.
+    /// motor part or a part listed under more than one id.
     fitted: Option<Vec<u32>>,
+    /// The id each part is really written to, where it is not the part's
+    /// own. Everything above the wire, the engine's writes included, names a
+    /// part by its own id; [`WctrlPanel::wire`] swaps it on the way out.
+    routes: HashMap<u32, u32>,
     /// The device's key, for error messages, since a write names the device it
     /// was meant for and a commit does not.
     key: String,
@@ -133,6 +165,11 @@ struct WctrlPanel {
 }
 
 impl WctrlPanel {
+    /// The id a write to `part` goes out under on this board.
+    fn wire(&self, part: u32) -> u32 {
+        self.routes.get(&part).copied().unwrap_or(part)
+    }
+
     /// Get a text grid ready for `w`: declared, and holding the font it needs.
     ///
     /// The font upload is the panel's whole glyph set, about 600 reports, so it
@@ -153,12 +190,13 @@ impl WctrlPanel {
         });
         let (width, origin, font_origin) = (placed.columns, placed.origin, placed.font_origin);
         let (rows, columns) = (grid.rows as u16, width as u16);
+        let part = self.wire(w.part_id);
         let was = self.declared.get(&w.part_id).copied();
         let resized = was != Some((origin, columns));
         // A grid that moved leaves the old one's pixels beside it; a first
         // declaration this run does not know where the last run's was.
         if was.is_none_or(|(o, _)| o != origin) {
-            self.dev.clear_surface(w.part_id)?;
+            self.dev.clear_surface(part)?;
         }
         let upload = match (&w.font, &self.font) {
             (Some(want), Some(Some(held))) if want == held => None,
@@ -166,7 +204,7 @@ impl WctrlPanel {
             (None, Some(_)) if !resized => return Ok(()),
             (None, _) => None,
         };
-        self.dev.declare_grid(w.part_id, origin, rows, columns)?;
+        self.dev.declare_grid(part, origin, rows, columns)?;
         self.declared.insert(w.part_id, (origin, columns));
         if let Some(file) = &upload {
             self.dev
@@ -174,17 +212,17 @@ impl WctrlPanel {
             let map = PacketMap::load(&grid.path(&grid.upload))?;
             let font = McduFont::load(&grid.path(file))?;
             let at = font_origin;
-            for step in font_upload(&map, &font, w.part_id, at, 255)? {
+            for step in font_upload(&map, &font, part, at, 255)? {
                 match step {
                     UploadStep::Report(r) => {
                         self.dev.send_screen_reports(std::slice::from_ref(&r))?;
                     }
                     UploadStep::SetLed { index, value } => {
-                        self.dev.set_led(w.part_id, index, value)?;
+                        self.dev.set_led(part, index, value)?;
                     }
                 }
             }
-            self.dev.declare_grid(w.part_id, origin, rows, columns)?;
+            self.dev.declare_grid(part, origin, rows, columns)?;
         }
         self.font = Some(upload.or_else(|| self.font.clone().flatten()));
         Ok(())
@@ -216,7 +254,7 @@ impl WctrlPanel {
 impl Panel for WctrlPanel {
     fn set_lamp(&mut self, w: &LedWrite) -> Result<()> {
         self.dev
-            .set_led(w.id.part_id, w.id.index, w.value)
+            .set_led(self.wire(w.id.part_id), w.id.index, w.value)
             .with_context(|| format!("writing {} index {}", w.id.device, w.id.index))
     }
 
@@ -224,11 +262,11 @@ impl Panel for WctrlPanel {
         match w.transport {
             Transport::Segment => self
                 .dev
-                .set_lcd(w.part_id, w.group, &w.bytes)
+                .set_lcd(self.wire(w.part_id), w.group, &w.bytes)
                 .with_context(|| format!("writing {} display group {}", w.device, w.group)),
             Transport::Pixel => {
                 self.dev
-                    .write_pixels(w.part_id, w.offset, &w.bytes)
+                    .write_pixels(self.wire(w.part_id), w.offset, &w.bytes)
                     .with_context(|| format!("writing {} screen from row {}", w.device, w.group))?;
                 // Nothing is on the glass until the batch is flushed.
                 if !self.pending.contains(&w.part_id) {
@@ -254,9 +292,9 @@ impl Panel for WctrlPanel {
     }
 
     fn flush(&mut self) -> Result<()> {
-        for part in self.pending.drain(..) {
+        for part in std::mem::take(&mut self.pending) {
             self.dev
-                .commit_pixels(part)
+                .commit_pixels(self.wire(part))
                 .with_context(|| format!("committing {} screen", self.key))?;
         }
         Ok(())
@@ -275,5 +313,36 @@ impl Panel for WctrlPanel {
             // Counted by the writer, which does the replacing.
             superseded: 0,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn spec() -> DeviceSpec {
+        serde_json::from_str(
+            r#"{"key": "UFC", "display_name": "UFC", "usb_pid": [48862, 48094],
+                "parts": [{"part_id": [48848, 48080], "name": "UFC1"},
+                          {"part_id": 48654, "name": "HUD1"}]}"#,
+        )
+        .unwrap()
+    }
+
+    /// The newer board answers the UFC under its other id, so writes to the
+    /// UFC go out under that one; the HUD, the same on both, is untouched.
+    #[test]
+    fn a_part_is_written_under_the_id_that_answered() {
+        let routes = routes(&spec(), Some(&[48080, 48654]));
+        assert_eq!(routes, HashMap::from([(48848, 48080)]));
+    }
+
+    /// The first board answers under the first id, and a board that did not
+    /// answer at all is written as the file's first id says.
+    #[test]
+    fn the_first_id_stands_unless_another_answered() {
+        assert!(routes(&spec(), Some(&[48848, 48654])).is_empty());
+        assert!(routes(&spec(), Some(&[])).is_empty());
+        assert!(routes(&spec(), None).is_empty());
     }
 }

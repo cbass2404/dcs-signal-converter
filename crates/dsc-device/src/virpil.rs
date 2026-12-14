@@ -204,6 +204,7 @@ pub fn spec(name: &str, place: HidPlace, lights: &[Light]) -> Result<DeviceSpec,
             None => {
                 parts.push(Part {
                     part_id,
+                    other_part_ids: Vec::new(),
                     name: light.board.part_name().to_string(),
                     leds: Vec::new(),
                     display: None,

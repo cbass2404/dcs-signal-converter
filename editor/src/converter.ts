@@ -5,7 +5,7 @@
 // panels for a moment, so the reasons to press it are listed before the buttons
 // that do it. Laid out like confirm.ts, which is the same shape of thing.
 
-import { converterKill, converterRestart, converterState } from "./api";
+import { converterKill, converterRestart, converterState, converterStop } from "./api";
 
 /** Why someone would actually need this, in the order they come up. */
 const REASONS = [
@@ -54,7 +54,7 @@ export function manageConverter(): Promise<string | null> {
     const danger = document.createElement("p");
     danger.className = "meta";
     danger.textContent =
-      "Kill ends it without asking, for one that will not answer. It cannot clear the panels: the lamps latch, and a killed process runs none of its shutdown, so whatever is lit stays lit. Start it again and stop it properly to clear them.";
+      "Stop asks it to finish and waits while it turns off every lamp it lit and every grip motor. Kill ends it without asking, and is offered only once a stop has failed: a killed process runs none of its shutdown, so lamps stay lit and a motor that was running keeps running. Start it again and stop it to clear them.";
     dialog.append(danger);
 
     const cancel = document.createElement("button");
@@ -62,6 +62,8 @@ export function manageConverter(): Promise<string | null> {
     const kill = document.createElement("button");
     kill.className = "danger";
     kill.textContent = "Kill";
+    const stop = document.createElement("button");
+    stop.textContent = "Stop";
     const restart = document.createElement("button");
     restart.className = "primary";
     restart.textContent = "Restart";
@@ -70,8 +72,13 @@ export function manageConverter(): Promise<string | null> {
     // is the one button here that cannot be undone and cannot clear the panels.
     const actions = document.createElement("div");
     actions.className = "actions";
-    actions.append(kill, cancel, restart);
+    actions.append(kill, cancel, stop, restart);
     dialog.append(actions);
+
+    // Kill waits for a stop that failed: the last resort, never the first.
+    let running = false;
+    let stopFailed = false;
+    const buttons = [cancel, kill, stop, restart];
 
     let done = false;
     const finish = (text: string | null): void => {
@@ -82,27 +89,38 @@ export function manageConverter(): Promise<string | null> {
       resolve(text);
     };
 
-    // Both actions take a moment: a stop waits for the daemon to clear every
+    // Every action takes a moment: a stop waits for the daemon to clear every
     // lamp it lit. Disabling the row says so and stops a second press landing
     // on a half-finished one.
     const working = (text: string): void => {
       state.textContent = text;
-      for (const b of [cancel, kill, restart]) b.disabled = true;
+      for (const b of buttons) b.disabled = true;
     };
+    // Only a stop that timed out leaves Kill to offer; Restart stops first,
+    // so its failure counts too.
+    let canStart = false;
     const failed = (e: unknown): void => {
       state.textContent = e instanceof Error ? e.message : String(e);
       state.classList.add("bad");
-      for (const b of [cancel, kill, restart]) b.disabled = false;
+      stopFailed = true;
+      cancel.disabled = false;
+      stop.disabled = !running;
+      kill.disabled = !running;
+      restart.disabled = !canStart;
     };
 
+    kill.disabled = true;
     void converterState().then(
       (s) => {
+        running = s.running;
         state.textContent = s.running
           ? `Running${s.pid === null ? "" : `, process ${s.pid}`}.`
           : "Not running.";
-        // Nothing to end, and nothing to start from a checkout with no daemon
-        // built beside the editor.
-        kill.disabled = !s.running;
+        // Nothing to stop or end, and nothing to start from a checkout with
+        // no daemon built beside the editor.
+        stop.disabled = !s.running;
+        kill.disabled = !(s.running && stopFailed);
+        canStart = s.can_start;
         restart.disabled = !s.can_start;
         if (!s.can_start) {
           state.textContent +=
@@ -118,6 +136,10 @@ export function manageConverter(): Promise<string | null> {
     restart.addEventListener("click", () => {
       working("Stopping and starting...");
       void converterRestart().then(finish, failed);
+    });
+    stop.addEventListener("click", () => {
+      working("Stopping and clearing the panels...");
+      void converterStop().then(finish, failed);
     });
     kill.addEventListener("click", () => {
       working("Ending it...");

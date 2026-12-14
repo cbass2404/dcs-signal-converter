@@ -293,6 +293,7 @@ pub fn spec(name: &str, place: SerialPlace, outputs: &[Output]) -> Result<Device
         usb_pid: dsc_config::UsbPids::one(place.pid),
         parts: vec![Part {
             part_id: 0,
+            other_part_ids: Vec::new(),
             name: name.to_string(),
             leds,
             display: None,

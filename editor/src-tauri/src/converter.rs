@@ -111,6 +111,21 @@ pub fn converter_restart() -> Reply<String> {
     })
 }
 
+/// Ask the converter to stop, and wait while it clears the panels: every lamp
+/// it lit goes dark and every grip motor goes to zero. Nothing is started
+/// afterwards; the next mission's hook starts one.
+#[tauri::command]
+pub fn converter_stop() -> Reply<String> {
+    match daemon::request_stop(STOP_TIMEOUT) {
+        Ok(true) => Ok("Stopped the converter and cleared the panels.".into()),
+        Ok(false) => Ok("No converter is running.".into()),
+        Err(e) => Err(format!(
+            "The converter did not stop when asked: {e}. Nothing was killed, so the panels \
+             are as it left them. Kill is the last resort."
+        )),
+    }
+}
+
 /// End the converter without asking it, for one that will not answer.
 ///
 /// Nothing is started afterwards. The panels keep whatever was last written to

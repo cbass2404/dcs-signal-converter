@@ -824,25 +824,100 @@ impl Led {
 
 /// A sub-device addressed by its own part id. One USB interface can host
 /// several: the Orion II answers as base plus two handles.
+///
+/// A part may be written with a list of ids where a newer board answers the
+/// same part under another (the CarrierAce UFC 2 is the UFC's `0xbbd0` where
+/// the first board's is `0xbed0`, #207). The first is [`Part::part_id`], the
+/// part's identity everywhere: profiles, the editor, logs. The rest are
+/// [`Part::other_part_ids`], used only by the panel, which writes to whichever
+/// id the board answers the heartbeat with.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(try_from = "RawPart", into = "RawPart")]
 pub struct Part {
     pub part_id: u32,
-    #[serde(default)]
+    /// Other ids the same part answers under on another board. Empty for
+    /// almost every part.
+    pub other_part_ids: Vec<u32>,
     pub name: String,
-    #[serde(default)]
     pub leds: Vec<Led>,
     /// Key of this part's segment display in `data/displays`, if it has one.
     ///
     /// Held on the part rather than the device because a part id is what a
     /// display write is addressed to, and one USB interface can host several
     /// parts of which only some have glass.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display: Option<String>,
     /// The LED index of this part's vibration motor, on a throttle grip that
     /// has one: driven by haptics, never by a profile's lamps. See
     /// docs/HAPTICS.md and docs/PROTOCOL-WINCTRL.md, "Throttle grip motors".
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub motor: Option<u8>,
+}
+
+impl Part {
+    /// Every id this part answers under, [`Part::part_id`] first.
+    pub fn part_ids(&self) -> impl Iterator<Item = u32> + '_ {
+        std::iter::once(self.part_id).chain(self.other_part_ids.iter().copied())
+    }
+}
+
+/// A part as a device file writes it: `part_id` one number or a list.
+#[derive(Serialize, Deserialize)]
+struct RawPart {
+    part_id: PartIdField,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    leds: Vec<Led>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    display: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    motor: Option<u8>,
+}
+
+/// One id reads back as a number, so a file that lists none keeps its shape.
+#[derive(Serialize, Deserialize)]
+#[serde(untagged)]
+enum PartIdField {
+    One(u32),
+    Many(Vec<u32>),
+}
+
+impl TryFrom<RawPart> for Part {
+    type Error = String;
+
+    fn try_from(raw: RawPart) -> std::result::Result<Self, String> {
+        let (part_id, other_part_ids) = match raw.part_id {
+            PartIdField::One(id) => (id, Vec::new()),
+            PartIdField::Many(ids) => match ids.split_first() {
+                Some((first, rest)) => (*first, rest.to_vec()),
+                None => return Err("part_id lists no part id".to_string()),
+            },
+        };
+        Ok(Part {
+            part_id,
+            other_part_ids,
+            name: raw.name,
+            leds: raw.leds,
+            display: raw.display,
+            motor: raw.motor,
+        })
+    }
+}
+
+impl From<Part> for RawPart {
+    fn from(part: Part) -> Self {
+        let part_id = if part.other_part_ids.is_empty() {
+            PartIdField::One(part.part_id)
+        } else {
+            PartIdField::Many(part.part_ids().collect())
+        };
+        RawPart {
+            part_id,
+            name: part.name,
+            leds: part.leds,
+            display: part.display,
+            motor: part.motor,
+        }
+    }
 }
 
 /// The protocol every device spoke before there was more than one, and what a
@@ -6089,6 +6164,30 @@ mod tests {
         assert_eq!(many.to_string(), "0xbe60|0xbd64");
 
         assert!(serde_json::from_str::<UsbPids>("[]").is_err());
+    }
+
+    /// A part may give one id or a list. The first is the part's id; the rest
+    /// are kept for the panel, and the part writes back as it was written.
+    #[test]
+    fn part_id_is_one_number_or_a_list() {
+        let one: Part = serde_json::from_str(r#"{"part_id": 48848}"#).unwrap();
+        assert_eq!(one.part_id, 0xbed0);
+        assert!(one.other_part_ids.is_empty());
+        assert_eq!(
+            serde_json::to_string(&one).unwrap(),
+            r#"{"part_id":48848,"name":"","leds":[]}"#
+        );
+
+        let many: Part = serde_json::from_str(r#"{"part_id": [48848, 48080]}"#).unwrap();
+        assert_eq!(many.part_id, 0xbed0);
+        assert_eq!(many.other_part_ids, vec![0xbbd0]);
+        assert_eq!(many.part_ids().collect::<Vec<_>>(), vec![0xbed0, 0xbbd0]);
+        assert_eq!(
+            serde_json::to_string(&many).unwrap(),
+            r#"{"part_id":[48848,48080],"name":"","leds":[]}"#
+        );
+
+        assert!(serde_json::from_str::<Part>(r#"{"part_id": []}"#).is_err());
     }
 
     /// Parses the real inventory, so a change to `data/devices` that the

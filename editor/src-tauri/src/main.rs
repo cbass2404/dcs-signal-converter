@@ -691,6 +691,7 @@ fn main() {
             font_glyphs,
             converter::converter_state,
             converter::converter_restart,
+            converter::converter_stop,
             converter::converter_kill,
             settings::settings_read,
             settings::settings_save,

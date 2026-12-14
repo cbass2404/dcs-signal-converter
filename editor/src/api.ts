@@ -87,6 +87,8 @@ export const cellInk = (display: string, cells: CellDraw[]) =>
 export const converterState = () => invoke<ConverterState>("converter_state");
 /** Stops a running converter, waits for it to clear the panels, starts a fresh one. */
 export const converterRestart = () => invoke<string>("converter_restart");
+/** Asks it to stop and waits while it clears the panels. Starts nothing. */
+export const converterStop = () => invoke<string>("converter_stop");
 /** Ends it without asking, for one that will not answer. Clears no panels. */
 export const converterKill = () => invoke<string>("converter_kill");
 

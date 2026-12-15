@@ -1011,9 +1011,9 @@ pixel display".
 five-minute capture kept only 13:05:42 to 13:06:08, and a later one with the
 MCDU connected kept only its last 49 seconds out of about 43 MB. When the file
 fills, SimAppPro truncates it in place and carries on, and almost all of it is
-`InputData`. Run `python tools/tail_wwthid.py <out>` for the whole capture: it
-follows the log, survives the truncation, and keeps every non-`InputData` line.
-It stops after an hour, or `--seconds N`.
+`InputData`. Run `dcs-signal simapppro-capture --out <file>` for the whole
+capture: it follows the log from its current end, survives the truncation, and
+keeps every non-`InputData` line. It runs until Ctrl-C, or `--seconds N`.
 
 The setting survived a SimAppPro update on 2026-09-16, but that is not guaranteed;
 re-check it after any update.

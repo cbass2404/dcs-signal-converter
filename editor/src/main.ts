@@ -18,6 +18,8 @@ import {
   listProfiles,
   listSignals,
   openGuide,
+  openDiscord,
+  openIssues,
   openProfile,
   openUpdate,
   resetProfile,
@@ -38,6 +40,7 @@ import {
 } from "./api";
 import { bindingEditor, iconButton } from "./binding";
 import { confirmAction } from "./confirm";
+import { chooseHelp } from "./help";
 import { manageConverter } from "./converter";
 import { showUserDevices } from "./user-devices";
 import { loadTheme, showSettings } from "./settings";
@@ -511,8 +514,9 @@ function matchesFilter(row: ProfileSummary, filter: string): boolean {
 }
 
 /**
- * The profile language guide, in the sticky header of both pages, so what a
- * test or a piece means is one click away while it is being set.
+ * Help, in the sticky header of both pages: the profile language guide, so
+ * what a test or a piece means is one click away while it is being set, and
+ * the issue list.
  */
 function guideButton(): HTMLElement {
   const button = el(
@@ -520,13 +524,21 @@ function guideButton(): HTMLElement {
     {
       class: "icon guide",
       type: "button",
-      title: "The profile language: every test, reading and page, with examples",
-      "aria-label": "Profile language guide",
+      title: "Help: the profile language guide, the Discord, or report an issue",
+      "aria-label": "Help",
     },
     "?",
   );
   button.addEventListener("click", () => {
-    openGuide().catch((err: unknown) => showError("Opening the language guide", err));
+    void chooseHelp().then((page) => {
+      if (page === "guide") {
+        openGuide().catch((err: unknown) => showError("Opening the language guide", err));
+      } else if (page === "discord") {
+        openDiscord().catch((err: unknown) => showError("Opening the Discord", err));
+      } else if (page === "issues") {
+        openIssues().catch((err: unknown) => showError("Opening the issue list", err));
+      }
+    });
   });
   return button;
 }

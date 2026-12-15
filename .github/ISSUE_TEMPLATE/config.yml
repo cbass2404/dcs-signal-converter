@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask on Discord
+    url: https://discord.gg/smc3rAzphE
+    about: Questions and setup help, in #help.
+  - name: DCS forum thread
+    url: https://forum.dcs.world/topic/392602-dcs-signal-converter-panel-lights-custom-screens/
+    about: The same, if you would rather not join the Discord.

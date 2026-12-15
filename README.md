@@ -21,7 +21,7 @@ you change aircraft.
 > **Beta.** Flown daily on the author's panels, but the USB protocol was
 > reverse-engineered and the installer is new, so treat it as community software
 > rather than a vendor feature. Bug reports welcome, and questions are answered on
-> the [Discord](https://discord.gg/W9tsVe3g3P) or the [DCS forum thread](https://forum.dcs.world/topic/392602-dcs-signal-converter-panel-lights-custom-screens/).
+> the [Discord](https://discord.gg/smc3rAzphE) or the [DCS forum thread](https://forum.dcs.world/topic/392602-dcs-signal-converter-panel-lights-custom-screens/).
 
 An independent project. It is not made, endorsed or supported by WinWing or
 any other panel maker; their names appear here only to say which hardware it
@@ -360,7 +360,7 @@ A few more things the editor does:
 
 **What every setting means**, with examples you can try in the browser, is in
 [the profile language guide](https://cbass2404.github.io/dcs-signal-converter/language.html),
-also opened by the **?** in the editor's header. The full profile model and the
+also opened from the **?** in the editor's header, beside the Discord and the issue forms. The full profile model and the
 reasons behind each rule are in [docs/CONFIG.md](docs/CONFIG.md).
 
 ---
@@ -474,21 +474,13 @@ LED's setting in VPC. A device that stays dark when plugged in
 was added from a different unit: each one is matched by its serial number, so
 add the new one in **User Devices**.
 
-**Reporting a bug.** Include the version (`dcs-signal --version`, or the bar at the
-foot of the editor), the aircraft, and this file:
+**Reporting a bug, or asking for a device.** Use the forms on the
+[issues page](https://github.com/cbass2404/dcs-signal-converter/issues/new/choose).
+[docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) says what each one needs and how
+to collect it, including the session log and the captures a new device is
+added from.
 
-```text
-Saved Games\DCS\Logs\dcs-signal.log
-```
-
-The converter writes it every time it starts, beside DCS's own `dcs.log`, and it
-is the whole account of what it read and what it sent the panels. The session
-before it is kept as `dcs-signal.log.bak` and the one before that is deleted, so
-if the flight that went wrong was two flights ago it is gone: send it while it
-is still there. What is in it, and how to read it, is in
-[docs/CLI.md](docs/CLI.md#the-session-log).
-
-**Still stuck?** Ask in #help on the [Discord](https://discord.gg/W9tsVe3g3P), or on the
+**Still stuck?** Ask in #help on the [Discord](https://discord.gg/smc3rAzphE), or on the
 [DCS forum thread](https://forum.dcs.world/topic/392602-dcs-signal-converter-panel-lights-custom-screens/) if you would rather not join it.
 
 ---
@@ -543,6 +535,7 @@ ships, and nothing you do while developing reaches the profiles you fly.
 | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | [Profile language](https://cbass2404.github.io/dcs-signal-converter/language.html) | Every test, reading and page setting, with examples and a dictionary |
 | [docs/CLI.md](docs/CLI.md)                                                                  | Running the converter by hand, its flags, and reading its output     |
+| [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)                                                | Reporting a bug, and collecting what a new device is added from      |
 | [docs/CONFIG.md](docs/CONFIG.md)                                                            | The profile format, every binding form, and how the editor checks it |
 | [docs/PROTOCOL-WINCTRL.md](docs/PROTOCOL-WINCTRL.md)                                                        | WinWing's reverse-engineered HID protocol and every panel's lamp map |
 | [docs/PROTOCOL-TC.md](docs/PROTOCOL-TC.md)                                                  | The Total Controls backlight command and why it is written sparingly |

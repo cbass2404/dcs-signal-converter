@@ -37,6 +37,7 @@ mod modifier;
 mod notify;
 mod page_keys;
 mod panels;
+mod simapppro;
 use panels::{Panel, Protocol};
 
 /// Say it on the console, as this has always done, and put it in the session
@@ -213,6 +214,20 @@ enum Command {
     /// controls give it (JOY_BTN12 is 12). These are the controllers and
     /// numbers a controller button page modifier can name. Only reads.
     Controllers {
+        /// Stop after this many seconds. Runs until Ctrl-C when omitted.
+        #[arg(long)]
+        seconds: Option<u64>,
+    },
+    /// Keep SimAppPro's HID log while you work its lights, for a device report.
+    ///
+    /// SimAppPro writes every frame it sends a panel to its log when
+    /// "HIDLog" is on in its config, and wraps the log in under a minute.
+    /// This follows it as it grows and keeps everything but joystick polls in
+    /// one file to attach to an issue. Only reads.
+    SimappproCapture {
+        /// The file to write.
+        #[arg(long, default_value = "simapppro-capture.txt")]
+        out: PathBuf,
         /// Stop after this many seconds. Runs until Ctrl-C when omitted.
         #[arg(long)]
         seconds: Option<u64>,
@@ -544,6 +559,19 @@ fn buttons_capture(_pid: u16, _raw: bool, _seconds: Option<u64>) -> Result<()> {
     anyhow::bail!("reading buttons is only built for Windows")
 }
 
+/// The USB vendor and product ids inside a DirectInput product GUID. A USB
+/// controller's GUID is `PPPPVVVV-0000-0000-0000-504944564944`, the tail
+/// spelling "PIDVID"; any other shape is not a USB device and has none.
+fn usb_ids(product: &str) -> Option<(u16, u16)> {
+    let hex: String = product.chars().filter(|c| c.is_ascii_hexdigit()).collect();
+    if hex.len() != 32 || !hex.to_ascii_uppercase().ends_with("504944564944") {
+        return None;
+    }
+    let pid = u16::from_str_radix(&hex[0..4], 16).ok()?;
+    let vid = u16::from_str_radix(&hex[4..8], 16).ok()?;
+    Some((vid, pid))
+}
+
 /// Every controller DirectInput lists, then each button going down or up,
 /// read from a controller as it sends something, until the time is up.
 fn controllers_watch(seconds: Option<u64>) -> Result<()> {
@@ -558,6 +586,9 @@ fn controllers_watch(seconds: Option<u64>) -> Result<()> {
             "{n:>2}  {}  instance {}  product {}",
             c.name, c.instance, c.product
         );
+        if let Some((vid, pid)) = usb_ids(&c.product) {
+            println!("    vid 0x{vid:04x}  pid 0x{pid:04x}");
+        }
     }
     for (c, e) in &failed {
         println!("    {}  could not open: {e}", c.name);
@@ -897,6 +928,8 @@ fn main() -> Result<()> {
         Command::Buttons { pid, raw, seconds } => buttons_capture(pid, raw, seconds)?,
 
         Command::Controllers { seconds } => controllers_watch(seconds)?,
+
+        Command::SimappproCapture { out, seconds } => simapppro::capture(&out, seconds)?,
 
         Command::Listen {
             seconds,
@@ -2427,10 +2460,25 @@ fn process_listed(stdout: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{dlog, process_listed, Did, Drawn, Followed, Tally, Trace};
+    use super::{dlog, process_listed, usb_ids, Did, Drawn, Followed, Tally, Trace};
     use dsc_bios::{BiosState, Write as BiosWrite};
     use dsc_config::{Catalogue, Module, Profile};
     use std::time::{Duration, Instant};
+
+    /// A USB controller's product GUID carries its ids; anything else has none.
+    #[test]
+    fn usb_ids_come_from_the_product_guid() {
+        assert_eq!(
+            usb_ids("BF054098-0000-0000-0000-504944564944"),
+            Some((0x4098, 0xbf05))
+        );
+        assert_eq!(
+            usb_ids("{bf054098-0000-0000-0000-504944564944}"),
+            Some((0x4098, 0xbf05))
+        );
+        assert_eq!(usb_ids("6F1D2B60-D5A0-11CF-BFC7-444553540000"), None);
+        assert_eq!(usb_ids("not a guid"), None);
+    }
 
     /// The slowest pass names when it happened and what it did; a tie keeps
     /// the first, and a minute with nothing slower than 0 ms says no more.

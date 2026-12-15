@@ -739,7 +739,9 @@ fn main() {
             learn_stop,
             update::update_check,
             update::open_update,
-            guide::open_guide
+            guide::open_guide,
+            guide::open_discord,
+            guide::open_issues
         ])
         .run(tauri::generate_context!())
         .expect("starting the editor window");

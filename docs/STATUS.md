@@ -487,7 +487,10 @@ profile" in [CONFIG.md](CONFIG.md).
 - **The profile list**: the row opens the profile; Copy to..., Export...,
   Merge from..., Reset and Delete are under the row's menu.
 - **`docs/language.html`**, the profile language guide, opens from the **?**
-  through the fixed-URL `open_guide` command. Any change to profile logic
+  through the fixed-URL `open_guide` command. Since 2026-12-15 the **?** opens
+  a Help dialog first, offering the guide, the Discord (`open_discord`) or
+  the issue list (`open_issues`, so existing issues are seen before a new
+  one is filed), each a fixed URL. Any change to profile logic
   updates its prose, demo and dictionary in the same change.
 - **The page editor stays open** after Save page, and Save as new page carries
   on with the copy. Its buttons stick to the foot of the window, and an open
@@ -1550,8 +1553,9 @@ Still to do: the release-notes list of changed default rows.
    the PTO2's FLAG with a daylight floor of 255. The indicators are unbound in
    every default, and stay that way: what they show is the user's call
    (Cory, 2026-09-22). `Screen_Backlight` 1 follows the screen rule, as the
-   ICP's does. Captures run through `tools/tail_wwthid.py` now, because the log
-   wraps within a minute.
+   ICP's does. Captures run through `dcs-signal simapppro-capture` now (first
+   `tools/tail_wwthid.py`, replaced 2026-12-15), because the log wraps within a
+   minute.
 
    **The MCDU screen is a third kind of display, `text`.** Decided
    2026-09-18 that users run one application, so this app drives the screen

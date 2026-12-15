@@ -1,0 +1,30 @@
+name: Feature request
+description: Something the converter or the editor should do that it does not.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a device that is not supported yet, use **New device** instead.
+  - type: textarea
+    id: want
+    attributes:
+      label: What you want
+      description: What should happen in the cockpit, on the panel or in the editor. Describe the result, not how it should be built.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What you are trying to do, and what you do today instead.
+  - type: input
+    id: aircraft
+    attributes:
+      label: Aircraft
+      description: The modules it is for, if any.
+  - type: input
+    id: devices
+    attributes:
+      label: Devices
+      description: The panels or devices it is for, if any.

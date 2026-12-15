@@ -34,6 +34,14 @@ unless this says what moved.
 - **CarrierAce UFC 2 + HUD.** The newer CarrierAce UFC 2 + HUD is recognised
   as the CarrierAce UFC + HUD, with the same lamps, screens and profiles.
   Included untested; please report how it behaves.
+- **Reporting a device that is not supported yet.** `dcs-signal
+  simapppro-capture` records what SimAppPro sends a WinWing panel while you
+  work its lights, into one file to attach to an issue, and
+  `dcs-signal controllers` now shows each controller's USB vendor and product
+  ids. The new issue forms and `docs/CONTRIBUTING.md` walk through it.
+- **Help in the editor.** The **?** in the header opens a Help dialog: the
+  profile language guide as before, the Discord for questions, or the forms
+  for reporting a bug, asking for a device, or asking for a feature.
 
 ### Fixed
 

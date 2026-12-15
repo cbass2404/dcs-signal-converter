@@ -516,7 +516,7 @@ function matchesFilter(row: ProfileSummary, filter: string): boolean {
 /**
  * Help, in the sticky header of both pages: the profile language guide, so
  * what a test or a piece means is one click away while it is being set, and
- * the issue forms.
+ * the issue list.
  */
 function guideButton(): HTMLElement {
   const button = el(
@@ -536,7 +536,7 @@ function guideButton(): HTMLElement {
       } else if (page === "discord") {
         openDiscord().catch((err: unknown) => showError("Opening the Discord", err));
       } else if (page === "issues") {
-        openIssues().catch((err: unknown) => showError("Opening the issue forms", err));
+        openIssues().catch((err: unknown) => showError("Opening the issue list", err));
       }
     });
   });

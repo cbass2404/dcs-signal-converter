@@ -489,7 +489,8 @@ profile" in [CONFIG.md](CONFIG.md).
 - **`docs/language.html`**, the profile language guide, opens from the **?**
   through the fixed-URL `open_guide` command. Since 2026-12-15 the **?** opens
   a Help dialog first, offering the guide, the Discord (`open_discord`) or
-  the issue forms (`open_issues`), each a fixed URL. Any change to profile logic
+  the issue list (`open_issues`, so existing issues are seen before a new
+  one is filed), each a fixed URL. Any change to profile logic
   updates its prose, demo and dictionary in the same change.
 - **The page editor stays open** after Save page, and Save as new page carries
   on with the copy. Its buttons stick to the foot of the window, and an open

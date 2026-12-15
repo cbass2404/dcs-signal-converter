@@ -1,6 +1,9 @@
 // Where the header's ? button sends someone: the profile language guide, the
-// Discord, or the issue forms. Laid out like confirm.ts and converter.ts: when
-// to use each one, then the buttons that open it.
+// Discord, or the issue list. Laid out like confirm.ts and converter.ts: when
+// to use each one, then the buttons that open it. Closing is the ✕ in the
+// corner, as on the banners, so the row holds only the three ways out.
+
+import { iconButton } from "./binding";
 
 export type HelpPage = "guide" | "discord" | "issues";
 
@@ -15,8 +18,15 @@ export function chooseHelp(): Promise<HelpPage | null> {
     dialog.className = "picker confirm help";
 
     const h2 = document.createElement("h2");
+    h2.className = "grow";
     h2.textContent = "Help";
-    dialog.append(h2);
+    const head = document.createElement("div");
+    head.className = "head";
+    head.append(
+      h2,
+      iconButton("cancel", "✕", "Close", () => finish(null)),
+    );
+    dialog.append(head);
 
     const guide = document.createElement("p");
     guide.className = "meta";
@@ -29,11 +39,9 @@ export function chooseHelp(): Promise<HelpPage | null> {
     const issues = document.createElement("p");
     issues.className = "meta";
     issues.textContent =
-      "Report an issue: a bug you are sure of, a device that is not supported yet, or a feature you would like. Each form says what it needs and how to collect it.";
+      "Report an issue: a bug you are sure of, a device that is not supported yet, or a feature you would like. Check whether it is already there, then New issue opens a form saying what it needs.";
     dialog.append(guide, ask, issues);
 
-    const cancel = document.createElement("button");
-    cancel.textContent = "Close";
     const discord = document.createElement("button");
     discord.textContent = "Ask on Discord";
     const report = document.createElement("button");
@@ -43,7 +51,7 @@ export function chooseHelp(): Promise<HelpPage | null> {
     language.textContent = "Language guide";
     const actions = document.createElement("div");
     actions.className = "actions";
-    actions.append(cancel, report, discord, language);
+    actions.append(report, discord, language);
     dialog.append(actions);
 
     let done = false;
@@ -54,7 +62,6 @@ export function chooseHelp(): Promise<HelpPage | null> {
       dialog.remove();
       resolve(page);
     };
-    cancel.addEventListener("click", () => finish(null));
     discord.addEventListener("click", () => finish("discord"));
     report.addEventListener("click", () => finish("issues"));
     language.addEventListener("click", () => finish("guide"));

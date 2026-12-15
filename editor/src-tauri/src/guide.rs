@@ -7,9 +7,10 @@
 /// Where the guide is published, beside the landing page.
 const GUIDE: &str = "https://cbass2404.github.io/dcs-signal-converter/language.html";
 
-/// GitHub's chooser between the issue forms: bug report, new device and
-/// feature request, each saying what it needs.
-const ISSUES: &str = "https://github.com/cbass2404/dcs-signal-converter/issues/new/choose";
+/// The issue list rather than the new-issue forms, so what is already
+/// tracked is seen before a duplicate is filed. New issue there leads on to
+/// the forms.
+const ISSUES: &str = "https://github.com/cbass2404/dcs-signal-converter/issues";
 
 /// The Discord's invite. This one never expires.
 const DISCORD: &str = "https://discord.gg/smc3rAzphE";
@@ -34,7 +35,7 @@ pub fn open_discord() -> Result<(), String> {
     open(DISCORD)
 }
 
-/// Opens the issue forms in the default browser.
+/// Opens the issue list in the default browser.
 #[tauri::command]
 pub fn open_issues() -> Result<(), String> {
     open(ISSUES)

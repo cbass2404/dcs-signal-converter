@@ -274,5 +274,5 @@ export const openUpdate = () => invoke<void>("open_update");
 export const openGuide = () => invoke<void>("open_guide");
 /** Opens the Discord invite. */
 export const openDiscord = () => invoke<void>("open_discord");
-/** Opens GitHub's chooser between the issue forms. */
+/** Opens the project's issue list on GitHub. */
 export const openIssues = () => invoke<void>("open_issues");

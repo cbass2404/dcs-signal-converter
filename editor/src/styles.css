@@ -357,6 +357,16 @@ dialog.help {
   max-width: 480px;
 }
 
+dialog.help .head {
+  display: flex;
+  align-items: flex-start;
+}
+
+/* Three equal ways out across the whole row, none ranked by its width. */
+dialog.help .actions > button {
+  flex: 1 1 0;
+}
+
 /* Settings. Its hand-offs sit left and Close right, as Kill and Restart do
    in Manage Converter. */
 dialog.settings .actions .primary {

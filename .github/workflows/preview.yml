@@ -1,0 +1,183 @@
+# Builds a preview of main for testers, as a draft for a person to publish.
+#
+# Every push to main that passes CI leaves a draft pre-release tagged
+# `preview-<commit>`. Nothing reaches testers until someone publishes one, so
+# a feature merged over several pull requests is never handed out half done:
+# its in-between drafts are simply never published.
+#
+# Called "preview", not "nightly": here "nightly" means the DCS-BIOS nightly.
+#
+# Built like a release (clean, no cache, with a provenance attestation), but
+# never a release: the update check offers only `v*` tags, so no one is sent a
+# preview, and Discord announces only releases.
+#
+# The build compiles in DSC_CHANNEL=preview and the commit time, so it reports
+# `<version>-preview.<commit>` and is offered only releases published after
+# its commit (crates/dsc-config/src/release.rs).
+
+name: Preview
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    # Only a push to main that passed: a pull request's CI never makes one.
+    if: >-
+      github.event_name == 'workflow_run'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
+    runs-on: windows-latest
+    # A newer merge's preview supersedes this one, and would delete its draft.
+    concurrency:
+      group: preview-build
+      cancel-in-progress: true
+    permissions:
+      contents: write      # the draft release
+      id-token: write      # the provenance attestation
+      attestations: write
+    env:
+      DSC_COMMIT: ${{ github.event.workflow_run.head_sha }}
+      DSC_CHANNEL: preview
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      # No rust-cache, as in the release: the attestation says the installer
+      # comes from this commit alone.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: editor/package-lock.json
+
+      # The update check compares this with GitHub's release dates, which are
+      # UTC to the second, so it orders as text.
+      - name: Version and commit time
+        shell: bash
+        run: |
+          version="$(python tools/version.py --print)"
+          short="${DSC_COMMIT:0:7}"
+          committed="$(python -c "import datetime, sys; print(datetime.datetime.fromtimestamp(int(sys.argv[1]), datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'))" "$(git show -s --format=%ct HEAD)")"
+          {
+            echo "VERSION=$version"
+            echo "SHORT=$short"
+            echo "LABEL=$version-preview.$short"
+            echo "DSC_COMMIT_TIME=$committed"
+          } >> "$GITHUB_ENV"
+
+      # Never a development checkout; see release.yml.
+      - name: Pin the production layout
+        run: echo env=prod > .env
+
+      - name: Fetch the current DCS-BIOS nightly and build the catalogue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/fetch_bios.py --build-catalogue
+
+      - name: Build the installer
+        working-directory: editor
+        run: |
+          npm ci
+          npx tauri build
+
+      - name: Name the installer after the preview
+        shell: bash
+        run: |
+          mkdir -p out
+          name="DCS-Signal-Converter-$LABEL-setup.exe"
+          built=(target/release/bundle/nsis/*-setup.exe)
+          if [ "${#built[@]}" -ne 1 ]; then
+            echo "::error::expected one installer, found: ${built[*]}"
+            exit 1
+          fi
+          cp "${built[0]}" "out/$name"
+          (cd out && sha256sum "$name" > "$name.sha256")
+          cat "out/$name.sha256"
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/*.exe
+
+      # A draft's tag is made only when it is published, so a skipped draft
+      # leaves nothing behind once it is replaced. The newest draft holds
+      # everything the older ones did.
+      - name: Draft the preview
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --no-tags origin main
+          if [ "$(git rev-parse origin/main)" != "$DSC_COMMIT" ]; then
+            echo "main has moved past $SHORT; its own preview will be drafted instead."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            --jq '.[] | select(.draft and (.tag_name | startswith("preview-"))) | .id' |
+            while read -r id; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+            done
+          bios="$(python -c "import json; print(json.load(open('data/catalogue/index.json'))['bios_version'])")"
+          awk -v v="## $VERSION" '$0 == v {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > entry.md
+          {
+            echo "> [!WARNING]"
+            echo "> Going back to a release puts untouched defaults back. Anything set with a feature that release doesn't have is lost from that profile, so copy your profiles folder first if you want to keep it."
+            echo
+            if [ -s entry.md ]; then cat entry.md; echo; fi
+            echo "---"
+            echo
+            echo "Built from \`$DSC_COMMIT\` on main by [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            echo
+            echo "Tested against DCS-BIOS \`$bios\`."
+            echo
+            echo "Check an installer came from this build:"
+            echo
+            echo "\`\`\`"
+            echo "gh attestation verify DCS-Signal-Converter-$LABEL-setup.exe -R $GITHUB_REPOSITORY"
+            echo "\`\`\`"
+          } > notes.md
+          gh release create "preview-$SHORT" out/* \
+            --draft --prerelease --latest=false --target "$DSC_COMMIT" \
+            --title "DCS Signal Converter $LABEL (preview)" \
+            --notes-file notes.md
+
+  # Publishing a preview retires the ones published before it, tags included,
+  # so testers find one current preview.
+  retire:
+    if: >-
+      github.event_name == 'release'
+      && startsWith(github.event.release.tag_name, 'preview-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Delete older published previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ github.event.release.id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            --jq ".[] | select((.draft | not) and (.tag_name | startswith(\"preview-\")) and .id != $KEEP) | \"\(.id) \(.tag_name)\"" |
+            while read -r id tag; do
+              echo "retiring $tag"
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" || true
+            done

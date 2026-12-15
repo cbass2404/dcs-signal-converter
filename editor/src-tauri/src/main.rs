@@ -170,7 +170,7 @@ fn profiles() -> Reply<Vec<ProfileSummary>> {
         .map_err(|e| fail("copying in the shipped profiles", e))?;
     paths
         .profiles
-        .merge_new(&inventory(&paths)?, env!("CARGO_PKG_VERSION"))
+        .merge_new(&inventory(&paths)?, dsc_config::update_key())
         .map_err(|e| fail("adding new hardware to the profiles", e))?;
     // The pages the same way, apart from the profiles; see `Pages::merge_new`.
     paths
@@ -179,7 +179,7 @@ fn profiles() -> Reply<Vec<ProfileSummary>> {
         .map_err(|e| fail("copying in the shipped pages", e))?;
     paths
         .pages
-        .merge_new(env!("CARGO_PKG_VERSION"))
+        .merge_new(dsc_config::update_key())
         .map_err(|e| fail("updating the pages", e))?;
 
     let dir = &paths.profiles.active;

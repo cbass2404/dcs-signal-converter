@@ -44,13 +44,23 @@ pub struct Update {
 /// While `current` is a pre-release, pre-releases count, or an alpha user would
 /// never hear of the next alpha. A stable user is offered only stable ones.
 /// Only `v*` tags are releases of the program: the repository once held a
-/// pinned DCS-BIOS nightly as a release of its own, and may hold others.
-fn newest<'a>(current: &str, releases: &'a [Release]) -> Option<&'a Release> {
+/// pinned DCS-BIOS nightly as a release of its own, and holds `preview-*`
+/// builds, which testers are pointed at rather than offered.
+///
+/// A preview is newer than every release published before its commit, though
+/// its version names the release still to come, so only a release published
+/// after `since` is offered. That includes the release built from the same
+/// commit: the same program, but a named release on the normal update track.
+fn newest<'a>(current: &str, since: Option<&str>, releases: &'a [Release]) -> Option<&'a Release> {
     let stable = !current.contains('-');
     releases
         .iter()
         .filter(|r| !r.draft && r.tag_name.starts_with('v') && !(stable && r.prerelease))
-        .filter(|r| r.published_at.is_some())
+        .filter(|r| match (&r.published_at, since) {
+            (None, _) => false,
+            (Some(at), Some(since)) => at.as_str() > since,
+            (Some(_), None) => true,
+        })
         .max_by(|a, b| a.published_at.cmp(&b.published_at))
 }
 
@@ -64,8 +74,9 @@ fn plain_tag(tag: &str) -> bool {
 }
 
 /// The release to point at, or none when the newest one is the one running.
-pub fn check(current: &str, releases: &[Release]) -> Option<Update> {
-    let release = newest(current, releases)?;
+/// `since` is a preview's commit time, and none for any other build.
+pub fn check(current: &str, since: Option<&str>, releases: &[Release]) -> Option<Update> {
+    let release = newest(current, since, releases)?;
     let latest = release.tag_name.strip_prefix('v')?;
     if latest == current || !plain_tag(&release.tag_name) {
         return None;
@@ -99,9 +110,10 @@ pub fn fetch() -> reqwest::Result<Vec<Release>> {
 
 /// A release other than this one, or none. Never an error: see the module note.
 pub fn find() -> Option<Update> {
-    fetch()
-        .ok()
-        .and_then(|releases| check(crate::version(), &releases))
+    fetch().ok().and_then(|releases| {
+        let since = crate::preview().map(|p| p.committed);
+        check(crate::version(), since, &releases)
+    })
 }
 
 /// Open the release's page in the default browser.
@@ -132,7 +144,7 @@ mod tests {
             true,
             Some("2026-09-20T00:00:00Z"),
         )];
-        assert_eq!(check("1.0.0-alpha.001", &list), None);
+        assert_eq!(check("1.0.0-alpha.001", None, &list), None);
     }
 
     #[test]
@@ -141,7 +153,7 @@ mod tests {
             release("v1.0.0-alpha.001", true, Some("2026-09-20T00:00:00Z")),
             release("v1.0.0-alpha.002", true, Some("2026-10-01T00:00:00Z")),
         ];
-        let update = check("1.0.0-alpha.001", &list).expect("an update");
+        let update = check("1.0.0-alpha.001", None, &list).expect("an update");
         assert_eq!(update.latest, "1.0.0-alpha.002");
         assert_eq!(
             update.url,
@@ -157,10 +169,10 @@ mod tests {
             release("v1.0.0-beta.001", true, Some("2026-10-01T00:00:00Z")),
         ];
         assert_eq!(
-            check("1.0.0-alpha.010", &list).unwrap().latest,
+            check("1.0.0-alpha.010", None, &list).unwrap().latest,
             "1.0.0-beta.001"
         );
-        assert_eq!(check("1.0.0-beta.001", &list), None);
+        assert_eq!(check("1.0.0-beta.001", None, &list), None);
     }
 
     #[test]
@@ -174,7 +186,7 @@ mod tests {
                 Some("2026-10-02T00:00:00Z"),
             ),
         ];
-        assert_eq!(check("1.0.0-alpha.001", &list), None);
+        assert_eq!(check("1.0.0-alpha.001", None, &list), None);
     }
 
     #[test]
@@ -183,9 +195,9 @@ mod tests {
             release("v1.0.0", false, Some("2026-11-01T00:00:00Z")),
             release("v1.1.0-alpha.001", true, Some("2026-12-01T00:00:00Z")),
         ];
-        assert_eq!(check("1.0.0", &list), None);
+        assert_eq!(check("1.0.0", None, &list), None);
         assert_eq!(
-            check("1.0.0-alpha.009", &list).unwrap().latest,
+            check("1.0.0-alpha.009", None, &list).unwrap().latest,
             "1.1.0-alpha.001"
         );
     }
@@ -197,11 +209,46 @@ mod tests {
             false,
             Some("2026-11-01T00:00:00Z"),
         )];
-        assert_eq!(check("1.0.0", &list), None);
+        assert_eq!(check("1.0.0", None, &list), None);
     }
 
     #[test]
     fn nothing_published_is_no_update() {
-        assert_eq!(check("1.0.0-alpha.001", &[]), None);
+        assert_eq!(check("1.0.0-alpha.001", None, &[]), None);
+    }
+
+    #[test]
+    fn previews_are_not_offered() {
+        let list = [
+            release("v1.0.0-beta.020", true, Some("2026-12-01T00:00:00Z")),
+            release("preview-0a9fe68", true, Some("2026-12-16T00:00:00Z")),
+        ];
+        assert_eq!(check("1.0.0-beta.020", None, &list), None);
+    }
+
+    #[test]
+    fn a_preview_is_not_offered_the_release_before_it() {
+        let list = [release(
+            "v1.0.0-beta.020",
+            true,
+            Some("2026-12-01T00:00:00Z"),
+        )];
+        let since = Some("2026-12-15T09:00:00Z");
+        assert_eq!(check("1.0.0-beta.021-preview.0a9fe68", since, &list), None);
+    }
+
+    #[test]
+    fn a_preview_is_offered_the_release_of_its_commit() {
+        let list = [
+            release("v1.0.0-beta.020", true, Some("2026-12-01T00:00:00Z")),
+            release("v1.0.0-beta.021", true, Some("2026-12-24T00:00:00Z")),
+        ];
+        let since = Some("2026-12-15T09:00:00Z");
+        assert_eq!(
+            check("1.0.0-beta.021-preview.0a9fe68", since, &list)
+                .unwrap()
+                .latest,
+            "1.0.0-beta.021"
+        );
     }
 }

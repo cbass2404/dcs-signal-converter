@@ -34,8 +34,57 @@ pub const SCHEMA_VERSION: u32 = 2;
 
 /// The release, exactly as `VERSION.md` states it. The manifests hold a semver
 /// form of it (see `tools/version.py`); this is the one to show people.
+///
+/// A preview build adds `-preview.` and its short commit, so a tester's report
+/// names the preview and the update check can tell it from the release that
+/// follows it. The manifests are not changed: a preview of beta.021 installs
+/// as beta.021.
 pub fn version() -> &'static str {
-    include_str!("../../../VERSION.md").trim()
+    static VERSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    VERSION.get_or_init(|| {
+        let release = include_str!("../../../VERSION.md").trim();
+        match preview() {
+            Some(p) => format!("{release}-preview.{}", p.short),
+            None => release.to_string(),
+        }
+    })
+}
+
+/// What a preview build knows about itself.
+pub struct Preview {
+    /// The commit, shortened as in the version.
+    pub short: &'static str,
+    /// When the commit was made, ISO 8601 in UTC, so it orders as text against
+    /// GitHub's release dates.
+    pub committed: &'static str,
+}
+
+/// Set only by the preview pipeline (`.github/workflows/preview.yml`), which
+/// builds main after CI passes. Any other build, a release included, is not a
+/// preview.
+pub fn preview() -> Option<Preview> {
+    if option_env!("DSC_CHANNEL") != Some("preview") {
+        return None;
+    }
+    let commit = commit()?;
+    Some(Preview {
+        short: commit.get(..7).unwrap_or(commit),
+        committed: option_env!("DSC_COMMIT_TIME").filter(|t| !t.is_empty())?,
+    })
+}
+
+/// What the once-per-version update of profiles and pages records as done.
+///
+/// The release's own version, plus the commit for a preview. Two previews of
+/// one release are different builds that may ship different defaults, so each
+/// merges once; the release after them merges again, which changes nothing
+/// where its defaults match the last preview's.
+pub fn update_key() -> &'static str {
+    static KEY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    KEY.get_or_init(|| match preview() {
+        Some(p) => format!("{}+preview.{}", env!("CARGO_PKG_VERSION"), p.short),
+        None => env!("CARGO_PKG_VERSION").to_string(),
+    })
 }
 
 /// The commit this was built from. The release pipeline sets `DSC_COMMIT`, so

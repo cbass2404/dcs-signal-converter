@@ -3437,7 +3437,7 @@ fn run(
     // and their file is the one that runs, so without this the lamps on that
     // panel could never be configured at all.
     for note in Profiles::new(defaults_dir, profiles_dir)
-        .merge_new(&inventory, env!("CARGO_PKG_VERSION"))
+        .merge_new(&inventory, dsc_config::update_key())
         .with_context(|| format!("updating profiles in {}", profiles_dir.display()))?
     {
         say!("updated  {note}");
@@ -3461,7 +3461,7 @@ fn run(
         );
     }
     for note in pages
-        .merge_new(env!("CARGO_PKG_VERSION"))
+        .merge_new(dsc_config::update_key())
         .with_context(|| format!("updating pages in {}", pages_dir.display()))?
     {
         say!("updated  {note}");

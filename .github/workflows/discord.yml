@@ -1,9 +1,14 @@
-# Announces a release in the Discord #releases channel when it is published.
+# Announces a release in the Discord #releases channel when it is published,
+# and a preview in the previews channel.
 #
-# The release workflow leaves a draft for a person to publish, and that publish
-# is what fires this, so drafts never reach the channel. The post carries this
-# version's changelog entry; the provenance under its first `---` stays on
-# GitHub. Without the DISCORD_RELEASE_WEBHOOK secret it posts nothing.
+# The release and preview workflows leave a draft for a person to publish, and
+# that publish is what fires this, so drafts never reach either channel. The
+# post carries the notes down to their first `---`; the provenance under it
+# stays on GitHub. Without the channel's secret (DISCORD_RELEASE_WEBHOOK or
+# DISCORD_PREVIEW_WEBHOOK) it posts nothing.
+#
+# A preview's link stops working once a newer preview is published, which
+# retires it (preview.yml). Accepted: the newest post is the one to follow.
 
 name: Discord
 
@@ -17,25 +22,35 @@ jobs:
   announce:
     runs-on: ubuntu-latest
     steps:
-      - name: Post the release to Discord
+      - name: Post to Discord
         env:
-          WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
+          PREVIEW: ${{ startsWith(github.event.release.tag_name, 'preview-') }}
+          RELEASE_WEBHOOK: ${{ secrets.DISCORD_RELEASE_WEBHOOK }}
+          PREVIEW_WEBHOOK: ${{ secrets.DISCORD_PREVIEW_WEBHOOK }}
           NAME: ${{ github.event.release.name || github.event.release.tag_name }}
           URL: ${{ github.event.release.html_url }}
           BODY: ${{ github.event.release.body }}
         run: |
-          if [ -z "$WEBHOOK" ]; then
-            echo "::warning::DISCORD_RELEASE_WEBHOOK is not set, nothing posted"
+          if [ "$PREVIEW" = "true" ]; then
+            secret=DISCORD_PREVIEW_WEBHOOK webhook="$PREVIEW_WEBHOOK" color=15105570
+          else
+            secret=DISCORD_RELEASE_WEBHOOK webhook="$RELEASE_WEBHOOK" color=5763719
+          fi
+          if [ -z "$webhook" ]; then
+            echo "::warning::$secret is not set, nothing posted"
             exit 0
           fi
-          printf '%s\n' "$BODY" | tr -d '\r' | awk '$0 == "---" {exit} {print}' > notes.md
+          # Discord has no GitHub alerts, so a `> [!WARNING]` box would show
+          # its marker as text: keep the quote, give it a plain heading.
+          printf '%s\n' "$BODY" | tr -d '\r' | awk '$0 == "---" {exit} {print}' |
+            sed 's/^> \[!WARNING\]$/> ⚠️ **Warning**/' > notes.md
           # An embed description holds 4096 characters; the link always fits.
-          jq -n --rawfile notes notes.md --arg name "$NAME" --arg url "$URL" --arg repo "$GITHUB_REPOSITORY" '
+          jq -n --rawfile notes notes.md --arg name "$NAME" --arg url "$URL" --arg repo "$GITHUB_REPOSITORY" --argjson color "$color" '
             ($notes | if length > 3800 then .[0:3800] + "\n\n..." else . end) as $d
             | {embeds: [{
                 title: $name,
                 url: $url,
                 description: ($d + "\n\n[Download and full notes](" + $url + ")"),
-                color: 5763719,
+                color: $color,
                 footer: {text: $repo}}]}' > payload.json
-          curl -fsS -H "Content-Type: application/json" -d @payload.json "$WEBHOOK"
+          curl -fsS -H "Content-Type: application/json" -d @payload.json "$webhook"

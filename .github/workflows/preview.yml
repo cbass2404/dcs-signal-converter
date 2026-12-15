@@ -9,7 +9,8 @@
 #
 # Built like a release (clean, no cache, with a provenance attestation), but
 # never a release: the update check offers only `v*` tags, so no one is sent a
-# preview, and Discord announces only releases.
+# preview, and Discord posts a published preview to its own channel, never
+# #releases.
 #
 # The build compiles in DSC_CHANNEL=preview and the commit time, so it reports
 # `<version>-preview.<commit>` and is offered only releases published after

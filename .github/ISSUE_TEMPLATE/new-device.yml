@@ -1,0 +1,58 @@
+name: New device
+description: Ask for a panel or controller that is not supported yet, with what it reports.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Devices are added from what your hardware actually reports, never from guesses.
+        Each step is explained in [docs/CONTRIBUTING.md](https://github.com/cbass2404/dcs-signal-converter/blob/main/docs/CONTRIBUTING.md#a-winwing-device-that-is-not-supported-yet).
+        Every command only reads; none sends anything to the device.
+
+        DCS-BIOS Arduino boards and VIRPIL devices are added by you in the editor under **User Devices**, so they need no report here.
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Maker and model, with a link to the product page.
+      placeholder: WinWing ... / https://...
+    validations:
+      required: true
+  - type: dropdown
+    id: maker
+    attributes:
+      label: Maker
+      options:
+        - WinWing
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: identity
+    attributes:
+      label: What it reports
+      description: |
+        WinWing: the output of `.\dcs-signal devices`.
+        Other makers: the device's lines from `.\dcs-signal controllers --seconds 60`, including `vid` and `pid`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: buttons
+    attributes:
+      label: Buttons
+      description: |
+        WinWing: `.\dcs-signal buttons --pid 0x.... --seconds 120`, pressing every key once in order.
+        Other makers: the button lines from `controllers`. Say which key you pressed first.
+      render: text
+  - type: textarea
+    id: capture
+    attributes:
+      label: SimAppPro capture (WinWing)
+      description: |
+        Attach `simapppro-capture.txt` from `.\dcs-signal simapppro-capture`, made while working each light in SimAppPro one at a time, and list the order you worked them in.
+  - type: textarea
+    id: other
+    attributes:
+      label: Lights and anything else
+      description: Which lights or screens it has, what the maker's software can do with them, and a link to any published protocol or SDK.

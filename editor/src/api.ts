@@ -272,3 +272,7 @@ export const updateCheck = () => invoke<Update | null>("update_check");
 export const openUpdate = () => invoke<void>("open_update");
 /** Opens the profile language guide on the project's site. */
 export const openGuide = () => invoke<void>("open_guide");
+/** Opens the Discord invite. */
+export const openDiscord = () => invoke<void>("open_discord");
+/** Opens GitHub's chooser between the issue forms. */
+export const openIssues = () => invoke<void>("open_issues");

@@ -353,6 +353,10 @@ dialog.converter ul.reasons li {
   margin-bottom: 6px;
 }
 
+dialog.help {
+  max-width: 480px;
+}
+
 /* Settings. Its hand-offs sit left and Close right, as Kill and Restart do
    in Manage Converter. */
 dialog.settings .actions .primary {

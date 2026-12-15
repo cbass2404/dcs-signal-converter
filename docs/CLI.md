@@ -411,8 +411,10 @@ dcs-signal bios-serial --port COM3 --module FA-18C_hornet --signal INST_PNL_DIMM
 `controllers` lists every game controller DirectInput sees, panels included,
 then prints each button as it goes down and comes up. The numbers are the ones
 DCS's controls show, JOY_BTN12 being 12, and the GUIDs are the ones a
-controller button page modifier is saved with. What is held when it starts is
-listed once rather than as presses. It only reads.
+controller button page modifier is saved with. A USB controller also shows its
+vendor and product ids, which is what a device report for an unsupported maker
+starts from. What is held when it starts is listed once rather than as
+presses. It only reads.
 
 ```powershell
 dcs-signal controllers --seconds 30
@@ -420,7 +422,24 @@ dcs-signal controllers --seconds 30
 
 ```text
  1  WINCTRL Orion Throttle Base II + F15EX HANDLE L + F15EX HANDLE R  instance DDD6C7A0-CF71-11F0-8003-444553540000  product BD644098-0000-0000-0000-504944564944
+    vid 0x4098  pid 0xbd64
  1  held from the start: 4 23 30 31
 Press buttons. Ctrl-C to stop.
    2.410s   1  down  12  WINCTRL Orion Throttle Base II + F15EX HANDLE L + F15EX HANDLE R
+```
+
+`simapppro-capture` keeps SimAppPro's HID log while you work a panel's lights
+in SimAppPro, for a report on a WinWing device that is not supported yet.
+SimAppPro writes every message it sends a panel to
+`%APPDATA%\WWTHID\SimAppPro\WWTHID.log` when `"HIDLog": true` is in its
+`config.json`, and overwrites the log in under a minute with a few panels
+connected. This follows it as it grows and keeps everything but the joystick
+readings in one file, `simapppro-capture.txt` unless `--out` names another. It
+starts from the log's current end, says when the HID log is off, and runs
+until Ctrl-C or `--seconds`. It only reads.
+[CONTRIBUTING.md](CONTRIBUTING.md#a-winwing-device-that-is-not-supported-yet)
+has the whole procedure.
+
+```powershell
+dcs-signal simapppro-capture --out capture.txt
 ```

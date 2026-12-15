@@ -1,0 +1,51 @@
+name: Bug report
+description: Something works differently from how it should, including a wrong light in a shipped profile.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. The session log below is usually what settles it.
+        [docs/CONTRIBUTING.md](https://github.com/cbass2404/dcs-signal-converter/blob/main/docs/CONTRIBUTING.md#reporting-a-bug) has more on each field.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`dcs-signal --version`, or the bar at the foot of the editor."
+      placeholder: 1.0.0-beta.021
+    validations:
+      required: true
+  - type: input
+    id: aircraft
+    attributes:
+      label: Aircraft
+      description: The DCS module you were flying, if it happened in flight.
+      placeholder: FA-18C Hornet
+  - type: input
+    id: devices
+    attributes:
+      label: Devices
+      description: The panels or devices involved.
+      placeholder: PTO 2, ICP
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you saw, and what you expected instead. For a wrong light, say which lamp and what the cockpit was doing.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Session log
+      description: |
+        Drag `Saved Games\DCS\Logs\dcs-signal.log` here. Only the last two sessions are kept (the older one is `dcs-signal.log.bak`), so attach it soon after the flight.
+    validations:
+      required: true
+  - type: textarea
+    id: learn
+    attributes:
+      label: Cockpit control (wrong light only)
+      description: |
+        Optional. Run `.\dcs-signal learn --seconds 10` in the cockpit, flip the control the lamp should follow, and paste the lines that moved.
+      render: text

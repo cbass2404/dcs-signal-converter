@@ -1477,7 +1477,7 @@ Still to do: the release-notes list of changed default rows.
 
 4. **The ViperAce ICP (`0xbf06`).** Its DED screen protocol is decoded and
    confirmed on hardware 2026-09-18, see "Driving a pixel display" in
-   `PROTOCOL-WINCTRL.md`: report `0xf0`, a 200x64 1-bit framebuffer, write then commit.
+   `PROTOCOL-WINCTRL.md`: report `0xf0`, a 200x65 1-bit framebuffer, write then commit.
    **Built and flown 2026-09-18.** Every page drew correctly, inverse fields
    included, and a disabled UFC was confirmed left alone in the jet.
 

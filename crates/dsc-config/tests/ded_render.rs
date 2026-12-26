@@ -19,11 +19,11 @@ use dsc_config::{Display, DisplayCatalogue, Screen, Transport};
 const LINES: usize = 5;
 const COLUMNS: usize = 24;
 const LINE_BYTES: usize = 13 * 25;
-const SCREEN_BYTES: usize = 1600;
+const SCREEN_BYTES: usize = LINES * LINE_BYTES;
 
-/// One line's rows of the framebuffer. Line 5 is a row short.
+/// One line's rows of the framebuffer.
 fn line_of(fb: &[u8], line: usize) -> &[u8] {
-    &fb[line * LINE_BYTES..((line + 1) * LINE_BYTES).min(SCREEN_BYTES)]
+    &fb[line * LINE_BYTES..(line + 1) * LINE_BYTES]
 }
 
 fn fixture(name: &str) -> String {
@@ -43,9 +43,7 @@ fn ded() -> Display {
 
 /// The framebuffer after each commit, with the time it was committed.
 fn committed_frames(name: &str) -> Vec<(String, Vec<u8>)> {
-    // SimAppPro sometimes writes all 13 rows of line 5, one more than the
-    // screen has, so the buffer runs past it and `line_of` stops at the edge.
-    let mut fb = vec![0u8; LINES * LINE_BYTES];
+    let mut fb = vec![0u8; SCREEN_BYTES];
     let mut out = Vec::new();
     for line in fixture(name).lines() {
         let Some(open) = line.find("[f0 ") else {
@@ -111,10 +109,11 @@ fn the_map_describes_the_ded() {
     assert_eq!(ded.transport, Transport::Pixel);
     assert_eq!(ded.cells.len(), LINES * COLUMNS);
     // Every cell is its whole 8x13 box, so drawing one clears what was there.
-    // Except that the screen is 64 rows, not 65, so line 5 has no bottom row.
+    // That includes line 5's bottom row, the last on the glass: left out, it
+    // is never cleared and stays lit (#218).
+    assert_eq!(ded.buffer_bytes, SCREEN_BYTES);
     for c in &ded.cells {
-        let rows = if c.index < 4 * COLUMNS { 13 } else { 12 };
-        assert_eq!(c.segments.len(), 8 * rows, "cell {}", c.index);
+        assert_eq!(c.segments.len(), 8 * 13, "cell {}", c.index);
     }
     // Cell 25 is line 2, column 1: 13 rows down and 8 pixels in.
     assert_eq!(ded.cells[25].segments[0], 13 * 200 + 8);
@@ -252,9 +251,6 @@ fn an_inverse_star_is_the_box_simapppro_draws() {
     for (line, col) in cells {
         for row in 0..13 {
             let at = (line * 13 + row) * 25 + col;
-            if at >= SCREEN_BYTES {
-                continue;
-            }
             assert_eq!(
                 screen.bytes()[at],
                 fb[at],

@@ -837,15 +837,21 @@ live module.
 ### The framebuffer
 
 1 bit per pixel, **200 pixels wide**, 25 bytes per row, rows top to bottom.
-64 rows, 1600 bytes: SimAppPro's highest write ends at byte 1597, in row 63,
-and it inks row 63 with the bottom of an inverse box on line 5.
+65 rows, 1625 bytes. SimAppPro clears the screen with one 1625-byte write from
+address 0, and it inks row 63 with the bottom of an inverse box on line 5.
+
+Row 64 is margin and never inked, but it is on the glass and has to be cleared.
+This was first read as a 64-row screen, and a row we never wrote stayed lit as a
+line under the page. **Confirmed on hardware 2026-12-26** (#218): painting 1600
+bytes left the line, and zeroing row 64 alone removed it. What lights it before
+we draw is not known.
 
 - **The write address is in pixels, not bytes**: `y * 200 + x`, with `x` a
   multiple of 8. Row 2, column 8 is address 408.
 - **The least significant bit is the leftmost pixel.** Read MSB first, every
   glyph comes out mirrored.
 - Written bytes run on across row ends, so one write can cover several rows.
-- The largest single write SimAppPro sent carried 270 data bytes. Ours stayed
+- The largest single write SimAppPro sent carried 1625 data bytes. Ours stayed
   at 225. Larger may work and has not been tried.
 
 ### Layout of the DED
@@ -853,8 +859,7 @@ and it inks row 63 with the bottom of an inverse box on line 5.
 SimAppPro draws a character cell at `x * 8, y * 13 + 1` (`F16_ICP.js`): 24
 columns of 8 pixels and 5 lines on a 13-pixel pitch, glyph ink starting at rows
 2, 15, 28, 41 and 54. That is DCS-BIOS's `DED_L1` to `DED_L5` grid, 24
-characters each, one to one. Five 13-row lines would be 65 rows, so line 5's
-cell has no bottom row; it is margin and never inked.
+characters each, one to one. Five 13-row lines are the screen's 65 rows.
 
 Every captured glyph sits in columns 1 to 6 and rows 2 to 10 of its cell, with
 2-pixel strokes.
@@ -1064,7 +1069,7 @@ not alias the source: DCS-BIOS exports at 30 Hz, comfortably above a 2-4 Hz lamp
    display"), but only self-tests have been seen. How it draws, and its
    framebuffer's size and pixel format, need a capture of a live module.
 4. The ICP's constant header bytes (`01 00 00` after the command, `00` before
-   the length) and whether a write can exceed 270 bytes.
+   the length) and whether our own writes can exceed 225 bytes.
 
 ## Tools
 

@@ -139,7 +139,7 @@ pub const GRID_REPORT_ID: u8 = 0xf2;
 /// The most data bytes put in one pixel write.
 ///
 /// 225 is nine rows of a 200 pixel screen, the largest write confirmed on
-/// hardware. SimAppPro was seen sending up to 270, so this is a margin rather
+/// hardware. SimAppPro was seen sending up to 1625, so this is a margin rather
 /// than the device's limit, which is not known.
 pub const PIXEL_WRITE_MAX: usize = 225;
 

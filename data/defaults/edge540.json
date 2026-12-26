@@ -8,7 +8,10 @@
     "Extra330SR"
   ],
   "module": "Edge540",
-  "haptics": { "profile": "fixed-wing", "fixed_gear": true },
+  "haptics": {
+    "profile": "fixed-wing",
+    "fixed_gear": true
+  },
   "bindings": [
     {
       "device": "AGP_32",

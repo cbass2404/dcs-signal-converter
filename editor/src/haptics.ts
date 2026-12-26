@@ -890,7 +890,7 @@ export function editHaptics(from: HapticEditing): void {
 
   /** Read the profile and draw it, keeping open the cards that are. */
   const load = async (): Promise<HapticOpened | null> => {
-    h2.textContent = `${name}, ${grip} grip vibration`;
+    h2.textContent = name;
     const open = new Set(
       [...list.querySelectorAll<HTMLElement>("details[open]")].map((d) => d.dataset.key),
     );

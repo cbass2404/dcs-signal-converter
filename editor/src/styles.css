@@ -1886,6 +1886,21 @@ dialog.haptic-effects .title {
   gap: 12px;
 }
 
+/* A long name wraps; the buttons keep to one line, all one height. */
+dialog.haptic-effects .title h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+dialog.haptic-effects .title .actions {
+  flex: none;
+  margin: 0;
+}
+
+dialog.haptic-effects .title button {
+  white-space: nowrap;
+}
+
 dialog.haptic-effects .title [hidden] {
   display: none;
 }

@@ -194,7 +194,8 @@ impl Paths {
         }
     }
 
-    fn in_one(layout: Layout, root: PathBuf) -> Self {
+    /// Everything in one folder, for [`resolve`](Self::resolve) and for tests.
+    pub fn in_one(layout: Layout, root: PathBuf) -> Self {
         Paths {
             layout,
             devices: root.join(DEVICES),

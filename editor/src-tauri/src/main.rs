@@ -12,6 +12,7 @@ mod check;
 mod claims;
 mod converter;
 mod guide;
+mod haptic_share;
 mod haptics;
 mod learn;
 mod pages;
@@ -729,13 +730,21 @@ fn main() {
             share::export_profile,
             share::export_pages,
             share::import_pick,
-            haptics::haptics_pick,
+            haptics::haptics_import_pick,
+            haptics::haptics_import,
+            haptics::haptics_export,
             haptics::haptics_problem,
             haptics::haptics_saved,
             haptics::haptics_open,
             haptics::haptics_effect,
             haptics::haptics_save,
             haptics::haptics_save_as,
+            haptics::haptics_match,
+            haptics::haptics_family,
+            haptics::haptics_kind,
+            haptics::haptics_give,
+            haptics::haptics_users,
+            haptics::haptics_delete,
             haptics::haptics_try,
             haptics::haptics_try_stop,
             share::import_profile,

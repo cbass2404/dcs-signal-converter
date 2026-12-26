@@ -231,6 +231,12 @@ pub(crate) fn axes(key: &str, e: &Effect) -> Option<(Axis, Option<Axis>)> {
     }
 }
 
+/// Whether a profile key is an effect the converter knows. Another may be from a
+/// newer SimAppPro.
+pub(crate) fn known(key: &str) -> bool {
+    leaf(key.strip_prefix("Leaf_").unwrap_or(key)).is_some()
+}
+
 /// What a profile key is, from SimAppPro's `treeLeaf`: when it plays, or
 /// what fires it.
 fn leaf(name: &str) -> Option<Result<When, Trigger>> {

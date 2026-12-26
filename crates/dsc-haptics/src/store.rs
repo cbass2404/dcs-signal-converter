@@ -20,7 +20,14 @@ const NAME_KEY: &str = "dscName";
 const BASE_KEY: &str = "dscBase";
 
 /// Names that are already something in the list of choices.
-const TAKEN: [&str; 4] = ["Fixed wing", "Rotary", "Custom file", "Off"];
+const TAKEN: [&str; 6] = [
+    "Fixed wing",
+    "Rotary",
+    "Rotary (gear buffet)",
+    "Rotary (no gear buffet)",
+    "Custom file",
+    "Off",
+];
 
 /// Names Windows keeps for itself, whatever the extension.
 const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
@@ -29,6 +36,9 @@ const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
 pub struct UserProfile {
     pub id: String,
     pub name: String,
+    /// The shipped profile it was made from, where it says.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub base: Option<String>,
 }
 
 /// Where profile `id` is kept in `dir`. `None` for an id that is not one: it
@@ -49,9 +59,11 @@ pub fn list(dir: &Path) -> Vec<UserProfile> {
         .filter_map(|e| {
             let file = e.file_name().into_string().ok()?;
             let id = file.strip_suffix(".json")?.to_string();
-            let name = Document::load(&path(dir, &id)?).ok().and_then(|d| name(&d));
+            let document = Document::load(&path(dir, &id)?).ok();
+            let name = document.as_ref().and_then(name);
             Some(UserProfile {
                 name: name.unwrap_or_else(|| id.clone()),
+                base: document.as_ref().and_then(base),
                 id,
             })
         })
@@ -71,14 +83,81 @@ pub fn base(d: &Document) -> Option<String> {
     d.header(BASE_KEY)
 }
 
+/// Whether a newer converter saved it, so keeping it here could lose something.
+pub fn newer(d: &Document) -> bool {
+    let version = d.header(VERSION_KEY).and_then(|v| v.parse::<u32>().ok());
+    version.is_some_and(|v| v > VERSION)
+}
+
+/// What to call the file a profile called `name` is exported to.
+pub fn file_name(name: &str) -> String {
+    format!("{}.json", stem(name))
+}
+
+/// `name` as it would be kept, or why it cannot be: every profile is told apart
+/// by name alone. `own` is the profile it is for, which may keep its own.
+fn free_name<'a>(dir: &Path, name: &'a str, own: Option<&str>) -> Result<&'a str, String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("A profile needs a name.".into());
+    }
+    let known = list(dir);
+    let others = known.iter().filter(|p| Some(p.id.as_str()) != own);
+    let mut taken = others.map(|p| p.name.as_str()).chain(TAKEN);
+    match taken.find(|t| same(t, name)) {
+        Some(taken) => Err(format!("There is already a profile called {taken}.")),
+        None => Ok(name),
+    }
+}
+
+/// Call profile `id` something else in `d`, which is still to be saved. Its id
+/// and its file stay as they are, so the aircraft that play it still do.
+pub fn rename(dir: &Path, id: &str, d: &mut Document, name: &str) -> Result<(), String> {
+    let name = free_name(dir, name, Some(id))?;
+    d.set_headers(&[(NAME_KEY, Some(name))]);
+    Ok(())
+}
+
+/// Remove a saved profile. One already gone is no error: there is nothing left
+/// to remove.
+pub fn delete(dir: &Path, id: &str) -> Result<(), String> {
+    let path = path(dir, id).ok_or("not a saved profile")?;
+    match std::fs::remove_file(&path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            Err(format!("deleting {}: {e}", path.display()))
+        }
+        _ => Ok(()),
+    }
+}
+
 /// A name for a copy of `of` that nothing has yet.
 pub fn suggest(dir: &Path, of: &str) -> String {
     let of = of.strip_prefix("My ").unwrap_or(of);
-    let known = list(dir);
-    let free = |n: &String| !known.iter().any(|p| same(&p.name, n));
-    std::iter::once(format!("My {of}"))
-        .chain((2..).map(|i| format!("My {of} {i}")))
-        .find(free)
+    numbered(dir, &format!("My {of}"))
+}
+
+/// A name for a profile brought in from elsewhere. Its own if it has one, taken
+/// or not: the user is told and picks another.
+pub fn suggest_import(dir: &Path, name: Option<&str>) -> String {
+    name.map_or_else(|| numbered(dir, "My SimAppPro"), str::to_string)
+}
+
+/// Why no new profile can be called `name`, if none can.
+pub fn refuses(dir: &Path, name: &str) -> Option<String> {
+    free_name(dir, name, None).err()
+}
+
+/// Every name a new profile cannot have.
+pub fn taken(dir: &Path) -> Vec<String> {
+    let saved = list(dir).into_iter().map(|p| p.name);
+    saved.chain(TAKEN.map(String::from)).collect()
+}
+
+/// `name`, or the first of `name 2`, `name 3` and on that nothing has.
+fn numbered(dir: &Path, name: &str) -> String {
+    std::iter::once(name.to_string())
+        .chain((2..).map(|i| format!("{name} {i}")))
+        .find(|n| free_name(dir, n, None).is_ok())
         .unwrap_or_default()
 }
 
@@ -90,15 +169,7 @@ pub fn create(
     base: Option<&str>,
     mut d: Document,
 ) -> Result<String, String> {
-    let name = name.trim();
-    if name.is_empty() {
-        return Err("A profile needs a name.".into());
-    }
-    let known = list(dir);
-    let taken = known.iter().map(|p| p.name.as_str()).chain(TAKEN);
-    if let Some(taken) = taken.into_iter().find(|t| same(t, name)) {
-        return Err(format!("There is already a profile called {taken}."));
-    }
+    let name = free_name(dir, name, None)?;
     let stem = stem(name);
     let id = std::iter::once(stem.clone())
         .chain((2..).map(|i| format!("{stem}-{i}")))
@@ -116,8 +187,7 @@ pub fn create(
 
 /// Write `d` over the saved profile `id`.
 pub fn save(dir: &Path, id: &str, d: &Document) -> Result<(), String> {
-    let version = d.header(VERSION_KEY).and_then(|v| v.parse::<u32>().ok());
-    if version.is_some_and(|v| v > VERSION) {
+    if newer(d) {
         return Err(
             "This profile was saved by a newer DCS Signal Converter, so saving it here could \
              lose something. Save it as a new one instead."
@@ -171,7 +241,10 @@ mod tests {
         assert_eq!(suggest(&dir, "My Fixed wing"), "My Fixed wing 2");
 
         assert!(create(&dir, "MY FIXED WING", None, d.clone()).is_err());
+        assert!(refuses(&dir, "my fixed wing").is_some() && refuses(&dir, "Free").is_none());
+        assert!(taken(&dir).contains(&"My Fixed wing".to_string()));
         assert!(create(&dir, "rotary", None, d.clone()).is_err());
+        assert!(create(&dir, "Rotary (gear buffet)", None, d.clone()).is_err());
         assert!(create(&dir, "  ", None, d.clone()).is_err());
         assert_eq!(
             create(&dir, "My: fixed wing", None, d.clone()).unwrap(),
@@ -183,6 +256,19 @@ mod tests {
             "profile"
         );
         assert_eq!(list(&dir).len(), 4);
+        let first = list(&dir).into_iter().find(|p| p.id == id).unwrap();
+        assert_eq!(first.base.as_deref(), Some("fixed-wing"));
+
+        // Renamed in place, to a name nothing else has.
+        let mut renamed = read.clone();
+        assert!(rename(&dir, &id, &mut renamed, " ").is_err());
+        assert!(rename(&dir, &id, &mut renamed, "Off").is_err());
+        rename(&dir, &id, &mut renamed, " my fixed WING ").unwrap();
+        save(&dir, &id, &renamed).unwrap();
+        let named = |id: &str| list(&dir).into_iter().find(|p| p.id == id).unwrap().name;
+        assert_eq!(named(&id), "my fixed WING", "its own name is not taken");
+        let other = list(&dir).into_iter().find(|p| p.id != id).unwrap().name;
+        assert!(rename(&dir, &id, &mut renamed, &other).is_err());
 
         let mut newer = read;
         newer.set_headers(&[(VERSION_KEY, Some("2"))]);

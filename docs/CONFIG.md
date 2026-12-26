@@ -749,7 +749,8 @@ profile flying both, and Reset takes the split. `tests/profile_split.rs` pins
 the cases.
 
 **Sharing a profile.** Export copies the file as it is on disk, so unsaved
-edits are not in it. Import checks the file the way Save does and refuses one
+edits are not in it. The haptic profiles it plays go with it unless they are
+shipped ones; see [HAPTICS.md](HAPTICS.md#sharing). Import checks the file the way Save does and refuses one
 that will not parse, reads a module the installed DCS-BIOS does not have, or
 has a problem the daemon would refuse it for. Rows the local DCS-BIOS cannot
 back are counted in the dialog, and load and stay off as usual. The import
@@ -1040,16 +1041,17 @@ and `stick` is the stick's, written only where it differs:
 "haptics": { "profile": "rotary", "fixed_gear": true }
 ```
 
-| `profile`            | Plays                                                                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `fixed-wing`         | `data/haptics/fixed-wing.json`. The default: a profile without `haptics` plays this.                                                                               |
-| `rotary`             | `data/haptics/rotary.json`: fixed wing without gear buffet, which a helicopter's fixed wheels would set off all flight.                                            |
-| `custom`             | the profile at `file`, in SimAppPro's format, usually one made or downloaded there. One that is gone or will not load plays fixed wing, and the editor says so.    |
-| `custom` with `user` | a profile saved in the editor, `user-haptics\<user>.json` in the data folder. `{ "profile": "custom", "user": "gentle" }`. One that is not there plays fixed wing. |
-| `off`                | nothing: the motors are left still.                                                                                                                                |
+| `profile`            | Plays                                                                                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fixed-wing`         | `data/haptics/fixed-wing.json`. The default: a profile without `haptics` plays this.                                                                                                       |
+| `rotary`             | `data/haptics/rotary.json`: for helicopters, with gear buffet off, which fixed wheels would set off all flight.                                                                            |
+| `rotary-gear-buffet` | `data/haptics/rotary-gear-buffet.json`: the same with gear buffet on, for helicopters whose gear retracts.                                                                                 |
+| `custom`             | the profile at `file`, in SimAppPro's format. The editor no longer offers this; one chosen before still plays. One that is gone or will not load plays fixed wing, and the editor says so. |
+| `custom` with `user` | a profile saved in the editor, `user-haptics\<user>.json` in the data folder. `{ "profile": "custom", "user": "gentle" }`. One that is not there plays fixed wing.                         |
+| `off`                | nothing: the motors are left still.                                                                                                                                                        |
 
-The shipped helicopter profiles choose `rotary`, except the Mi-24P and Ka-50,
-whose gear retracts, so gear buffet still tells their pilot it is down. An
+The shipped helicopter profiles choose `rotary`, and the Mi-24P and Ka-50, whose
+gear retracts, `rotary-gear-buffet`, so it still tells their pilot it is down. An
 update brings a changed choice only to a profile whose choice is still the one
 last shipped, as it does `font`, the throttle's and the stick's each on their
 own. In the editor it is **Grip vibration**, in the throttle's section and the
@@ -1057,7 +1059,8 @@ stick's.
 
 `fixed_gear` says the aircraft's gear does not retract, so the converter leaves
 gear buffet out of whatever profile is chosen, on both grips. The shipped
-helicopter profiles that choose `rotary` have it. It is a fact about the
+helicopter profiles that choose `rotary` have it, and so do the Christen Eagle II
+and the Edge 540. It is a fact about the
 aircraft rather than a choice, so an update brings it even where the choice was
 changed. Everything else about haptics is in
 [HAPTICS.md](HAPTICS.md).

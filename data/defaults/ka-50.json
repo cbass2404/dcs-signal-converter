@@ -8,6 +8,9 @@
     "Ka-50_3"
   ],
   "module": "Ka-50",
+  "haptics": {
+    "profile": "rotary-gear-buffet"
+  },
   "bindings": [
     {
       "device": "AGP_32",

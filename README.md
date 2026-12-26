@@ -245,8 +245,8 @@ affected, and they come back on their own when you update DCS-BIOS.
   - **Throttle grip vibration**, if your WinWing throttle grip has a vibration
     motor, such as the F-15EX handles. The grip then shakes for gear, touchdown,
     the cannon, weapon release, speedbrakes, high AoA and turbulence, with no
-    SimAppPro. Each aircraft's profile picks fixed wing, rotary, your own curve
-    file or off, in the throttle's section of the editor. [More on it](docs/HAPTICS.md).
+    SimAppPro. Each aircraft's profile picks fixed wing, rotary, one you tuned
+    in the editor or off, in the throttle's section of the editor. [More on it](docs/HAPTICS.md).
 
 **Close DCS first.** DCS reads hooks only when it launches, so a DCS left running
 keeps the old hook until you restart it. The installer tells you if it finds DCS
@@ -308,7 +308,8 @@ A few more things the editor does:
   is how the Hornet profile serves the Super Hornet mod.
 - **Rename** a profile with the pencil beside its name. Two profiles cannot
   share a name, since the name is all the list shows.
-- **Export...** saves a copy of a profile anywhere you choose, to share it.
+- **Export...** saves a copy of a profile anywhere you choose, to share it, with
+  any grip vibration profile of your own that it plays.
   **Import profile...**, under the gear, brings one in. It is checked first, and refused if it would not
   load here. If it is for an aircraft another profile flies, you are asked
   before the aircraft moves, and asked again before a profile left with no

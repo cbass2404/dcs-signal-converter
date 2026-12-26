@@ -2576,6 +2576,9 @@ pub enum HapticProfile {
     /// The shipped default for helicopters: fixed wing without gear buffet,
     /// which fixed wheels would set off all flight.
     Rotary,
+    /// Rotary with gear buffet, the shipped default for helicopters whose gear
+    /// retracts.
+    RotaryGearBuffet,
     /// The motors are sent nothing.
     Off,
     /// The file in [`HapticChoice::file`].
@@ -2589,6 +2592,7 @@ impl HapticProfile {
         match self {
             HapticProfile::FixedWing => Some("fixed-wing.json"),
             HapticProfile::Rotary => Some("rotary.json"),
+            HapticProfile::RotaryGearBuffet => Some("rotary-gear-buffet.json"),
             HapticProfile::Off | HapticProfile::Custom => None,
         }
     }

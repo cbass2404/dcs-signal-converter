@@ -112,6 +112,7 @@ impl Choice {
             HapticProfile::Off => "off".to_string(),
             HapticProfile::FixedWing => "fixed wing".to_string(),
             HapticProfile::Rotary => "rotary".to_string(),
+            HapticProfile::RotaryGearBuffet => "rotary with gear buffet".to_string(),
             HapticProfile::Custom => match (&haptics.user, &haptics.file) {
                 (Some(id), _) => format!("saved profile {id}"),
                 (None, Some(file)) => format!("custom {file}"),

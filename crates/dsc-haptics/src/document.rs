@@ -10,7 +10,7 @@ use serde::de::{MapAccess, SeqAccess, Visitor};
 use serde::ser::{SerializeMap, SerializeSeq};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::player::{raw_peak, KNOT, STRENGTH_MAX};
+use crate::player::{known, raw_peak, Preview, KNOT, STRENGTH_MAX};
 use crate::profile::{Effect, Profile, ProfileError};
 use crate::shape::Drawn;
 
@@ -44,6 +44,23 @@ impl Json {
             Json::Number(n) => n.as_f64(),
             Json::Text(s) => s.trim().parse().ok(),
             _ => None,
+        }
+    }
+
+    /// Whether this is an effect nobody drew a curve for, which SimAppPro
+    /// writes as `"points": {}`.
+    fn undrawn(&self) -> bool {
+        let empty = |v: &Json| match v {
+            Json::Null => true,
+            Json::Map(m) => m.is_empty(),
+            _ => false,
+        };
+        match self {
+            Json::Map(m) => m
+                .iter()
+                .find(|(k, _)| k == "points")
+                .is_none_or(|(_, v)| empty(v)),
+            _ => false,
         }
     }
 
@@ -280,6 +297,55 @@ impl Document {
                 .iter()
                 .filter_map(|(k, v)| Some((k.to_string(), Json::Text(v.as_ref()?.to_string()))));
             m.splice(0..0, new);
+        }
+    }
+
+    /// Why this is not a haptic profile in SimAppPro's format, for a file from
+    /// elsewhere. Reading one to play it skips what it cannot use; this refuses
+    /// it, since a copy would keep the fault for good.
+    pub fn check(&self) -> Result<(), String> {
+        let Json::Map(entries) = &self.0 else {
+            return Err("it is not a list of effects".into());
+        };
+        let mut effects = entries
+            .iter()
+            .filter(|(k, _)| k.starts_with("Leaf_") && known(k))
+            .peekable();
+        if effects.peek().is_none() {
+            return Err("it has none of SimAppPro's effects".into());
+        }
+        let drawn: Vec<&String> = effects
+            .filter(|(_, e)| !e.undrawn())
+            .map(|(k, _)| k)
+            .collect();
+        if drawn.is_empty() {
+            return Err("none of its effects has a curve".into());
+        }
+        let profile = self.profile().map_err(|e| e.to_string())?;
+        for key in drawn {
+            let effect = profile
+                .effects
+                .get(key)
+                .ok_or_else(|| format!("its {key} is not laid out as an effect"))?;
+            Preview::new(key, effect, None).map_err(|e| format!("its {key} cannot play: {e}"))?;
+        }
+        Ok(())
+    }
+
+    /// Take from `base` each effect this has not, or has no curve for, so every
+    /// one can be edited. Ours come as `base` has them, since SimAppPro knows
+    /// none of them. The rest come turned off: they played nothing before.
+    pub fn complete(&mut self, base: &Document) {
+        let Json::Map(theirs) = &base.0 else { return };
+        for (key, effect) in theirs.iter().filter(|(k, _)| k.starts_with("Leaf_")) {
+            if self.0.get_mut(key).is_some_and(|e| !e.undrawn()) {
+                continue;
+            }
+            let mut effect = effect.clone();
+            if !key.starts_with("Leaf_dsc") {
+                effect.set("enable", Json::Bool(false));
+            }
+            self.0.set(key, effect);
         }
     }
 
@@ -679,6 +745,57 @@ mod tests {
         assert!(refused(&|d| d.lines[0].v[0] = 101.0));
         assert!(refused(&|d| d.lines[0].v.truncate(1)));
         assert!(refused(&|d| d.lines.clear()));
+    }
+
+    #[test]
+    fn a_file_is_checked_against_the_format() {
+        let why = |text: &str| Document::parse(text).unwrap().check().unwrap_err();
+        Document::parse(FILE).unwrap().check().unwrap();
+        assert!(why("{}").contains("none of SimAppPro's"));
+        assert!(why(r#"{"name": "UH-1H", "bindings": []}"#).contains("none of"));
+        assert!(why(r#"{"Leaf_speedbrakes": 3}"#).contains("not laid out"));
+        assert!(why(r#"{"Leaf_speedbrakes": {"points": {}}}"#).contains("has a curve"));
+        let row = r#"{"Leaf_speedbrakes": {"points": {"x": [], "cv": []}}}"#;
+        assert!(why(row).contains("cannot play"));
+        assert!(Document::parse("[1]").is_err() && Document::parse("GIF89a").is_err());
+
+        // An effect from a newer SimAppPro is no fault.
+        let mut d = Document::parse(FILE).unwrap();
+        d.0.set("Leaf_new", Json::Bool(true));
+        d.check().unwrap();
+        // Nor is one with no curve drawn, beside others that have.
+        let bare = r#"{"enable": true, "points": {}}"#;
+        d.0.set("Leaf_speedbrakes", serde_json::from_str(bare).unwrap());
+        d.check().unwrap();
+        d.complete(&Document::parse(FILE).unwrap());
+        let e = &d.profile().unwrap().effects["Leaf_speedbrakes"];
+        assert!(
+            !e.enable && e.points.is_some(),
+            "a curve to edit, and still silent"
+        );
+    }
+
+    #[test]
+    fn a_profile_from_elsewhere_gains_our_effects_and_keeps_its_own() {
+        let text = r#"{"Leaf_new": {"odd": 1}, "Leaf_speedbrakes": {"enable": true,
+            "xAxis": "Direct_speedbrakesValue", "xMax": 1, "points": {"x": [0, 1],
+            "cv": [{"c": 0, "v": [0, 9]}]}}}"#;
+        let base = Document::parse(FILE).unwrap();
+        let mut d = Document::parse(text).unwrap();
+        d.complete(&base);
+        assert!(d.same_effect(&base, "Leaf_dscGearBuffet"));
+        assert!(!d.same_effect(&base, "Leaf_speedbrakes"));
+        assert!(d.text().unwrap().contains("Leaf_new"));
+
+        // One of ours already there is somebody's own tuning.
+        let edit = Edit {
+            strength: Some(40.0),
+            ..Edit::default()
+        };
+        d.apply("Leaf_dscGearBuffet", &edit, None).unwrap();
+        let tuned = d.clone();
+        d.complete(&base);
+        assert!(d.same_effect(&tuned, "Leaf_dscGearBuffet"));
     }
 
     #[test]

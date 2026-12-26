@@ -51,7 +51,8 @@ stable. Cory is moving the week of 2026-12-14 and back on this around
 - **Rotary default and the per-aircraft choice: built and flown
   2026-12-09.** `haptics` in each profile (fixed wing, rotary, custom, off),
   **Grip vibration** in the throttle's editor section, the eight shipped
-  helicopter profiles on rotary (not Mi-24P or Ka-50). Flown in the UH-1H
+  helicopter profiles on rotary (Mi-24P and Ka-50 since 2026-12-26, on the one
+  with gear buffet). Flown in the UH-1H
   (skids) and AH-64D (fixed wheels): no vibration after takeoff unless
   another effect's condition held. Mi-24P (fixed wing): buffet after takeoff
   until the wheels were up and speed built, as meant. Editor clicked

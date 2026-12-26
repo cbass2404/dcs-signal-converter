@@ -937,11 +937,11 @@ export interface Haptics extends HapticChoice {
 }
 
 /**
- * What one kind of grip plays. Rotary is fixed wing without gear buffet, which
- * fixed wheels would set off all flight.
+ * What one kind of grip plays. There are two of Rotary, alike but for gear
+ * buffet, which wheels that are always down would set off all flight.
  */
 export interface HapticChoice {
-  profile: "fixed-wing" | "rotary" | "off" | "custom";
+  profile: "fixed-wing" | "rotary" | "rotary-gear-buffet" | "off" | "custom";
   /** The file a custom choice plays. */
   file?: string;
   /** The id of the saved profile a custom choice plays, in place of `file`. */
@@ -952,6 +952,39 @@ export interface HapticChoice {
 export interface HapticSaved {
   id: string;
   name: string;
+  /** The shipped profile it was made from, where it says. */
+  base?: string;
+}
+
+/** A file picked to import as a haptic profile, checked. */
+export interface HapticImport {
+  path: string;
+  /** What to call it, for the user to change. */
+  suggested: string;
+  /** Why it cannot be called that, where it cannot. */
+  taken?: string;
+  /** The shipped profile it was made from, for one exported here. */
+  base?: HapticChoice["profile"];
+  /** Why it cannot be, and whether it is because its format is not known. */
+  refused?: { why: string; unknown_format: boolean };
+}
+
+/** What an aircraft is, whichever Rotary it plays. */
+export type HapticKind = "fixed-wing" | "rotary";
+
+/** The aircraft of the kind a haptic profile is made for, but the one open. */
+export interface HapticFamily {
+  /** The shipped profile they share, by name. */
+  kind: string;
+  /** `own` names what one plays now, where it is not a shipped profile. */
+  others: HapticUser[];
+}
+
+/** An aircraft, by its file and name. */
+export interface HapticUser {
+  file: string;
+  name: string;
+  own?: string;
 }
 
 /** The speeds an effect works between, in knots. */
@@ -969,12 +1002,40 @@ export interface HapticSettings {
   speeds: HapticSpeeds | null;
 }
 
+/** What a graph's axis measures. */
+export interface HapticAxis {
+  label: string;
+  unit: string;
+}
+
+/** An effect's curves by their points, in the units its axes name. */
+export interface HapticDrawn {
+  /** Shared by every line, in order. */
+  x: number[];
+  /** What the input is held to, or how long an effect that fires plays. */
+  x_range: [number, number];
+  /** One for each condition, `at` on the rows' axis, 0 to 100 at each `x`. */
+  lines: { at: number; v: number[] }[];
+  at_range: [number, number];
+}
+
+/** An effect's curves as they play, for its graph. */
+export interface HapticShape extends HapticDrawn {
+  x_axis: HapticAxis;
+  /** What picks between the lines. Null where there is only one. */
+  at_axis: HapticAxis | null;
+  /** What a smoothed curve plays between its points. Empty for straight lines. */
+  smooth: [number, number][];
+}
+
 /** One effect of a haptic profile, as its card shows it. */
 export interface HapticEffect {
   key: string;
   /** Why the converter cannot play it, if it cannot. */
   problem?: string;
   now: HapticSettings;
+  /** Null for one the converter cannot play. */
+  shape: HapticShape | null;
   /** As the shipped profile this was made from has it. */
   shipped?: HapticSettings;
   /** Whether it differs from the shipped one at all, curve included. */
@@ -992,9 +1053,11 @@ export interface HapticOpened {
   suggested: string;
 }
 
-/** Changes to one effect, those made only. A reset comes before the rest. */
+/** Changes to one effect, those made only. Applied in the order listed. */
 export interface HapticEdit {
   reset?: boolean;
+  /** Its curves drawn again, at the strength and speeds they show. */
+  drawn?: HapticDrawn;
   enable?: boolean;
   strength?: number;
   speeds?: HapticSpeeds;
@@ -1047,6 +1110,15 @@ export interface ImportPreview {
   parts: MergeParts;
   /** The pages it brings, and what becomes of each here. */
   pages: PagePlan[];
+  /** The haptic profiles it brings, and the names they cannot have here. */
+  haptics: HapticTake[];
+  haptic_names: string[];
+}
+
+/** A haptic profile an import brings, under the name given it. */
+export interface HapticTake {
+  id: string;
+  name: string;
 }
 
 /**

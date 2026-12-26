@@ -26,7 +26,7 @@ import {
   deleteProfile,
   exportPages,
   exportProfile,
-  hapticsPick,
+  hapticsKind,
   hapticsProblem,
   hapticsSaved,
   importPick,
@@ -43,7 +43,7 @@ import { bindingEditor, iconButton } from "./binding";
 import { confirmAction } from "./confirm";
 import { chooseHelp } from "./help";
 import { manageConverter } from "./converter";
-import { editHaptics } from "./haptics";
+import { editHaptics, importHaptics, importToLibrary, SHIPPED, shippedFor, suits } from "./haptics";
 import { showUserDevices } from "./user-devices";
 import { loadTheme, showSettings } from "./settings";
 import { showFieldCautions, showFlags } from "./flags";
@@ -66,6 +66,7 @@ import type {
   ExportPage,
   GripKind,
   HapticChoice,
+  HapticKind,
   Haptics,
   HapticSaved,
   ImportPreview,
@@ -186,7 +187,7 @@ function aircraftSummary(
   };
 }
 
-/** Stops the profile page asking which panels are plugged in, once it is left. */
+/** Stops the page asking which panels are plugged in, once it is left. */
 let stopWatching: (() => void) | null = null;
 
 function clear(): void {
@@ -195,7 +196,7 @@ function clear(): void {
   app.replaceChildren();
 }
 
-/** How often the profile page asks which panels are plugged in. */
+/** How often a page asks which panels are plugged in. */
 const PLUG_POLL_MS = 2000;
 
 /**
@@ -548,6 +549,36 @@ function guideButton(): HTMLElement {
   return button;
 }
 
+/**
+ * Brings in a haptic profile, shown while a grip that can vibrate is plugged
+ * in. Looked for as the profile page looks, so plugging one in is enough.
+ */
+function importHapticsButton(): HTMLElement {
+  const button = el(
+    "button",
+    {
+      type: "button",
+      title: "Bring in a grip vibration profile from SimAppPro, or one exported here",
+    },
+    "Import Haptics",
+  );
+  button.hidden = true;
+  const look = async (): Promise<void> => {
+    const here = await lookForPanels();
+    // Unable to tell is not unplugged: leave it as it was.
+    if (typeof here === "string") return;
+    button.hidden = !devices.some((d) => here.has(d.key) && (d.motors ?? []).length > 0);
+  };
+  button.addEventListener("click", () => {
+    const failed = (e: unknown): void => showError("Importing a haptic profile", e);
+    void importToLibrary(showBanner, failed).catch(failed);
+  });
+  void look();
+  const poll = window.setInterval(() => void look(), PLUG_POLL_MS);
+  stopWatching = () => window.clearInterval(poll);
+  return button;
+}
+
 async function showLibrary(): Promise<void> {
   // Nothing here is edited in place, so there is nothing to lose by closing.
   unsavedWork = () => false;
@@ -570,6 +601,7 @@ async function showLibrary(): Promise<void> {
     el("div", { class: "spacer" }),
     el("button", { class: "primary", id: "new" }, "New profile"),
     el("button", { id: "user-devices" }, "User Devices"),
+    importHapticsButton(),
     guideButton(),
     el(
       "button",
@@ -926,6 +958,37 @@ async function showImport(): Promise<void> {
     pageRows
       .filter((r) => r.box.checked)
       .map((r) => ({ id: r.plan.id, name: r.name.value.trim() || r.plan.name_after }));
+  // The haptic profiles it brings, each named here: one whose name is taken
+  // needs another, and nothing here is written over.
+  const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const hapticRows = picked.haptics.map((h) => {
+    const called = el("input", { type: "text", value: h.name });
+    const problem = el("p", { class: "meta bad" });
+    called.addEventListener("input", () => sync());
+    const label = el("label", { class: "field" }, "Its grip vibration profile comes in as", called);
+    return { id: h.id, called, problem, row: el("div", {}, label, problem) };
+  });
+  /** Say which names are taken, by one here or another coming in. */
+  const hapticsReady = (): boolean => {
+    let ready = true;
+    hapticRows.forEach((r, i) => {
+      const typed = r.called.value;
+      const names = [
+        ...picked.haptic_names,
+        ...hapticRows.slice(0, i).map((other) => other.called.value),
+      ];
+      const taken = names.find((n) => same(n, typed));
+      r.problem.textContent =
+        typed.trim() === ""
+          ? "It needs a name."
+          : taken === undefined
+            ? ""
+            : `The name ${taken.trim()} is taken. Give this one another.`;
+      r.problem.hidden = r.problem.textContent === "";
+      ready &&= r.problem.hidden;
+    });
+    return ready;
+  };
   const failed = el("p", { class: "bad" });
   const make = el("button", { class: "primary" }, "Import");
   const cancel = el("button", {}, "Cancel");
@@ -956,7 +1019,7 @@ async function showImport(): Promise<void> {
     const pick = merge.pick();
     const ready = merging
       ? pick.lights.length + pick.slots.length > 0
-      : chosen().length > 0 && name.value.trim() !== "";
+      : hapticsReady() && chosen().length > 0 && name.value.trim() !== "";
     if (ready) make.removeAttribute("disabled");
     else make.setAttribute("disabled", "");
   };
@@ -969,6 +1032,7 @@ async function showImport(): Promise<void> {
     el("label", { class: "field" }, "Name", name),
     moves,
   );
+  for (const { row } of hapticRows) whole.append(row);
   if (pageRows.length > 0) {
     whole.append(
       el(
@@ -1083,6 +1147,7 @@ async function showImport(): Promise<void> {
           chosen(),
           emptied.map((p) => p.file),
           pagesTaken(),
+          hapticRows.map((r) => ({ id: r.id, name: r.called.value })),
         );
         dialog.close();
         await showProfile(file);
@@ -1654,6 +1719,8 @@ interface Session {
    * follows cannot be followed.
    */
   followSync: (() => void)[];
+  /** Every grip vibration row's redraw, for when the profiles saved change. */
+  hapticsSync: (() => void)[];
   /**
    * Re-run the daemon's own checks over the profile as it stands.
    *
@@ -1886,6 +1953,7 @@ async function showProfile(file: string): Promise<void> {
     afterSave: [],
     dirty: false,
     followSync: [],
+    hapticsSync: [],
     book,
     tell: showBanner,
     refreshDirty: () => {
@@ -2514,12 +2582,48 @@ function webPage(device: Device): HTMLElement {
   return box;
 }
 
+/** What one kind of grip plays in a profile. */
+function hapticChoice(profile: Profile, of: GripKind): HapticChoice {
+  const h: Haptics = profile.haptics ?? { profile: "fixed-wing" };
+  const { stick, fixed_gear: _, ...throttle } = h;
+  return of === "stick" ? (stick ?? throttle) : throttle;
+}
+
+/**
+ * Change what one kind of grip plays. The other keeps what it plays, so a stick
+ * that was written as the same as the throttle is written out once the throttle
+ * moves away from it.
+ */
+function setHaptics(profile: Profile, grip: GripKind, h: HapticChoice): void {
+  const throttle = grip === "throttle" ? h : hapticChoice(profile, "throttle");
+  const stick = grip === "stick" ? h : hapticChoice(profile, "stick");
+  const same =
+    stick.profile === throttle.profile &&
+    stick.file === throttle.file &&
+    stick.user === throttle.user;
+  const fixed = profile.haptics?.fixed_gear;
+  if (same && throttle.profile === "fixed-wing" && !fixed) delete profile.haptics;
+  else {
+    profile.haptics = {
+      ...throttle,
+      ...(same ? {} : { stick }),
+      ...(fixed ? { fixed_gear: true } : {}),
+    };
+  }
+}
+
+/** Play `replacement` wherever a profile plays the saved one `id`. */
+function replaceHaptics(profile: Profile, id: string, replacement: HapticChoice): void {
+  for (const grip of ["throttle", "stick"] as const) {
+    if (hapticChoice(profile, grip).user === id) setHaptics(profile, grip, replacement);
+  }
+}
+
 /**
  * What the throttle's or the stick's motors play in this aircraft: one choice
- * for every grip of that kind. Rotary is fixed wing without gear buffet, for
- * helicopters whose fixed wheels would set it off all flight. A custom file is
- * checked when picked and again when shown, and one that will not play says so
- * here; the converter plays fixed wing in its place.
+ * for every grip of that kind. One Rotary is without gear buffet, for
+ * helicopters whose fixed wheels would set it off all flight. One saved here
+ * that will not play says so; the converter plays fixed wing in its place.
  *
  * `named` puts the kind in the label, for a device with grips of both.
  */
@@ -2530,27 +2634,35 @@ function gripVibration(
   named: boolean,
 ): HTMLElement {
   const box = el("div", { class: "haptics" });
-  const choices: [HapticChoice["profile"], string][] = [
-    ["fixed-wing", "Fixed wing"],
-    ["rotary", "Rotary (no gear buffet)"],
-    ["custom", "Custom file"],
-    ["off", "Off"],
-  ];
   const select = el("select", {}) as HTMLSelectElement;
   let saved: HapticSaved[] = [];
+  /** What the aircraft is, which leaves out profiles for the other kind. */
+  let kind: HapticKind | null = null;
   /** The dropdown's value for a choice: a saved profile's is its id. */
   const valueOf = (h: HapticChoice): string => (h.user ? `user:${h.user}` : h.profile);
   const drawChoices = (): void => {
-    const own = saved.map(({ id, name }): [string, string] => [`user:${id}`, name]);
-    const missing = current().user;
+    const now = current();
+    // What it plays is always there, whatever it was made for.
+    const fits = shippedFor(kind, session.profile.haptics?.fixed_gear ?? false);
+    const shipped = SHIPPED.filter((s) => s[0] === now.profile || fits.includes(s));
+    const own = saved
+      .filter(({ id, base }) => id === now.user || suits(base, kind))
+      .map(({ id, name }): [string, string] => [`user:${id}`, name]);
+    const missing = now.user;
     // One that is not here, in a profile from someone else, still shows.
     if (missing && !saved.some((s) => s.id === missing)) own.push([`user:${missing}`, missing]);
-    // After the shipped two, before Custom file and Off.
+    // Files are no longer picked: one chosen before stays until it is changed.
+    const rest: [string, string][] = [["off", "Off"]];
+    if (now.profile === "custom" && !now.user) rest.unshift(["custom", "Custom file"]);
     select.replaceChildren(
-      ...[...choices.slice(0, 2), ...own, ...choices.slice(2)].map(([value, label]) =>
-        el("option", { value }, label),
-      ),
+      ...[...shipped, ...own, ...rest].map(([value, label]) => el("option", { value }, label)),
     );
+  };
+  /** Play one on these grips, and show it on every row that is theirs. */
+  const play = (choice: HapticChoice, grips: GripKind[]): void => {
+    for (const g of grips) setHaptics(session.profile, g, choice);
+    session.refreshDirty();
+    for (const redraw of session.hapticsSync) redraw();
   };
   const edit = el("button", { class: "small", type: "button" }, "Edit") as HTMLButtonElement;
   edit.title = "Adjust and try each effect in this profile";
@@ -2558,72 +2670,62 @@ function gripVibration(
     const h = current();
     editHaptics({
       choice: h,
-      name:
-        h.user || h.profile !== "custom"
-          ? (select.selectedOptions[0]?.textContent ?? "").replace(/ \(.*\)$/, "")
-          : (h.file?.split(/[\\/]/).pop() ?? "Custom file"),
+      file: session.file,
+      name: select.selectedOptions[0]?.textContent ?? "",
       grip,
       fixedGear: session.profile.haptics?.fixed_gear ?? false,
-      chosen: (choice) => {
-        store(choice);
-        void loadSaved();
+      chosen: play,
+      renamed: () => {
+        for (const redraw of session.hapticsSync) redraw();
+      },
+      deleted: (id, replacement) => {
+        // Written to the file already, so here and in what Save compares with.
+        const saved = JSON.parse(session.baseline) as Profile;
+        replaceHaptics(saved, id, replacement);
+        session.baseline = JSON.stringify(saved);
+        replaceHaptics(session.profile, id, replacement);
+        session.refreshDirty();
+        for (const redraw of session.hapticsSync) redraw();
       },
     });
   });
+  /** Bring in the file at `path`, and play the copy here. */
+  const bring = (path: string): void => {
+    void importHaptics(path, {
+      file: session.file,
+      grip,
+      bases: shippedFor(kind, session.profile.haptics?.fixed_gear ?? false),
+      now: current(),
+      chosen: play,
+      say: session.tell,
+    }).catch((e: unknown) => showError("Importing a haptic profile", e));
+  };
   const file = el("div", {});
   const problem = el("div", { class: "meta" });
 
-  const choice = (of: GripKind): HapticChoice => {
-    const h: Haptics = session.profile.haptics ?? { profile: "fixed-wing" };
-    const { stick, fixed_gear: _, ...throttle } = h;
-    return of === "stick" ? (stick ?? throttle) : throttle;
-  };
-  const current = (): HapticChoice => choice(grip);
-  // The other kind keeps what it plays, so a stick that was written as the
-  // same as the throttle is written out once the throttle moves away from it.
+  const current = (): HapticChoice => hapticChoice(session.profile, grip);
   const store = (h: HapticChoice): void => {
-    const throttle = grip === "throttle" ? h : choice("throttle");
-    const stick = grip === "stick" ? h : choice("stick");
-    const same =
-      stick.profile === throttle.profile &&
-      stick.file === throttle.file &&
-      stick.user === throttle.user;
-    const fixed = session.profile.haptics?.fixed_gear;
-    if (same && throttle.profile === "fixed-wing" && !fixed) delete session.profile.haptics;
-    else {
-      session.profile.haptics = {
-        ...throttle,
-        ...(same ? {} : { stick }),
-        ...(fixed ? { fixed_gear: true } : {}),
-      };
-    }
+    setHaptics(session.profile, grip, h);
     session.refreshDirty();
     draw();
-  };
-  const pick = async (): Promise<void> => {
-    try {
-      const path = await hapticsPick();
-      if (path) store({ profile: "custom", file: path });
-      else draw();
-    } catch (e) {
-      showError("Choosing a haptic profile", e);
-      draw();
-    }
   };
   const draw = (): void => {
     const h = current();
     drawChoices();
     select.value = valueOf(h);
-    edit.disabled = h.profile === "off";
+    // A file is played where it is. Imported, it can be edited like any other.
+    edit.disabled = h.profile === "off" || (h.profile === "custom" && !h.user);
     file.replaceChildren();
     problem.replaceChildren();
     file.hidden = problem.hidden = true;
     if (h.profile !== "custom") return;
     if (h.file && !h.user) {
       file.hidden = false;
-      const change = el("button", { class: "small", type: "button" }, "Change");
-      change.addEventListener("click", () => void pick());
-      file.append(el("code", {}, h.file), change);
+      const path = h.file;
+      const adopt = el("button", { class: "small", type: "button" }, "Import this file");
+      adopt.title = "Make it a profile that can be edited here";
+      adopt.addEventListener("click", () => bring(path));
+      file.append(el("code", {}, path), adopt);
     }
     void hapticsProblem(h).then((why) => {
       if (!why || valueOf(current()) !== valueOf(h) || current().file !== h.file) return;
@@ -2633,7 +2735,7 @@ function gripVibration(
   };
   const loadSaved = async (): Promise<void> => {
     try {
-      saved = await hapticsSaved();
+      [saved, kind] = await Promise.all([hapticsSaved(), hapticsKind(grip, session.file)]);
       draw();
     } catch (e) {
       showError("Listing your haptic profiles", e);
@@ -2641,9 +2743,7 @@ function gripVibration(
   };
   select.addEventListener("change", () => {
     const chosen = select.value;
-    // A custom choice is a file: none picked leaves the choice as it was.
-    if (chosen === "custom") void pick();
-    else if (chosen.startsWith("user:")) store({ profile: "custom", user: chosen.slice(5) });
+    if (chosen.startsWith("user:")) store({ profile: "custom", user: chosen.slice(5) });
     else store({ profile: chosen as HapticChoice["profile"] });
   });
 
@@ -2672,6 +2772,7 @@ function gripVibration(
   );
   draw();
   void loadSaved();
+  session.hapticsSync.push(() => void loadSaved());
   return box;
 }
 

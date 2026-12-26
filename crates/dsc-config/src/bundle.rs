@@ -5,9 +5,11 @@
 //! export is the profile and its pages as one file; an import brings in the
 //! pages the user ticks and settles each one against the library already
 //! there. The stored signals those pages draw travel with them and are
-//! settled the same way. See docs/CONFIG.md "Sharing pages".
+//! settled the same way. See docs/CONFIG.md "Sharing pages". So do the haptic
+//! profiles it plays that did not ship; the editor's `haptic_share` settles
+//! those, since they are files of their own.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -25,6 +27,10 @@ pub struct Bundle {
     /// The stored signals the pages draw, and no others.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub signals: Vec<StoredSignal>,
+    /// The haptic profiles the profile plays that are not shipped ones, by the
+    /// id it names each with, as their files have them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub haptics: BTreeMap<String, serde_json::Value>,
 }
 
 /// The two shapes a shared file can have: a bundle, or a profile on its own.
@@ -59,6 +65,7 @@ impl Bundle {
             profile: profile.clone(),
             pages,
             signals,
+            haptics: BTreeMap::new(),
         }
     }
 
@@ -75,6 +82,7 @@ impl Bundle {
                 profile: p,
                 pages: Vec::new(),
                 signals: Vec::new(),
+                haptics: BTreeMap::new(),
             },
         };
         for page in &mut bundle.pages {

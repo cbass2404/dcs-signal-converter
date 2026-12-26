@@ -802,7 +802,7 @@ dependencies = [
 
 [[package]]
 name = "dsc-bios"
-version = "1.0.0-beta.21"
+version = "1.0.0"
 dependencies = [
  "socket2 0.5.10",
  "thiserror 1.0.69",
@@ -810,7 +810,7 @@ dependencies = [
 
 [[package]]
 name = "dsc-cli"
-version = "1.0.0-beta.21"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -832,7 +832,7 @@ dependencies = [
 
 [[package]]
 name = "dsc-config"
-version = "1.0.0-beta.21"
+version = "1.0.0"
 dependencies = [
  "reqwest",
  "serde",
@@ -843,7 +843,7 @@ dependencies = [
 
 [[package]]
 name = "dsc-device"
-version = "1.0.0-beta.21"
+version = "1.0.0"
 dependencies = [
  "dsc-config",
  "hidapi",
@@ -854,7 +854,7 @@ dependencies = [
 
 [[package]]
 name = "dsc-editor"
-version = "1.0.0-beta.21"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "dsc-bios",
@@ -874,7 +874,7 @@ dependencies = [
 
 [[package]]
 name = "dsc-engine"
-version = "1.0.0-beta.21"
+version = "1.0.0"
 dependencies = [
  "dsc-bios",
  "dsc-config",
@@ -883,7 +883,7 @@ dependencies = [
 
 [[package]]
 name = "dsc-haptics"
-version = "1.0.0-beta.21"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -892,7 +892,7 @@ dependencies = [
 
 [[package]]
 name = "dsc-input"
-version = "1.0.0-beta.21"
+version = "1.0.0"
 dependencies = [
  "thiserror 1.0.69",
  "windows 0.61.3",
@@ -4332,7 +4332,7 @@ dependencies = [
 
 [[package]]
 name = "wctrl-hid"
-version = "1.0.0-beta.21"
+version = "1.0.0"
 dependencies = [
  "hidapi",
  "serde_json",

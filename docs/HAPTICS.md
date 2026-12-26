@@ -1,10 +1,11 @@
-# Throttle grip haptics
+# Grip haptics
 
-Some WinWing throttle grips have a vibration motor. SimAppPro drives it from
+Some WinWing throttle and stick grips have a vibration motor. SimAppPro drives it from
 how the aircraft is flying: gear in transit, touchdown, cannon, weapon
 release, speedbrakes, AoA and more. The converter drives it the same way, so
-SimAppPro is not needed at all (#193). It stays useful as an editor: a curve
-made or downloaded there can be pointed at. The motor command itself is in
+SimAppPro is not needed at all (#193). Profiles are edited in our own editor
+(#220), and one made or downloaded in SimAppPro can be imported. The motor
+command itself is in
 [PROTOCOL-WINCTRL.md](PROTOCOL-WINCTRL.md), under "Throttle grip motors".
 
 ## Flight data
@@ -29,8 +30,8 @@ CNI-MU tool, on one page of optional DCS scripts. Ticked, setup copies
 opens `Export.lua`, for the reasons [SOURCES.md](SOURCES.md) gives. Unticked or
 uninstalled, the folder goes and the uninstaller shows the line to delete. The
 answer is kept as `HapticsTool` beside `CniTool`, so an update asks with it
-ticked. The folder is replaced whole on every install, so a custom curve file
-kept there would be lost; the editor's file picker can point anywhere else.
+ticked. The folder is replaced whole on every install, so nothing of the user's
+belongs in it; saved profiles are kept in the data folder (see "Editing").
 
 A line is the header, the format's version, the sim time, then `key=value`
 fields separated by single spaces:

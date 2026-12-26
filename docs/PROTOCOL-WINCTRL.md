@@ -318,7 +318,7 @@ the plain `SET_LEDX`: `49 <index> <value>`, value 0..255 for motor strength.
 | `0xbf02` | F15EX HANDLE R                 | 0           | captured |
 | `0xbf03` | F15 HANDLE R                   | 0           | vendor   |
 | `0xb965` | ViperAce Throttle Grip Metal 2 | 17          | vendor   |
-| `0xbe07` | F16 JGRIP (ViperAce joystick)  | 0           | vendor   |
+| `0xbe07` | F16 JGRIP (ViperAce joystick)  | 0           | tested   |
 
 **Captured 2026-12-09** on the Orion II with both F-15EX handles, SimAppPro
 driving them from an F-16 flight (speedbrake, cannon, gear).
@@ -332,7 +332,7 @@ The handles have no lights, and nothing was written there outside a flight,
 so that entry is a leftover and the index is the motor's alone.
 
 The vendor table lists no motor for F15 HANDLE L, F16 TGRIP or F18 HANDLE.
-The two "vendor" rows above are untested. Both are Orion II parts in the
+The two "vendor" rows above are untested; the stick grip has its own notes below. Both are Orion II parts in the
 inventory. The F15 HANDLE R combinations, `0xbd63` alone and `0xbd65` with
 the F-15EX left handle, are in `usb_pid`, from `config/GamePreSets/deviceConfig.json`
 in `app.asar`. That list has no Orion II + ViperAce Metal 2 combination, so

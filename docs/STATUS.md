@@ -1,6 +1,6 @@
 # Project status
 
-Written 2026-09-16, last updated 2026-12-09. Enough context to resume cold.
+Written 2026-09-16, last updated 2026-12-26. Enough context to resume cold.
 
 ## Resume here
 
@@ -11,7 +11,7 @@ checklist, for when that is all that is wanted.
 **Verify nothing has rotted** (30 seconds, no hardware, no DCS):
 
 ```powershell
-cargo test --workspace            # expect 766 passing (with DCS closed)
+cargo test --workspace            # expect 803 passing (with DCS closed)
 cargo run --bin dcs-signal -- devices
 cargo run --bin dcs-signal -- catalogue --aircraft F-4E-45MC --find hook
 ```
@@ -23,10 +23,40 @@ its CI refuses a PR that moves one), and new outputs only ever get new
 addresses. Nothing needs doing after a clone: every command that
 reads the catalogue builds it first if it is missing or out of date (see below).
 
-**In progress on beta.020: throttle grip haptics (#193).** The converter
+**Ready to ship: beta.021.** It is the last beta planned. What is in it, for
+users, is in [CHANGELOG.md](../CHANGELOG.md); the reasons are in the docs named
+here.
+
+- **Haptic profiles are edited, tried, imported and shared in our editor
+  (#220).** [HAPTICS.md](HAPTICS.md), "Editing", "Sharing" and "Try". The
+  throttle and the stick each have their own choice. Not yet tried with a real
+  throttle and stick together: the split was checked with the right F-15EX
+  handle standing in for a stick.
+- **ViperAce stick grip (#208) and UFC 2 + HUD (#207)**, both confirmed by
+  their owners. Joystick Base 1 and 2 are untried.
+  [PROTOCOL-WINCTRL.md](PROTOCOL-WINCTRL.md).
+- **The haptic defaults' curves did not change (#200).** How strong they
+  should feel is each user's preference, which the editor now answers. What
+  moved is which aircraft play what: Ka-50 and Mi-24P on Rotary with gear
+  buffet, and `fixed_gear` on ten profiles.
+- **Fixes:** the MCDU's layout is sent only when it changes (#204), the DED's
+  bottom row is cleared (#218), and motors and lamps are cleared when Windows
+  shuts down.
+- **Benchmarked 2026-12-26**, no regression: [PERFORMANCE.md](PERFORMANCE.md),
+  "Release runs".
+
+**Then a break until after the new year (Cory, 2026-12-26).** Nothing new is
+picked up before then unless a bug report comes in. After it, what is left on
+the 1.0.0 milestone:
+
+- F-86F Sabre profile (#72), moved from beta.021.
+- File formats: upgrade on load, keep unknown fields, version every user file
+  (#196).
+- Signing the Windows builds (#195), the last step.
+
+**Shipped in beta.020: throttle grip haptics (#193).** The converter
 drives the vibration motors in WinWing throttle grips, so SimAppPro is not
-needed. [HAPTICS.md](HAPTICS.md) has the design and every finding; the
-issue's checklist has what is left. Done: the motor command (plain
+needed. [HAPTICS.md](HAPTICS.md) has the design and every finding. Built: the motor command (plain
 `SET_LEDX` index 0 on the F-15EX handle parts, captured), `usb_pid` as a list
 so a grip swap keeps the Orion II, the `Export.lua` data script
 (`tools/haptics`, flown in the F-16, text on 127.0.0.1:16541), the curve
@@ -42,14 +72,11 @@ our own gear buffet and turbulence effects went into the default (HAPTICS.md,
 "Our own effects"), flown the same day; the default is now our own format and
 out of THIRD_PARTY_NOTICES.md. Afterburner was dropped: DCS has no flag.
 
-**Now:** beta.020 ships haptics as it is; #193 is done. beta.021 is tuning
-the haptic defaults by feel (#200) and the default profiles for the remaining
-four aircraft (SA342, F-86F, F-5E-3, C-101). After beta.021, prep for 1.0.0
-stable. Cory is moving the week of 2026-12-14 and back on this around
-2026-12-23. Where haptics stands:
+Where haptics stood when it shipped:
 
 - **Rotary default and the per-aircraft choice: built and flown
-  2026-12-09.** `haptics` in each profile (fixed wing, rotary, custom, off),
+  2026-12-09.** `haptics` in each profile (fixed wing, rotary, custom, off; custom
+  became saved profiles in beta.021),
   **Grip vibration** in the throttle's editor section, the eight shipped
   helicopter profiles on rotary (Mi-24P and Ka-50 since 2026-12-26, on the one
   with gear buffet). Flown in the UH-1H
@@ -79,7 +106,7 @@ stable. Cory is moving the week of 2026-12-14 and back on this around
 Cory's Export.lua already has the haptics line, and the installed script in
 `Scripts\DSC-Haptics` matches `tools/haptics`.
 
-**Ready to ship in beta.019: VIRPIL Controls devices, colour chosen by
+**Shipped in beta.019: VIRPIL Controls devices, colour chosen by
 conditions, and the WinCtrl airliner panels.** VIRPIL is built and flown, see
 "VIRPIL: built and flown 2026-12-08". The airliner panels are lamps only and
 not yet seen on a panel, see "WinCtrl airliner panels". Both are under

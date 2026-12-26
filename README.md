@@ -64,10 +64,13 @@ a profile can bind one you do not own without harm.
 
 - PTO2 (take-off panel 2)
 - Orion Throttle Base II
-- CarrierAce UFC + HUD
+- CarrierAce UFC + HUD, and the newer UFC 2 + HUD
 - ViperAce ICP
 - CarrierAce MFD (L, C and R)
 - Orion Combat Rudder Pedals
+- ViperAce joystick grip with the Shaker Kit, for its vibration: it has no
+  lights. Tried on an Orion Joystick Base 2, not yet on a WinWing Joystick
+  Base 1 or 2
 - MCDU (Captain, Co-Pilot and Observer)
 - PFP-3N, PFP-7 and PFP-4 (Captain, Co-Pilot and Observer), not yet tried on
   a real panel here
@@ -193,7 +196,7 @@ them lit.
 - [ ] [Run the installer](#2-install) from the latest release
 - [ ] **C-130J with an MCDU only** [Tick the CNI-MU tool](#2-install) in the
       installer and add the line it shows you to `Export.lua`
-- [ ] **Throttle grip with a vibration motor only**
+- [ ] **Throttle or stick grip with a vibration motor only**
       [Tick grip vibration](#2-install) in the installer and add the line it
       shows you to `Export.lua`
 - [ ] [Start DCS and fly](#3-fly)
@@ -208,7 +211,7 @@ can stay closed.
 > disabled; for the F/A-18, set every UFC page selection to disabled. Leaving them
 > on will not harm your devices, but the two apps will fight over the panels,
 > causing extra writes and potentially strange visuals. If you install grip
-> vibration, turn off SimAppPro's vibration for the throttle grips too, or both
+> vibration, turn off SimAppPro's vibration for the same grips too, or both
 > apps drive the motors.
 
 ### 1. Install DCS-BIOS
@@ -242,11 +245,13 @@ affected, and they come back on their own when you update DCS-BIOS.
   `Export.lua`, with a button to copy it; it never edits that file itself.
   - **C-130J CNI-MU screens**, if you fly the C-130J with an MCDU.
     [More on the tool](tools/sources/C-130J-CNI/README.md).
-  - **Throttle grip vibration**, if your WinWing throttle grip has a vibration
-    motor, such as the F-15EX handles. The grip then shakes for gear, touchdown,
+  - **Throttle grip vibration**, if your WinWing throttle or stick grip has a
+    vibration motor, such as the F-15EX handles or a ViperAce stick with the
+    Shaker Kit. The grip then shakes for gear, touchdown,
     the cannon, weapon release, speedbrakes, high AoA and turbulence, with no
     SimAppPro. Each aircraft's profile picks fixed wing, rotary, one you tuned
-    in the editor or off, in the throttle's section of the editor. [More on it](docs/HAPTICS.md).
+    in the editor or off, for the throttle and the stick each, in their sections
+    of the editor. [More on it](docs/HAPTICS.md).
 
 **Close DCS first.** DCS reads hooks only when it launches, so a DCS left running
 keeps the old hook until you restart it. The installer tells you if it finds DCS
@@ -455,10 +460,13 @@ installer again with the tool ticked, and check its line is in
 [tool's README](tools/sources/C-130J-CNI/README.md#if-the-screens-stay-blank)
 says where it logs.
 
-**The throttle grip does not vibrate.**
+**A throttle or stick grip does not vibrate.**
 Vibration needs the optional grip vibration script. Run the installer again
 with it ticked, and check its line is in `Saved Games\DCS\Scripts\Export.lua`.
-Then check the aircraft's profile does not have **Grip vibration** set to Off.
+Then check the aircraft's profile does not have **Grip vibration** set to Off in
+that grip's section. **Try**, on any effect under **Edit** beside it, plays the
+grip without DCS while the converter runs, so it tells a grip that is not
+working from flight data that is not arriving.
 [docs/HAPTICS.md](docs/HAPTICS.md#logs) says where both sides log.
 
 **A DCS-BIOS sketch board stays dark.**
@@ -542,7 +550,7 @@ ships, and nothing you do while developing reaches the profiles you fly.
 | [docs/PROTOCOL-TC.md](docs/PROTOCOL-TC.md)                                                  | The Total Controls backlight command and why it is written sparingly |
 | [docs/PROTOCOL-VIRPIL.md](docs/PROTOCOL-VIRPIL.md)                                          | The VIRPIL LED report, its colour byte and how a light is addressed  |
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md)                                                  | Memory, CPU and install size, and how they were measured             |
-| [docs/HAPTICS.md](docs/HAPTICS.md)                                                          | Throttle grip vibration: the flight data script, effects and curves  |
+| [docs/HAPTICS.md](docs/HAPTICS.md)                                                          | Grip vibration: the flight data script, effects, curves and editing  |
 | [docs/SOURCES.md](docs/SOURCES.md)                                                          | Optional tools that send what DCS-BIOS does not, like the C-130J CNI |
 | [CHANGELOG.md](CHANGELOG.md)                                                                | What changed in each release, and which shipped profiles moved       |
 | [docs/STATUS.md](docs/STATUS.md)                                                            | Development status, verified hardware facts, and what is next        |

@@ -12,6 +12,14 @@ numbers move and the words do not.
 
 ## Next
 
+Nothing before the new year unless a bug report comes in (Cory, 2026-12-26).
+Then the 1.0.0 milestone:
+
+- [ ] **F-86F Sabre profile.** #72, moved from beta.021.
+- [ ] **File formats:** upgrade on load, keep unknown fields, version every
+      user file. #196.
+- [ ] **Sign the Windows builds.** The last step before 1.0.0. #195.
+
 - [x] **VIRPIL devices.** Built 2026-12-08: every VIRPIL device is a user
       device, found by serial number, with its lights declared per unit.
       [STATUS.md](STATUS.md), "VIRPIL: built and flown 2026-12-08".
@@ -247,6 +255,12 @@ numbers move and the words do not.
 
 ## Blocked on hardware
 
+- [ ] **Fly a throttle and a stick with motors together**, each on its own
+      profile. Built for beta.021, checked with one F-15EX handle standing in
+      for a stick. [HAPTICS.md](HAPTICS.md)
+- [ ] **The ViperAce stick on a WinWing Joystick Base 1 or 2.** Confirmed on
+      an Orion Joystick Base 2 only. #208.
+
 - [ ] **Fly `follows` on two MCDUs.** Built 2026-09-21 and tested, not yet on
       a panel. Point the Co-Pilot unit at the Captain in the Hornet and check
       that both show the IFEI page and dim together.
@@ -284,7 +298,8 @@ numbers move and the words do not.
 ## Deferred, not scheduled
 
 - [ ] **A main-loop pass of about 160 ms with real panels attached.** Seen
-      in the beta.017 and beta.019 runs, 2026-12-08; not the post-load hold,
+      in the beta.017 and beta.019 runs, 2026-12-08, and not in beta.021's
+      (25 ms at most); not the post-load hold,
       which a dry run puts at 1 ms. Waits for a live run with the log kept,
       alongside the AH-64D load issue (#183). #190.
 

@@ -611,8 +611,7 @@
       "led": "Backlight",
       "conditions": [],
       "same_as": "INST_PNL_Backlight",
-      "same_as_device": "CarrierAce_MFD_C",
-      "off": 125
+      "same_as_device": "CarrierAce_MFD_C"
     },
     {
       "device": "MCDU_Captain",

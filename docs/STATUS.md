@@ -40,7 +40,7 @@ here.
   moved is which aircraft play what: Ka-50 and Mi-24P on Rotary with gear
   buffet, and `fixed_gear` on ten profiles.
 - **Personal preferences taken out of the shipped profiles (#215):** backlights
-  held below full, and the F-16, F/A-18 and A-10C rows named in the changelog.
+  held below full, and the rows named in the changelog.
   A row's lit value (`on`) limits a test or Always on, never a plain knob, so
   the 175 in most of them had no effect until a condition was added beside the
   knob, which is what #215 saw.

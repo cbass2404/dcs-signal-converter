@@ -179,8 +179,7 @@
       "led": "HUD_INST_PNL_Backlight",
       "conditions": [],
       "same_as": "INST_PNL_Backlight",
-      "same_as_device": "CarrierAce_MFD_C",
-      "off": 255
+      "same_as_device": "CarrierAce_MFD_C"
     },
     {
       "device": "FCU_32",

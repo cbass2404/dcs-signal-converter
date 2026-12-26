@@ -121,8 +121,8 @@ Some shipped profiles held the backlights below full. They now go to 255:
 
 - **AH-64D, Mi-24P and FC3:** CarrierAce MFD C backlight, from 175.
 - **Christen Eagle II and Yak-52:** CarrierAce MFD C backlight, from 125.
-- **A-10C, A-10C2, CH-47Fbl1, F-14, F-14BU, FA-18, MosquitoFBMkVI and P-51D:**
-  the same row changed to 255, but you will see no difference. It follows a
+- **A-10C, A-10C2, CH-47Fbl1, F-14, F-14BU, MosquitoFBMkVI and P-51D:** the same
+  row changed to 255, but you will see no difference. It follows a
   cockpit knob alone, which already reached full.
 
 #### F-16
@@ -135,12 +135,31 @@ Some shipped profiles held the backlights below full. They now go to 255:
 
 #### FA-18
 
+- **CarrierAce MFD C backlight:** follows the INST PNL knob instead of the
+  CONSOLES knob, and comes on only with the battery switch at ON or ORIDE and
+  the BATT SW caution out. The panels are dark until then.
 - **PTO2 JETT:** lights only with the Master Arm switch in ARM as well.
 - **MCDU and PFP Captain key backlight:** goes dark with the other panels when
   the knob is all the way down. It stayed on at 150.
 - **MCDU and PFP Captain screen backlight:** 255, from 150.
 
-#### A-10C
+#### A-4E-C
+
+- **MCDU Captain key backlight:** goes dark with the other panels when the knob
+  is all the way down. It stayed on at 125.
+
+#### F4U-1D
+
+- **CarrierAce MFD C backlight:** follows the left or the right instrument panel
+  light knob, whichever moved last, and only with the cockpit lights switch on.
+  It followed the left knob alone. Turn either one to change the brightness.
+
+#### FW-190A8
+
+- **CarrierAce MFD C backlight:** follows the lower left UV light instead of the
+  instrument lights control, which went dark partway through its turn.
+
+#### A-10C and A-10C2
 
 - **CarrierAce UFC's HUD panel backlight:** goes dark when the knob is all the
   way down. It jumped to full brightness there.

@@ -138,12 +138,27 @@
       "led": "INST_PNL_Backlight",
       "conditions": [
         {
-          "source": "CONSOLES_DIMMER",
+          "source": "INST_PNL_DIMMER",
           "on_when": {
             "scale": [
               0,
               65535
             ]
+          }
+        },
+        {
+          "source": "BATTERY_SW",
+          "on_when": {
+            "in": [
+              0,
+              2
+            ]
+          }
+        },
+        {
+          "source": "CLIP_BATT_SW_LT",
+          "on_when": {
+            "equals": 0
           }
         }
       ],
@@ -619,8 +634,7 @@
       "led": "Backlight",
       "conditions": [],
       "same_as": "INST_PNL_Backlight",
-      "same_as_device": "CarrierAce_MFD_C",
-      "off": 0
+      "same_as_device": "CarrierAce_MFD_C"
     },
     {
       "device": "MCDU_Captain",
@@ -628,8 +642,7 @@
       "conditions": [],
       "always": true,
       "on": 255,
-      "off": 0,
-      "note": "Held at 150, because at 0 the screen shows nothing. It lights only while this profile puts fields on the screen, whatever it is bound to, so a screen with nothing on it stays black."
+      "note": "Held at full, because at 0 the screen shows nothing. It lights only while this profile puts fields on the screen, whatever it is bound to, so a screen with nothing on it stays black."
     },
     {
       "device": "MCDU_Captain",
@@ -1010,8 +1023,7 @@
       "led": "Backlight",
       "conditions": [],
       "same_as": "INST_PNL_Backlight",
-      "same_as_device": "CarrierAce_MFD_C",
-      "off": 0
+      "same_as_device": "CarrierAce_MFD_C"
     },
     {
       "device": "PFP3N_Captain",
@@ -1020,7 +1032,7 @@
       "always": true,
       "on": 255,
       "off": 50,
-      "note": "Held at 150, because at 0 the screen shows nothing. It lights only while this profile puts fields on the screen, whatever it is bound to, so a screen with nothing on it stays black."
+      "note": "Held at full, because at 0 the screen shows nothing. It lights only while this profile puts fields on the screen, whatever it is bound to, so a screen with nothing on it stays black."
     },
     {
       "device": "PFP3N_Captain",
@@ -1160,8 +1172,7 @@
       "led": "Backlight",
       "conditions": [],
       "same_as": "INST_PNL_Backlight",
-      "same_as_device": "CarrierAce_MFD_C",
-      "off": 0
+      "same_as_device": "CarrierAce_MFD_C"
     },
     {
       "device": "PFP4_Captain",
@@ -1170,7 +1181,7 @@
       "always": true,
       "on": 255,
       "off": 50,
-      "note": "Held at 150, because at 0 the screen shows nothing. It lights only while this profile puts fields on the screen, whatever it is bound to, so a screen with nothing on it stays black."
+      "note": "Held at full, because at 0 the screen shows nothing. It lights only while this profile puts fields on the screen, whatever it is bound to, so a screen with nothing on it stays black."
     },
     {
       "device": "PFP4_Captain",
@@ -1310,8 +1321,7 @@
       "led": "Backlight",
       "conditions": [],
       "same_as": "INST_PNL_Backlight",
-      "same_as_device": "CarrierAce_MFD_C",
-      "off": 0
+      "same_as_device": "CarrierAce_MFD_C"
     },
     {
       "device": "PFP7_Captain",
@@ -1320,7 +1330,7 @@
       "always": true,
       "on": 255,
       "off": 50,
-      "note": "Held at 150, because at 0 the screen shows nothing. It lights only while this profile puts fields on the screen, whatever it is bound to, so a screen with nothing on it stays black."
+      "note": "Held at full, because at 0 the screen shows nothing. It lights only while this profile puts fields on the screen, whatever it is bound to, so a screen with nothing on it stays black."
     },
     {
       "device": "PFP7_Captain",

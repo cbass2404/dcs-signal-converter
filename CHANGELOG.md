@@ -108,3 +108,39 @@ unless this says what moved.
   crashed or paused), when a mission ends and when the converter exits, every
   grip motor is sent zero even if it was already at zero, so a grip that
   restarted on its own and began vibrating is stopped too.
+
+### Profiles
+
+Every panel's backlight follows the CarrierAce MFD C's, so a change to that
+row, `INST_PNL_Backlight`, reaches all of them. A row you have changed yourself
+stays as you have it; reset it to get the new one.
+
+#### Backlights at full brightness
+
+Some shipped profiles held the backlights below full. They now go to 255:
+
+- **AH-64D, Mi-24P and FC3:** CarrierAce MFD C backlight, from 175.
+- **Christen Eagle II and Yak-52:** CarrierAce MFD C backlight, from 125.
+- **A-10C, A-10C2, CH-47Fbl1, F-14, F-14BU, FA-18, MosquitoFBMkVI and P-51D:**
+  the same row changed to 255, but you will see no difference. It follows a
+  cockpit knob alone, which already reached full.
+
+#### F-16
+
+- **CarrierAce MFD C backlight:** comes on only once engine RPM passes about
+  60%, when the main generator does in the cockpit. The panels are dark until
+  then.
+- **CarrierAce UFC panel backlight:** dims with the consoles knob like the other
+  panels. It followed the MCDU's screen backlight, which is always on.
+
+#### FA-18
+
+- **PTO2 JETT:** lights only with the Master Arm switch in ARM as well.
+- **MCDU and PFP Captain key backlight:** goes dark with the other panels when
+  the knob is all the way down. It stayed on at 150.
+- **MCDU and PFP Captain screen backlight:** 255, from 150.
+
+#### A-10C
+
+- **CarrierAce UFC's HUD panel backlight:** goes dark when the knob is all the
+  way down. It jumped to full brightness there.

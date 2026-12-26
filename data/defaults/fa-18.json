@@ -147,7 +147,7 @@
           }
         }
       ],
-      "on": 175
+      "on": 255
     },
     {
       "device": "CarrierAce_MFD_L",
@@ -620,15 +620,15 @@
       "conditions": [],
       "same_as": "INST_PNL_Backlight",
       "same_as_device": "CarrierAce_MFD_C",
-      "off": 150
+      "off": 0
     },
     {
       "device": "MCDU_Captain",
       "led": "Screen_Backlight",
       "conditions": [],
       "always": true,
-      "on": 150,
-      "off": 50,
+      "on": 255,
+      "off": 0,
       "note": "Held at 150, because at 0 the screen shows nothing. It lights only while this profile puts fields on the screen, whatever it is bound to, so a screen with nothing on it stays black."
     },
     {
@@ -1011,14 +1011,14 @@
       "conditions": [],
       "same_as": "INST_PNL_Backlight",
       "same_as_device": "CarrierAce_MFD_C",
-      "off": 150
+      "off": 0
     },
     {
       "device": "PFP3N_Captain",
       "led": "Screen_Backlight",
       "conditions": [],
       "always": true,
-      "on": 150,
+      "on": 255,
       "off": 50,
       "note": "Held at 150, because at 0 the screen shows nothing. It lights only while this profile puts fields on the screen, whatever it is bound to, so a screen with nothing on it stays black."
     },
@@ -1161,14 +1161,14 @@
       "conditions": [],
       "same_as": "INST_PNL_Backlight",
       "same_as_device": "CarrierAce_MFD_C",
-      "off": 150
+      "off": 0
     },
     {
       "device": "PFP4_Captain",
       "led": "Screen_Backlight",
       "conditions": [],
       "always": true,
-      "on": 150,
+      "on": 255,
       "off": 50,
       "note": "Held at 150, because at 0 the screen shows nothing. It lights only while this profile puts fields on the screen, whatever it is bound to, so a screen with nothing on it stays black."
     },
@@ -1311,14 +1311,14 @@
       "conditions": [],
       "same_as": "INST_PNL_Backlight",
       "same_as_device": "CarrierAce_MFD_C",
-      "off": 150
+      "off": 0
     },
     {
       "device": "PFP7_Captain",
       "led": "Screen_Backlight",
       "conditions": [],
       "always": true,
-      "on": 150,
+      "on": 255,
       "off": 50,
       "note": "Held at 150, because at 0 the screen shows nothing. It lights only while this profile puts fields on the screen, whatever it is bound to, so a screen with nothing on it stays black."
     },
@@ -1522,6 +1522,12 @@
                   4
                 ]
               }
+            },
+            {
+              "source": "MASTER_ARM_SW",
+              "on_when": {
+                "equals": 1
+              }
             }
           ]
         },
@@ -1540,6 +1546,12 @@
                   3,
                   4
                 ]
+              }
+            },
+            {
+              "source": "MASTER_ARM_SW",
+              "on_when": {
+                "equals": 1
               }
             }
           ]
@@ -1560,6 +1572,12 @@
                   4
                 ]
               }
+            },
+            {
+              "source": "MASTER_ARM_SW",
+              "on_when": {
+                "equals": 1
+              }
             }
           ]
         },
@@ -1578,6 +1596,12 @@
                   3,
                   4
                 ]
+              }
+            },
+            {
+              "source": "MASTER_ARM_SW",
+              "on_when": {
+                "equals": 1
               }
             }
           ]
@@ -1598,6 +1622,12 @@
                   4
                 ]
               }
+            },
+            {
+              "source": "MASTER_ARM_SW",
+              "on_when": {
+                "equals": 1
+              }
             }
           ]
         },
@@ -1610,6 +1640,12 @@
                   0,
                   2
                 ]
+              }
+            },
+            {
+              "source": "MASTER_ARM_SW",
+              "on_when": {
+                "equals": 1
               }
             }
           ]

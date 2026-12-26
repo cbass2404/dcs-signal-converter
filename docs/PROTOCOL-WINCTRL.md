@@ -239,7 +239,8 @@ not for the UFC 2.
 part's id everywhere above the wire: profiles, pages, the editor and logs name
 it, so one device entry covers both boards. The panel sends a heartbeat at
 open for any device with such a part and writes each part under the first of
-its ids that answered; if none did, under the first listed.
+its ids that answered; if none did, under the first listed. Confirmed on a
+UFC 2 by the user on #207, with a beta.021 preview build.
 
 Dropped: a second device entry for the UFC 2, because every profile and page
 names the device and its parts and would need both; and choosing the part id
@@ -354,7 +355,12 @@ Orion): `0xbe10`, `0xbe14`, `0xbe18`, `0xbe19`, `0xbe40`, `0xbe44`, `0xbe48`,
 base-only ids cover a base left on its old id after a grip is refitted, as
 the Orion Throttle Base II does. Combinations with the F18 grip, TM grip and
 JGRIP 320 are left out: none of them has a motor, so the base would be opened
-with nothing to drive. Untested until a stick is flown.
+with nothing to drive.
+
+**Confirmed on hardware 2026-12-17** by the tester on #208, with the Shaker Kit
+on an Orion Joystick Base 2 (`0xbea8`): parts `0xbe07` and `0xbea0` answered,
+index 0 is the motor, and it played alongside both F-15EX handles in an F/A-18C
+flight. Joystick Base 1 and 2, and a grip without the kit, have not been tried.
 
 ### CarrierAce UFC part `0xbed0`, HUD part `0xbe0e`
 

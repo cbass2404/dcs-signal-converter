@@ -24,8 +24,9 @@ unless this says what moved.
   optional DCS scripts, add the line it shows you to `Export.lua`, and pick
   what plays in **Grip vibration** in the stick's section of the editor. The
   stick has no lights, so it shows no lamps. A ViperAce grip without the
-  Shaker Kit looks the same to the converter; set it to off. Included
-  untested; please report how it behaves.
+  Shaker Kit looks the same to the converter; set it to off. Tested on the
+  Orion Joystick Base 2; if yours is on a Joystick Base 1 or 2, please report
+  how it behaves.
 - **Stop in Manage Converter.** Stops the converter the proper way: it turns
   off every lamp it lit and every grip motor, then exits, and nothing is
   started again until the next mission. Kill is now offered only after a
@@ -33,7 +34,6 @@ unless this says what moved.
   motors as they were.
 - **CarrierAce UFC 2 + HUD.** The newer CarrierAce UFC 2 + HUD is recognised
   as the CarrierAce UFC + HUD, with the same lamps, screens and profiles.
-  Included untested; please report how it behaves.
 - **Reporting a device that is not supported yet.** `dcs-signal
   simapppro-capture` records what SimAppPro sends a WinWing panel while you
   work its lights, into one file to attach to an issue, and

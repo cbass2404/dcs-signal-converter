@@ -209,6 +209,7 @@ pub fn spec(name: &str, place: HidPlace, lights: &[Light]) -> Result<DeviceSpec,
                     leds: Vec::new(),
                     display: None,
                     motor: None,
+                    grip: Default::default(),
                 });
                 parts.len() - 1
             }

@@ -757,7 +757,7 @@ export interface Profile {
    * opinion about what the screen should look like.
    */
   font?: string;
-  /** What the throttle grips' motors play in this aircraft. Absent is fixed wing. */
+  /** What the throttle's and the stick's motors play in this aircraft. Absent is fixed wing. */
   haptics?: Haptics;
   bindings: Binding[];
   readouts?: Readout[];
@@ -923,15 +923,148 @@ export interface FontGlyphs {
   small: Record<string, string[]>;
 }
 
+/** What a grip with a motor is fitted to, which picks the choice it plays. */
+export type GripKind = "throttle" | "stick";
+
 /**
- * The haptic profile an aircraft plays on every grip with a motor. Rotary is
- * fixed wing without gear buffet, which fixed wheels would set off all flight.
+ * The haptic profiles an aircraft plays. The throttle's choice is the object's
+ * own fields, and `stick` is there only when the stick's differs.
  */
-export interface Haptics {
-  profile: "fixed-wing" | "rotary" | "off" | "custom";
+export interface Haptics extends HapticChoice {
+  stick?: HapticChoice;
+  /** The gear does not retract, so gear buffet is left out of any profile. */
+  fixed_gear?: boolean;
+}
+
+/**
+ * What one kind of grip plays. There are two of Rotary, alike but for gear
+ * buffet, which wheels that are always down would set off all flight.
+ */
+export interface HapticChoice {
+  profile: "fixed-wing" | "rotary" | "rotary-gear-buffet" | "off" | "custom";
   /** The file a custom choice plays. */
   file?: string;
+  /** The id of the saved profile a custom choice plays, in place of `file`. */
+  user?: string;
 }
+
+/** A haptic profile saved here. The id never changes; the name is what is shown. */
+export interface HapticSaved {
+  id: string;
+  name: string;
+  /** The shipped profile it was made from, where it says. */
+  base?: string;
+}
+
+/** A file picked to import as a haptic profile, checked. */
+export interface HapticImport {
+  path: string;
+  /** What to call it, for the user to change. */
+  suggested: string;
+  /** Why it cannot be called that, where it cannot. */
+  taken?: string;
+  /** The shipped profile it was made from, for one exported here. */
+  base?: HapticChoice["profile"];
+  /** Why it cannot be, and whether it is because its format is not known. */
+  refused?: { why: string; unknown_format: boolean };
+}
+
+/** What an aircraft is, whichever Rotary it plays. */
+export type HapticKind = "fixed-wing" | "rotary";
+
+/** The aircraft of the kind a haptic profile is made for, but the one open. */
+export interface HapticFamily {
+  /** The shipped profile they share, by name. */
+  kind: string;
+  /** `own` names what one plays now, where it is not a shipped profile. */
+  others: HapticUser[];
+}
+
+/** An aircraft, by its file and name. */
+export interface HapticUser {
+  file: string;
+  name: string;
+  own?: string;
+}
+
+/** The speeds an effect works between, in knots. */
+export interface HapticSpeeds {
+  start: number;
+  full: number;
+}
+
+/** What of an effect can be adjusted, and where it stands. */
+export interface HapticSettings {
+  enable: boolean;
+  /** The strongest it gets, 0 to 100. Null where there is nothing to scale. */
+  strength: number | null;
+  /** Null for an effect that does not get stronger with speed. */
+  speeds: HapticSpeeds | null;
+}
+
+/** What a graph's axis measures. */
+export interface HapticAxis {
+  label: string;
+  unit: string;
+}
+
+/** An effect's curves by their points, in the units its axes name. */
+export interface HapticDrawn {
+  /** Shared by every line, in order. */
+  x: number[];
+  /** What the input is held to, or how long an effect that fires plays. */
+  x_range: [number, number];
+  /** One for each condition, `at` on the rows' axis, 0 to 100 at each `x`. */
+  lines: { at: number; v: number[] }[];
+  at_range: [number, number];
+}
+
+/** An effect's curves as they play, for its graph. */
+export interface HapticShape extends HapticDrawn {
+  x_axis: HapticAxis;
+  /** What picks between the lines. Null where there is only one. */
+  at_axis: HapticAxis | null;
+  /** What a smoothed curve plays between its points. Empty for straight lines. */
+  smooth: [number, number][];
+}
+
+/** One effect of a haptic profile, as its card shows it. */
+export interface HapticEffect {
+  key: string;
+  /** Why the converter cannot play it, if it cannot. */
+  problem?: string;
+  now: HapticSettings;
+  /** Null for one the converter cannot play. */
+  shape: HapticShape | null;
+  /** As the shipped profile this was made from has it. */
+  shipped?: HapticSettings;
+  /** Whether it differs from the shipped one at all, curve included. */
+  changed: boolean;
+}
+
+/** A haptic profile opened for editing. */
+export interface HapticOpened {
+  effects: HapticEffect[];
+  /** Whether it can be saved over, or only saved as a new one. */
+  can_save: boolean;
+  /** What a reset goes back to, by name. */
+  base?: string;
+  /** A free name for a new profile made from it. */
+  suggested: string;
+}
+
+/** Changes to one effect, those made only. Applied in the order listed. */
+export interface HapticEdit {
+  reset?: boolean;
+  /** Its curves drawn again, at the strength and speeds they show. */
+  drawn?: HapticDrawn;
+  enable?: boolean;
+  strength?: number;
+  speeds?: HapticSpeeds;
+}
+
+/** The changes made to a profile, by effect. */
+export type HapticEdits = Record<string, HapticEdit>;
 
 export interface Device {
   key: string;
@@ -956,8 +1089,8 @@ export interface Device {
   web_file?: string;
   /** Why a web device's page could not be written, when it could not. */
   web_file_problem?: string;
-  /** The grips with a vibration motor, by name. Absent for every panel but a throttle. */
-  motors?: string[];
+  /** The grips with a vibration motor. Absent for every panel but a throttle or a stick. */
+  motors?: { name: string; grip: GripKind }[];
 }
 
 /** A profile picked for import, before anything is written. */
@@ -977,6 +1110,15 @@ export interface ImportPreview {
   parts: MergeParts;
   /** The pages it brings, and what becomes of each here. */
   pages: PagePlan[];
+  /** The haptic profiles it brings, and the names they cannot have here. */
+  haptics: HapticTake[];
+  haptic_names: string[];
+}
+
+/** A haptic profile an import brings, under the name given it. */
+export interface HapticTake {
+  id: string;
+  name: string;
 }
 
 /**

@@ -19,7 +19,8 @@
 //! A profile travels with its pages, which live in a library apart from
 //! it: an export writes the pages its slots show and any others ticked, and an
 //! import brings in the pages ticked, settling each against the library here.
-//! See `dsc_config::bundle`.
+//! See `dsc_config::bundle`. The haptic profiles it plays travel too, but for
+//! the shipped ones: see `haptic_share`.
 
 use std::path::{Path, PathBuf};
 
@@ -32,6 +33,7 @@ use tauri_plugin_dialog::DialogExt;
 
 use crate::check::Cache;
 use crate::claims;
+use crate::haptic_share::{self, Coming};
 use crate::view::ModuleChoice;
 
 /// A profile picked for import, as the import dialog needs it.
@@ -52,6 +54,10 @@ pub struct Preview {
     pub parts: Parts,
     /// The pages it brings, and what becomes of each here.
     pub pages: Vec<PagePlan>,
+    /// The haptic profiles it brings.
+    pub haptics: Vec<Coming>,
+    /// The names those cannot come in under.
+    pub haptic_names: Vec<String>,
 }
 
 /// A page on the module, for the export dialog to offer.
@@ -101,6 +107,7 @@ impl Source {
                     profile,
                     pages: Vec::new(),
                     signals: Vec::new(),
+                    haptics: Default::default(),
                 })
             }
         }
@@ -314,8 +321,11 @@ pub async fn export_profile(
             .into_iter()
             .map(|d| d.key)
             .collect();
-    let profile = profile.without_devices(&boards);
-    Bundle::of(&profile, &paths.pages.library(), &also)
+    let mut profile = profile.without_devices(&boards);
+    let haptics = haptic_share::carry(&paths, &mut profile)?;
+    let mut bundle = Bundle::of(&profile, &paths.pages.library(), &also);
+    bundle.haptics = haptics;
+    bundle
         .save(&to)
         .map_err(|e| format!("writing {}: {e}", to.display()))?;
     Ok(Some(to.display().to_string()))
@@ -361,6 +371,8 @@ pub async fn import_pick(
             .or_else(|| lib.page_on(&profile.module, id).map(|p| p.name.clone()))
     });
     Ok(Some(Preview {
+        haptics: haptic_share::coming(&bundle.profile, &bundle.haptics)?,
+        haptic_names: dsc_haptics::store::taken(&paths.user_haptics),
         parts,
         pages,
         path: path.display().to_string(),
@@ -385,7 +397,8 @@ pub async fn import_pick(
 /// they do for Copy to...; see `claims`. A profile the move leaves with no
 /// aircraft is deleted if `delete` names it, which the window does only after
 /// the user confirms, and refused otherwise. A slot showing a page left out
-/// comes in empty.
+/// comes in empty. The haptic profiles it plays come in under the names in
+/// `haptics`, and one that is taken refuses the import.
 ///
 /// The file is read and checked again rather than trusted from the preview,
 /// since it may have changed while the dialog was open. The profile is written
@@ -397,6 +410,7 @@ pub fn import_profile(
     aircraft: Vec<String>,
     delete: Vec<String>,
     pages: Vec<PageTake>,
+    haptics: Vec<Coming>,
     cache: tauri::State<'_, Cache>,
 ) -> Result<String, String> {
     let paths = Paths::resolve();
@@ -417,11 +431,11 @@ pub fn import_profile(
         ));
     }
     let module = profile.module.clone();
-    let file = claims::write_new_deleting(
-        &paths.profiles.active,
-        settle(profile, name, aircraft)?,
-        &delete,
-    )?;
+    let mut profile = settle(profile, name, aircraft)?;
+    // First, since the profile names them by the ids they get here.
+    let haptics = haptic_share::bring_in(&paths, &mut profile, &bundle.haptics, &haptics)?;
+    let file = claims::write_new_deleting(&paths.profiles.active, profile, &delete)
+        .inspect_err(|_| haptic_share::take_back(&paths, &haptics))?;
     write_pages(&paths, &module, &added)?;
     Ok(file)
 }

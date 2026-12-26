@@ -7,7 +7,7 @@
     "AH-64D_BLK_II"
   ],
   "module": "AH-64D",
-  "haptics": { "profile": "rotary" },
+  "haptics": { "profile": "rotary", "fixed_gear": true },
   "bindings": [
     {
       "device": "AGP_32",
@@ -174,7 +174,7 @@
           ]
         }
       ],
-      "on": 175
+      "on": 255
     },
     {
       "device": "CarrierAce_MFD_L",

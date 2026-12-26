@@ -899,6 +899,32 @@ pub struct Part {
     /// has one: driven by haptics, never by a profile's lamps. See
     /// docs/HAPTICS.md and docs/PROTOCOL-WINCTRL.md, "Throttle grip motors".
     pub motor: Option<u8>,
+    /// Which of a profile's haptics choices the motor plays. Means nothing on
+    /// a part without one.
+    pub grip: GripKind,
+}
+
+/// What a grip with a motor is fitted to, which picks the haptics choice it
+/// plays. On the part rather than the device, because the grip is what
+/// vibrates.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum GripKind {
+    #[default]
+    Throttle,
+    Stick,
+}
+
+impl GripKind {
+    pub const ALL: [GripKind; 2] = [GripKind::Throttle, GripKind::Stick];
+
+    /// As a device file and the haptics log write it.
+    pub fn name(self) -> &'static str {
+        match self {
+            GripKind::Throttle => "throttle",
+            GripKind::Stick => "stick",
+        }
+    }
 }
 
 impl Part {
@@ -920,6 +946,9 @@ struct RawPart {
     display: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     motor: Option<u8>,
+    /// Absent is a throttle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    grip: Option<GripKind>,
 }
 
 /// One id reads back as a number, so a file that lists none keeps its shape.
@@ -948,6 +977,7 @@ impl TryFrom<RawPart> for Part {
             leds: raw.leds,
             display: raw.display,
             motor: raw.motor,
+            grip: raw.grip.unwrap_or_default(),
         })
     }
 }
@@ -965,6 +995,7 @@ impl From<Part> for RawPart {
             leds: part.leds,
             display: part.display,
             motor: part.motor,
+            grip: part.motor.map(|_| part.grip),
         }
     }
 }
@@ -2391,8 +2422,9 @@ pub struct Profile {
     /// font, which keeps its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
-    /// What the throttle grips' motors play in this aircraft. Absent is the
-    /// fixed-wing default. See docs/HAPTICS.md, "Profiles".
+    /// What the throttle's and the stick's grip motors play in this aircraft.
+    /// Absent is the fixed-wing default on both. See docs/HAPTICS.md,
+    /// "Profiles".
     #[serde(default, skip_serializing_if = "Haptics::is_default")]
     pub haptics: Haptics,
     #[serde(default)]
@@ -2446,23 +2478,92 @@ pub struct Profile {
     pub page_runs: BTreeMap<String, PageRun>,
 }
 
-/// The haptic profile an aircraft profile plays on every grip with a motor.
+/// The haptic profiles an aircraft profile plays: one choice for the throttle's
+/// grips and one for the stick's.
 ///
-/// An object rather than a bare name, so a choice per grip can be added
-/// beside `profile` later without changing what is already written.
+/// The throttle's is written as the object's own fields and the stick's as
+/// `stick` beside them, only where it differs. A profile from before there
+/// were two choices therefore still plays its one on every grip, and an older
+/// converter reading a newer profile plays the throttle's on every grip.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Haptics {
+    #[serde(flatten)]
+    throttle: HapticChoice,
+    /// `None` is the same as the throttle. Private, so nothing outside reads
+    /// it without that rule: see [`Haptics::choice`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    stick: Option<HapticChoice>,
+    /// The aircraft's gear does not retract, so gear buffet would play all
+    /// flight: it is left out of whatever profile is chosen. A fact about the
+    /// aircraft that the shipped profile states, not a choice, so an update
+    /// brings it whatever the user chose.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub fixed_gear: bool,
+}
+
+/// What one kind of grip plays.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HapticChoice {
     #[serde(default)]
     pub profile: HapticProfile,
     /// The file a `custom` choice plays: any path, usually a profile made or
     /// downloaded in SimAppPro.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
+    /// The profile saved in the editor that a `custom` choice plays, by its
+    /// id, in place of `file`. A key rather than another `profile`, so a
+    /// converter that does not know it plays fixed wing instead of refusing
+    /// the aircraft.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user: Option<String>,
+}
+
+impl HapticChoice {
+    /// The file this plays, with the shipped profiles in `shipped` and the
+    /// user's in `user`. `None` for off, and for a custom choice that names
+    /// nothing usable.
+    pub fn path(&self, shipped: &Path, user: &Path) -> Option<PathBuf> {
+        match (self.profile.shipped_file(), self.profile) {
+            (Some(file), _) => Some(shipped.join(file)),
+            (None, HapticProfile::Custom) => match (&self.user, &self.file) {
+                // An id is a file's name and never a way out of the folder:
+                // a shared profile can say anything here.
+                (Some(id), _) => {
+                    let plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
+                    (!id.is_empty() && id.chars().all(plain))
+                        .then(|| user.join(format!("{id}.json")))
+                }
+                (None, file) => file.as_deref().map(PathBuf::from),
+            },
+            (None, _) => None,
+        }
+    }
 }
 
 impl Haptics {
     pub fn is_default(&self) -> bool {
-        *self == Haptics::default()
+        !self.fixed_gear
+            && GripKind::ALL
+                .into_iter()
+                .all(|g| *self.choice(g) == HapticChoice::default())
+    }
+
+    /// What the grips of this kind play.
+    pub fn choice(&self, grip: GripKind) -> &HapticChoice {
+        match grip {
+            GripKind::Throttle => &self.throttle,
+            GripKind::Stick => self.stick.as_ref().unwrap_or(&self.throttle),
+        }
+    }
+
+    /// Change what one kind of grip plays, leaving the other as it is.
+    pub fn set(&mut self, grip: GripKind, choice: HapticChoice) {
+        let (throttle, stick) = match grip {
+            GripKind::Throttle => (choice, self.choice(GripKind::Stick).clone()),
+            GripKind::Stick => (self.throttle.clone(), choice),
+        };
+        self.stick = (stick != throttle).then_some(stick);
+        self.throttle = throttle;
     }
 }
 
@@ -2475,9 +2576,12 @@ pub enum HapticProfile {
     /// The shipped default for helicopters: fixed wing without gear buffet,
     /// which fixed wheels would set off all flight.
     Rotary,
+    /// Rotary with gear buffet, the shipped default for helicopters whose gear
+    /// retracts.
+    RotaryGearBuffet,
     /// The motors are sent nothing.
     Off,
-    /// The file in [`Haptics::file`].
+    /// The file in [`HapticChoice::file`].
     Custom,
 }
 
@@ -2488,6 +2592,7 @@ impl HapticProfile {
         match self {
             HapticProfile::FixedWing => Some("fixed-wing.json"),
             HapticProfile::Rotary => Some("rotary.json"),
+            HapticProfile::RotaryGearBuffet => Some("rotary-gear-buffet.json"),
             HapticProfile::Off | HapticProfile::Custom => None,
         }
     }
@@ -4759,8 +4864,8 @@ fn reconcile_lamps(profile: &mut Profile, shipped: &[Binding], was: &[Binding]) 
 }
 
 /// Bring the profile's own settings up to the new release, one entry at a
-/// time: the font, each device's `follows`, and whether each device is
-/// disabled.
+/// time: the font, the throttle's and the stick's haptics, each device's
+/// `follows`, and whether each device is disabled.
 ///
 /// Each is the user's once it differs from what `was` said, and ours while it
 /// does not. Taken entry by entry rather than as a whole map, so pointing one
@@ -4778,8 +4883,17 @@ fn reconcile_settings(profile: &mut Profile, shipped: &Profile, was: &Profile) -
         changed += 1;
     }
 
-    if profile.haptics == was.haptics && shipped.haptics != was.haptics {
-        profile.haptics = shipped.haptics.clone();
+    // Read before either is set: a stick that plays what the throttle does is
+    // written as nothing, so both are compared by what they play.
+    for grip in GripKind::ALL {
+        let (before, after) = (was.haptics.choice(grip), shipped.haptics.choice(grip));
+        if profile.haptics.choice(grip) == before && after != before {
+            profile.haptics.set(grip, after.clone());
+            changed += 1;
+        }
+    }
+    if profile.haptics.fixed_gear != shipped.haptics.fixed_gear {
+        profile.haptics.fixed_gear = shipped.haptics.fixed_gear;
         changed += 1;
     }
 

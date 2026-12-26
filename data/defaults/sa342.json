@@ -10,7 +10,7 @@
     "SA342Mistral"
   ],
   "module": "SA342",
-  "haptics": { "profile": "rotary" },
+  "haptics": { "profile": "rotary", "fixed_gear": true },
   "bindings": [
     {
       "device": "AGP_32",

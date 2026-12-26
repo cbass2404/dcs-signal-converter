@@ -9,7 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
-use dsc_config::{DeviceInventory, HapticProfile, Profile, Profiles};
+use dsc_config::{DeviceInventory, GripKind, HapticProfile, Haptics, Profile, Profiles};
 
 struct Scratch(PathBuf);
 
@@ -290,7 +290,10 @@ fn a_haptics_choice_still_as_shipped_takes_the_new_one() {
 
     merge(&dir, "beta.021");
 
-    assert_eq!(mine(&dir).haptics.profile, HapticProfile::Rotary);
+    assert_eq!(
+        mine(&dir).haptics.choice(GripKind::Throttle).profile,
+        HapticProfile::Rotary
+    );
 }
 
 #[test]
@@ -302,5 +305,53 @@ fn a_haptics_choice_the_user_made_is_theirs() {
 
     merge(&dir, "beta.021");
 
-    assert_eq!(mine(&dir).haptics.profile, HapticProfile::Off);
+    assert_eq!(
+        mine(&dir).haptics.choice(GripKind::Throttle).profile,
+        HapticProfile::Off
+    );
+}
+
+/// The throttle and the stick are each the user's or ours on their own.
+#[test]
+fn a_stick_the_user_chose_does_not_hold_back_the_throttle() {
+    let dir = scratch("haptics-stick");
+    let rotary = r#""haptics": { "profile": "rotary", "fixed_gear": true },"#;
+    let stick_off = r#""haptics": { "profile": "fixed-wing", "stick": { "profile": "off" } },"#;
+    lay(&dir, ("", OWN), (rotary, OWN), (stick_off, OWN));
+
+    merge(&dir, "beta.021");
+
+    let haptics = mine(&dir).haptics;
+    assert_eq!(
+        haptics.choice(GripKind::Throttle).profile,
+        HapticProfile::Rotary
+    );
+    assert_eq!(haptics.choice(GripKind::Stick).profile, HapticProfile::Off);
+    assert!(
+        haptics.fixed_gear,
+        "a fact about the aircraft, brought regardless"
+    );
+}
+
+/// A profile from before there were two choices plays its one on both, and is
+/// written back as it was.
+#[test]
+fn one_haptics_choice_is_both_grips() {
+    let parse = |h: &str| serde_json::from_str::<Haptics>(h).unwrap();
+    let mut h = parse(r#"{"profile":"custom","file":"mine.json"}"#);
+    assert_eq!(h.choice(GripKind::Stick), h.choice(GripKind::Throttle));
+    assert_eq!(
+        serde_json::to_string(&h).unwrap(),
+        r#"{"profile":"custom","file":"mine.json"}"#
+    );
+
+    // Moving the throttle leaves the stick playing what it did.
+    h.set(
+        GripKind::Throttle,
+        parse(r#"{"profile":"off"}"#)
+            .choice(GripKind::Throttle)
+            .clone(),
+    );
+    assert_eq!(h.choice(GripKind::Stick).file.as_deref(), Some("mine.json"));
+    assert_eq!(parse(&serde_json::to_string(&h).unwrap()), h);
 }

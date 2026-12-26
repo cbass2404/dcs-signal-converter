@@ -1,10 +1,11 @@
-# Throttle grip haptics
+# Grip haptics
 
-Some WinWing throttle grips have a vibration motor. SimAppPro drives it from
+Some WinWing throttle and stick grips have a vibration motor. SimAppPro drives it from
 how the aircraft is flying: gear in transit, touchdown, cannon, weapon
 release, speedbrakes, AoA and more. The converter drives it the same way, so
-SimAppPro is not needed at all (#193). It stays useful as an editor: a curve
-made or downloaded there can be pointed at. The motor command itself is in
+SimAppPro is not needed at all (#193). Profiles are edited in our own editor
+(#220), and one made or downloaded in SimAppPro can be imported. The motor
+command itself is in
 [PROTOCOL-WINCTRL.md](PROTOCOL-WINCTRL.md), under "Throttle grip motors".
 
 ## Flight data
@@ -14,13 +15,13 @@ optional script reads it from DCS's export functions. This is the one place
 the converter reads anything but DCS-BIOS, and only for users who install
 the script. Lamps and screens stay on DCS-BIOS.
 
-| What   | Where |
-|---|---|
-| Script | `Saved Games\DCS\Scripts\DSC-Haptics\dsc-haptics.lua`, from `tools/haptics` |
+| What       | Where                                                                                                                               |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Script     | `Saved Games\DCS\Scripts\DSC-Haptics\dsc-haptics.lua`, from `tools/haptics`                                                         |
 | Export.lua | its own line, `pcall(function() local lfs=require('lfs');dofile(lfs.writedir()..[[Scripts\DSC-Haptics\dsc-haptics.lua]]); end,nil)` |
-| Wire | one line of text per datagram, UDP to `127.0.0.1:16541` |
-| Rate | one line every 20 ms of sim time |
-| Test | `python tools/haptics_test.py`, under DCS's own Lua |
+| Wire       | one line of text per datagram, UDP to `127.0.0.1:16541`                                                                             |
+| Rate       | one line every 20 ms of sim time                                                                                                    |
+| Test       | `python tools/haptics_test.py`, under DCS's own Lua                                                                                 |
 
 **The installer offers it** as "Throttle grip vibration", beside the C-130J
 CNI-MU tool, on one page of optional DCS scripts. Ticked, setup copies
@@ -29,8 +30,8 @@ CNI-MU tool, on one page of optional DCS scripts. Ticked, setup copies
 opens `Export.lua`, for the reasons [SOURCES.md](SOURCES.md) gives. Unticked or
 uninstalled, the folder goes and the uninstaller shows the line to delete. The
 answer is kept as `HapticsTool` beside `CniTool`, so an update asks with it
-ticked. The folder is replaced whole on every install, so a custom curve file
-kept there would be lost; the editor's file picker can point anywhere else.
+ticked. The folder is replaced whole on every install, so nothing of the user's
+belongs in it; saved profiles are kept in the data folder (see "Editing").
 
 A line is the header, the format's version, the sim time, then `key=value`
 fields separated by single spaces:
@@ -39,19 +40,19 @@ fields separated by single spaces:
 dsc-haptics 1 t=812.340 tas=142.30 aoa=0.0840 vy=-2.10 ax=0.010 ay=1.020 az=-0.003 gear=1.000 rodl=0.200 rodr=0.250 rodn=0.100 sb=0.500 elev=0.100 elevon=-0.050 rudder=0.000 shells=510 stores=3
 ```
 
-| Key | From | As DCS gives it |
-|---|---|---|
-| `t` | `LoGetModelTime()` | seconds |
-| `tas` | `LoGetTrueAirSpeed()` | m/s |
-| `aoa` | `LoGetAngleOfAttack()` | degrees |
-| `vy` | `LoGetVerticalVelocity()` | m/s |
-| `ax` `ay` `az` | `LoGetAccelerationUnits()` | g |
-| `gear` | `LoGetMechInfo().gear.value` | 0 up to 1 down |
-| `rodl` `rodr` `rodn` | the gear struts' `rod` | compression, 0 in the air |
-| `sb` | `LoGetMechInfo().speedbrakes.value` | 0 to 1 |
-| `elev` `elevon` `rudder` | `controlsurfaces` elevator, eleron, rudder, left side | as SimAppPro reads them |
-| `shells` | `LoGetPayloadInfo().Cannon.shells` | rounds left |
-| `stores` | the `count` of every station, added up | stores left |
+| Key                      | From                                                  | As DCS gives it           |
+| ------------------------ | ----------------------------------------------------- | ------------------------- |
+| `t`                      | `LoGetModelTime()`                                    | seconds                   |
+| `tas`                    | `LoGetTrueAirSpeed()`                                 | m/s                       |
+| `aoa`                    | `LoGetAngleOfAttack()`                                | degrees                   |
+| `vy`                     | `LoGetVerticalVelocity()`                             | m/s                       |
+| `ax` `ay` `az`           | `LoGetAccelerationUnits()`                            | g                         |
+| `gear`                   | `LoGetMechInfo().gear.value`                          | 0 up to 1 down            |
+| `rodl` `rodr` `rodn`     | the gear struts' `rod`                                | compression, 0 in the air |
+| `sb`                     | `LoGetMechInfo().speedbrakes.value`                   | 0 to 1                    |
+| `elev` `elevon` `rudder` | `controlsurfaces` elevator, eleron, rudder, left side | as SimAppPro reads them   |
+| `shells`                 | `LoGetPayloadInfo().Cannon.shells`                    | rounds left               |
+| `stores`                 | the `count` of every station, added up                | stores left               |
 
 A field DCS does not give for this aircraft, or gives as NaN, is left out,
 never sent as 0: no cannon is not an empty cannon.
@@ -87,20 +88,20 @@ What each profile key reads and when it plays, from SimAppPro's
 terms of this script's fields. "×100" is SimAppPro's `scale`: the curve's
 `x` or `c` is the field times 100.
 
-| Key (`Leaf_…`) | Plays while / when | `x` | `c` |
-|---|---|---|---|
-| `gearInFlight` | `gear` > 0 | `gear` ×100 | `tas` |
-| `gearTouchGorund` (sic) | fires when any strut goes from 0 to not 0 | seconds since | - |
-| `fireCannonShells` | fires when `shells` drops and is not 0 | seconds since | - |
-| `payloadStations` | fires when the stores change (ours: `stores` changes) | seconds since | - |
-| `speedbrakes` | always | `sb` ×100 | `tas` |
-| `elevatorSurface`, `elevonSurface`, `rudderSurface` | always | `elev`, `elevon`, `rudder` ×100 | `tas` |
-| `xNormal…`, `yNormal…`, `zNormal…` `WithPayload` / `WithNoPayload` | `stores` > 0 / = 0 | `tas` | `ax`, `ay`, `az` |
-| `angleOfAttackWithPayload` / `…WithNoPayload` | `stores` > 0 / = 0 | `aoa` | `tas` |
-| `rateOfAngleOfAttack…` | `stores` > 0 / = 0 | AoA change per second | `tas` |
-| `trueAirSpeed` | always | `tas` | - |
-| `engineThrust` | always | `ax` | - |
-| `verticalVelocity` | always | `vy` | `tas` |
+| Key (`Leaf_…`)                                                     | Plays while / when                                    | `x`                             | `c`              |
+| ------------------------------------------------------------------ | ----------------------------------------------------- | ------------------------------- | ---------------- |
+| `gearInFlight`                                                     | `gear` > 0                                            | `gear` ×100                     | `tas`            |
+| `gearTouchGorund` (sic)                                            | fires when any strut goes from 0 to not 0             | seconds since                   | -                |
+| `fireCannonShells`                                                 | fires when `shells` drops and is not 0                | seconds since                   | -                |
+| `payloadStations`                                                  | fires when the stores change (ours: `stores` changes) | seconds since                   | -                |
+| `speedbrakes`                                                      | always                                                | `sb` ×100                       | `tas`            |
+| `elevatorSurface`, `elevonSurface`, `rudderSurface`                | always                                                | `elev`, `elevon`, `rudder` ×100 | `tas`            |
+| `xNormal…`, `yNormal…`, `zNormal…` `WithPayload` / `WithNoPayload` | `stores` > 0 / = 0                                    | `tas`                           | `ax`, `ay`, `az` |
+| `angleOfAttackWithPayload` / `…WithNoPayload`                      | `stores` > 0 / = 0                                    | `aoa`                           | `tas`            |
+| `rateOfAngleOfAttack…`                                             | `stores` > 0 / = 0                                    | AoA change per second           | `tas`            |
+| `trueAirSpeed`                                                     | always                                                | `tas`                           | -                |
+| `engineThrust`                                                     | always                                                | `ax`                            | -                |
+| `verticalVelocity`                                                 | always                                                | `vy`                            | `tas`            |
 
 - An effect plays only if `enable` is true in the profile.
 - **Continuous** effects (those with an `x` input) give 0 while their
@@ -127,10 +128,10 @@ profile in SimAppPro's shape, a curve with an input, so it is tuned the same
 way; SimAppPro does not know them, and a user's own SimAppPro profile simply
 lacks them.
 
-| Key | Plays while | `x` | Default |
-|---|---|---|---|
-| `Leaf_dscGearBuffet` | gear > 0 and every strut DCS gives at 0 (in the air) | `tas`, m/s | 0 below 30 m/s, 6 at 60, 15 from 150; texture 0.5 |
-| `Leaf_dscTurbulence` | always | `Indirect_dscTurbulence`, g | 0 below 0.03 g, 6 at 0.1, 14 at 0.25, 22 at 0.5, 25 from 1; texture 0.3 |
+| Key                  | Plays while                                          | `x`                         | Default                                                                 |
+| -------------------- | ---------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------- |
+| `Leaf_dscGearBuffet` | gear > 0 and every strut DCS gives at 0 (in the air) | `tas`, m/s                  | 0 below 30 m/s, 6 at 60, 15 from 150; texture 0.5                       |
+| `Leaf_dscTurbulence` | always                                               | `Indirect_dscTurbulence`, g | 0 below 0.03 g, 6 at 0.1, 14 at 0.25, 22 at 0.5, 25 from 1; texture 0.3 |
 
 - **Gear buffet** stops at touchdown, where the touchdown effect takes over,
   and never plays on the ground. With no strut data at all it does not play:
@@ -199,11 +200,11 @@ made-up curves (never WinWing's profiles) run through SimAppPro's module by
 SimAppPro errors or depends on an accident, the converter does the sane
 thing instead:
 
-| Case | SimAppPro | Converter |
-|---|---|---|
-| `x` past a multi-row curve's points, `c` past its rows | error; its loop then sends 0 | holds the end value |
-| multi-row points not in `x` order | depends on the order written | sorts by `x` |
-| a row of fewer than 5 points | an odd fit | the polynomial through every point |
+| Case                                                   | SimAppPro                    | Converter                          |
+| ------------------------------------------------------ | ---------------------------- | ---------------------------------- |
+| `x` past a multi-row curve's points, `c` past its rows | error; its loop then sends 0 | holds the end value                |
+| multi-row points not in `x` order                      | depends on the order written | sorts by `x`                       |
+| a row of fewer than 5 points                           | an odd fit                   | the polynomial through every point |
 
 **Triggered effects play flat.** Touchdown, cannon and weapon release start
 when their trigger fires and last `xMax - xMin` seconds, but SimAppPro's
@@ -237,47 +238,68 @@ Decided 2026-12-09:
   SimAppPro's. Decided 2026-12-09: not listed in THIRD_PARTY_NOTICES.md;
   curves are tuning values, not proprietary, and the file is now our own
   format.
-- **Custom: any profile file the user points at,** in SimAppPro's format.
-  Usually one they made or downloaded in SimAppPro, but any path works.
+- **Custom: a profile saved in the editor.** Until 2026-12-26 it was any file
+  the user pointed at, in SimAppPro's format. No longer offered, because a file
+  elsewhere cannot be saved over, reset, deleted or told fixed wing from rotary.
+  One chosen before still plays and still shows, until something else is chosen,
+  and **Import this file** makes it a saved profile.
 - **Two defaults, fixed wing and rotary.** Built 2026-12-09.
   `data/haptics/rotary.json` is the fixed-wing file with gear buffet's
   `enable` false and nothing else changed: most helicopters have fixed wheels
   that read as gear down all the time, which would hum through every flight.
-  The two are kept in step by hand; a change to one goes in both.
-- **One choice per aircraft profile, for every grip:** Fixed wing, Rotary,
-  Custom or Off, the profile's `haptics` field (CONFIG.md, "Grip
-  vibration"), **Grip vibration** in the throttle's section of the editor.
+  Decided 2026-12-26: they are tuned apart from here on, no longer kept in
+  step. Helicopters fly much slower, so how strong an effect should be at a
+  given speed differs between the two.
+- **Rotary comes with gear buffet and without.** Decided 2026-12-26:
+  `rotary-gear-buffet.json` is `rotary.json` with gear buffet's `enable` true,
+  the same layout and the same effects, for helicopters whose gear retracts. A
+  curve tuned in one is tuned in the other by hand.
+- **One choice for the throttle and one for the stick, per aircraft
+  profile:** Fixed wing, either Rotary, Custom or Off, the profile's `haptics` field
+  (CONFIG.md, "Grip vibration"), **Grip vibration** in the throttle's and the
+  stick's sections of the editor. Every throttle grip plays the throttle's.
   Off sends the motors nothing. A custom file that is gone or will not load
   plays fixed wing, said in the editor and in the haptics log. Decided
   2026-12-09: per profile rather than per grip, one control and one value
-  for the shipped presets; `haptics` is an object so a choice per grip can
-  be added beside it. The converter takes the active profile's choice every
+  for the shipped presets. Split in two 2026-12-26 (#220): the stick's is
+  `stick` beside the throttle's, written only where it differs, so an older
+  profile still plays its one choice on both. The converter takes the active profile's choice every
   pass, so a change saved in the editor is felt at once.
 - **Shown for every throttle with a motor part,** plugged in or not, like
   every panel's settings. The issue asked for detected grips only, but the
   editor cannot ask the throttle which grips answer without talking to a
   device the converter owns.
-- **What the shipped profiles choose.** Helicopters get Rotary, except the
-  Mi-24P and the Ka-50, whose gear retracts: they get Fixed wing, so gear
-  buffet tells their pilot the gear is still down. Everything else, and any
+- **What the shipped profiles choose.** Helicopters get Rotary without gear
+  buffet, except the Mi-24P and the Ka-50, whose gear retracts: they get the one
+  with it, which tells their pilot the gear is still down. They were on Fixed
+  wing until 2026-12-26, when the two kinds came to be offered apart. Everything else, and any
   aircraft without a shipped profile (a community mod), gets Fixed wing; the
   user can switch it.
+- **Fixed gear leaves gear buffet out of any profile.** Decided 2026-12-26:
+  the eight shipped profiles that choose Rotary without gear buffet also say
+  `fixed_gear`, as do the Christen Eagle II and the Edge 540, and the converter drops gear buffet for them whatever is chosen, so picking Fixed
+  wing or an edited profile cannot make it hum all flight. In the aircraft
+  profile rather than in the haptic profile, because it is true of the
+  aircraft whichever curves it plays.
 - **Any profile fits any aircraft and grip.** A profile names no aircraft or
   grip; its effects read the same flight data from every module. So a C-130J,
-  a community mod or an F-16D can use a curve made for the F-16C in
-  SimAppPro, which has no entry for them, without copying anything. The
-  converter reads the file each mission, so a change made in SimAppPro
-  reaches every profile that points at it.
+  a community mod or an F-16D can use one made for the F-16C, which SimAppPro
+  has no way to do. The converter reads the file again when it changes, so a
+  saved profile edited once reaches every aircraft that plays it.
 - **Read only.** Nothing of SimAppPro's is written, ever.
 
 Why two defaults and not one per aircraft: WinWing's stock profile is
 byte-identical in all 66 of its aircraft folders, the helicopters included,
 except the three P-47 variants (speedbrakes off). Effects an aircraft cannot
 produce never fire, so a Huey needs no file of its own. Gear buffet is the
-one effect that needs the split: fixed wheels look like gear left down.
+one effect that needed the split at first: fixed wheels look like gear left down.
+`fixed_gear` has since covered that, and the two stay for their speeds.
 
 Dropped:
 
+- **One default for every aircraft,** once `fixed_gear` left gear buffet the
+  only difference between the two and covered it. A helicopter's whole flight
+  is at speeds a jet barely flies at, so one set of curves cannot suit both.
 - **Reading SimAppPro's stock and Advanced profiles by aircraft name.** It
   ties the converter to SimAppPro being installed, its folders cover only 66
   official modules (113 of the aircraft our profiles cover have none, the
@@ -285,6 +307,10 @@ Dropped:
   `OH-58D CPG`).
 - **Copying a profile per unsupported aircraft.** Pointing at one file does
   the same with nothing to go stale.
+- **Retractable and static gear in place of fixed wing and rotary,** to put the
+  Ka-50 right. It would put the Ka-50 on the F-16's curves, and lose the tuning
+  for slower aircraft. Nor a tick for static gear beside the choice: two Rotaries
+  to pick from is less to explain.
 - **Gear buffet only once the gear has been seen moving this flight.**
   Generic and needs no second default, but it gives nothing on the first
   climb-out, and that is when buffet tells a pilot they forgot the gear.
@@ -294,13 +320,13 @@ Dropped:
 
 ### Where SimAppPro keeps its own
 
-For pointing at, under `%APPDATA%\SimAppPro\ShakeEffect`:
+For importing, under `%APPDATA%\SimAppPro\ShakeEffect`:
 
-| Folder | Holds |
-|---|---|
-| `default\DCS\<aircraft>\<grip>{00000000-...}` | WinWing's stock profile, one per aircraft and grip |
-| `files\<id>` | the user's library: each downloaded or saved profile, named by an id (`1700230966102`), no other name on disk |
-| `active\DCS\<aircraft>\<grip>{<instance guid>}` | the profile chosen for that aircraft and grip in Advanced mode, a copy of a library file |
+| Folder                                          | Holds                                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `default\DCS\<aircraft>\<grip>{00000000-...}`   | WinWing's stock profile, one per aircraft and grip                                                            |
+| `files\<id>`                                    | the user's library: each downloaded or saved profile, named by an id (`1700230966102`), no other name on disk |
+| `active\DCS\<aircraft>\<grip>{<instance guid>}` | the profile chosen for that aircraft and grip in Advanced mode, a copy of a library file                      |
 
 `<grip>` is the grip's SimAppPro name (`F15EX_HANDLE_L`); the guid in braces
 is the throttle's DirectInput instance guid, so a profile belongs to one
@@ -341,8 +367,10 @@ the curve played over its length rather than SimAppPro's flat pulse. The
 - **One step per line.** Each line is played as it arrives: the script
   already sends one per 20 ms of sim time, and a triggered curve moves with
   sim time, so it stops where it is in a pause. The value goes out only when
-  it changes. Every grip gets the same value: the choice is per aircraft,
-  not per grip.
+  it changes. The throttle's grips and the stick's are played apart, each by
+  its own profile, and a change to one leaves the other playing. Which a grip
+  is comes from `"grip"` beside its `"motor"` in the device data. A profile is
+  read only while a grip of its kind is plugged in.
 - **Stopping.** The motors go to 0 at the script's `stop` line, after 250 ms
   without a line (lines arrive every 22 ms; a pause or a menu stops them),
   and at exit, before the writers finish so the zero is not lost. A silence
@@ -350,10 +378,177 @@ the curve played over its length rather than SimAppPro's flat pulse. The
 - **No trigger on the first line.** With nothing to compare against, an
   aircraft that spawns on its wheels has not touched down. Sim time going
   backwards is a new mission, and starts afresh the same way.
-- **The profile is read again** when lines start coming, if the file has
-  changed since, so a curve changed between flights, or during a pause, is
-  felt next time without a restart. A file that cannot be read keeps the
-  curves already playing.
+- **A changed profile is played while flying.** The file is looked at every
+  half second, and one that has changed is read and played from the next line,
+  so a save in the editor is felt at once. One that will not load, or is gone,
+  leaves the curves already playing, said once in the haptics log, and is
+  played when it is mended. Only where nothing was playing yet, at an
+  aircraft's start, does a custom file that will not load play as fixed wing,
+  and it too takes over once it loads.
+
+## Editing
+
+**Edit**, beside **Grip vibration**, opens the chosen profile with a card for
+each effect (#220). `crates/dsc-haptics/src/document.rs` makes the changes.
+
+- **Max Strength** is the strongest the effect gets, 0 to 100. It is kept as
+  `dscStrength`, what the whole curve is multiplied by, apart from the points,
+  so turning an effect up and back down loses nothing. SimAppPro ignores it.
+- **Starts at** and **Full strength at**, in knots, for an effect that gets
+  stronger with speed, whether speed is its curve's `x` or picks between its
+  rows. The curve between is stretched or shifted to fit and keeps its shape,
+  and the range the input is held to moves with it.
+- **Advanced** shows the curve itself, as a graph of the strength it plays
+  (`shape.rs`), in knots, seconds and percent rather than DCS's units. Points
+  are dragged, added (before or after the one selected, or by a click on the line), deleted, or typed
+  exactly.
+  - **One line per row.** An effect with a condition has a curve for each speed
+    in its file, and the graph edits one while the others show faint. The format
+    gives them one shared `x`, so moving a point sideways, adding or deleting it
+    is done to all of them. Try plays the one chosen while the graph is open,
+    and the strongest while it is closed.
+  - **A smoothed curve turns straight at its first change.** A lone row plays as
+    a fitted polynomial that misses its own points, so a point dragged to 60
+    would not play 60. Its points start from what it played there, and the row
+    is written twice, which plays straight lines in SimAppPro too. Turning one
+    off, on or up leaves it smooth.
+  - **What is drawn is what plays,** so the strength is in the points,
+    `dscStrength` goes, and strength or speeds set after apply on top.
+  - **An effect that fires ends at its last point** once that point is moved,
+    which is how it is made longer or shorter.
+  - **The editor has no curve code.** It asks the converter's own after each
+    change, so the graph cannot disagree with the motor.
+- **Everything else in the file is kept:** keys nobody here knows, `dscTexture`,
+  the order, and numbers written as text.
+- **Name**, in the window's bar, is the profile's own, and **Save** renames one
+  saved here along with its other changes. Read only for a shipped one.
+- **Save as new** asks for a name before it writes, with a free one filled in, and
+  says in the same place if the name is taken.
+- **Which aircraft get it, and on which grips,** is asked once it is saved: only
+  the one open, or all that ship with the shipped profile it was made from. The
+  two Rotaries are apart here: one without gear buffet never reaches the Ka-50
+  or Mi-24P, which would lose it by accident.
+  - **Throttle and stick are both ticked** to start with, since most profiles are
+    for the aircraft rather than one grip. The one open takes it on the grips
+    ticked, even one that was off. Closed without an answer, it goes on the grip
+    it was opened from.
+  - **What an aircraft counts as** is how it ships, or for one the user made, what
+    it plays now.
+  - **Left alone:** any other aircraft that is off, and a grip not ticked. One playing a
+    profile somebody chose is changed, and the question names it first.
+  - **The others are written at once,** the choice and nothing else. The one
+    open is not: it may hold other changes nobody has saved.
+- **Only profiles of the aircraft's kind are offered**, in **Grip vibration** and
+  when one is deleted: fixed wing and rotary are tuned apart. What it plays now
+  always shows, both Rotaries are one kind, though the one with gear buffet is not
+  offered for fixed gear, one made from a file of the user's own is for either, and an aircraft the
+  user made is offered both, since nothing else says what it is.
+- **Delete profile**, for a saved one only, names the aircraft that play it on
+  either grip and asks what they play instead, the shipped one it was made from
+  unless another made for the same aircraft is picked. They are all moved first and the file goes last, so
+  if one cannot be written nothing is deleted.
+- **A saved profile** is `user-haptics\<id>.json` in the data folder, in the
+  shipped ones' format with `dscVersion`, `dscName` and `dscBase`, the shipped
+  profile it was made from, which **Reset** goes back to. An aircraft profile
+  names it by its id, which never changes, so a rename touches no aircraft.
+- **Never written over:** a shipped profile, but for a development checkout
+  (`env=dev`), where that is how they are tuned; a file outside the data
+  folder, SimAppPro's included; and one saved by a newer converter.
+- **Import Haptics**, on the profile list, copies in a profile made or
+  downloaded in SimAppPro, and only reads the file. It is there while a throttle
+  or stick with a motor is plugged in. Moved from beside **Edit** 2026-12-26: it
+  adds to the profiles every aircraft picks from, not to one aircraft.
+  - **The user says what it is for,** fixed wing or either rotary, because the
+    file does not; none is filled in, since a wrong one would go unnoticed. That
+    one is its base, so it is reset to and offered like any other.
+  - **Then whether every aircraft of that kind plays it,** or none yet, and on
+    which grips.
+  - **Effects it lacks are added from the base:** ours as the base has them,
+    since SimAppPro knows none, and any of SimAppPro's it is missing or has no
+    curve for (`"points": {}`, seen in a downloaded one's touchdown), turned
+    off. Nothing plays that did not, and every effect has a card. Any already in
+    the file are kept.
+  - **The name is asked,** and written in the copy as `dscName`. One in the file
+    is suggested first, then the file's own. SimAppPro writes neither: its
+    library's files are numbers with no extension and no name inside, nor
+    anywhere else on disk (looked for 2026-12-26), so the picker has no filter.
+  - **Checked before anything is asked** (`Document::check`), the one file picked
+    and no other: under 1 MB, JSON, at least one of SimAppPro's effects with a
+    curve, and every curve one that plays. Playing a file skips what it cannot
+    use, but a copy would keep the fault. An effect nobody here knows, from a
+    newer SimAppPro, is kept. All 1820 stock profiles of SimAppPro 1.17.19 pass.
+  - **A file in another shape** is refused with the reason and its path, and the
+    user is asked to send it in #help on Discord: most likely SimAppPro has
+    changed its format.
+  - **The picker opens in SimAppPro's library,** `ShakeEffect\files`.
+  - **A failed download is refused as one.** SimAppPro keeps the server's answer,
+    `{"errno":1000,"errmsg":...}`, under the profile's number.
+- **Export...**, for a saved one only, writes a copy as it was last saved.
+  **Import Haptics** fills in its name and what it is for, since the file says
+  both. Asked for 2026-12-26.
+- **Reset** on a card puts one effect back to the shipped profile it was made
+  from, and **Reset all** every one of them. Neither is written until **Save**.
+- **The two Rotaries are kept the same** but for gear buffet. In a development
+  checkout, saving one offers to make the other match. Fixed wing is left out:
+  its speeds are far from a helicopter's.
+- **Not said: how many aircraft a save changes.** Planned in #220 and dropped
+  2026-12-26. The dropdown shows what each plays, and Delete lists them.
+- **Fixed gear** has no gear buffet card, as the converter plays none.
+
+## Sharing
+
+Exporting an aircraft puts the haptic profiles it plays in the file with it
+(`editor/src-tauri/src/haptic_share.rs`), under `haptics`, by the id the aircraft
+names each with.
+
+- **Never a default.** Everyone has the shipped ones, so the aircraft only names
+  them. What it has chosen decides, not what is in the file: a saved copy of one
+  goes even if nothing in it was changed.
+- **A Custom file goes as a saved profile,** since its path means nothing on
+  another machine. One that is gone plays fixed wing here, and goes as that.
+- **An import writes over nothing.** Each comes in under a name shown in the
+  dialog, its own to start with. If that is taken the dialog says so, and
+  waits for another. **Import Haptics** does the same.
+  - Dropped 2026-12-26: comparing the curves, to use one already here that plays
+    the same, and to send an unchanged copy of a default as the default. Too much
+    can go wrong in comparing nested files, and a name is a check the user can
+    see. Importing the same aircraft twice therefore adds a second copy, under a
+    second name.
+- **One named but not in the file plays fixed wing.** Its id may be a different
+  profile here, and `my-fixed-wing` often would be.
+- **Merging leaves haptics alone,** as it does everything but lights and pages.
+
+## Try
+
+Each card in the editor's **Edit** window has a **Try** button that plays the
+effect on the throttle's or the stick's grips without flying, with changes not
+saved yet, and whether or not the profile turns it on (#220).
+
+The converter owns the grips, so the editor asks it, on the flight data's port,
+one line of text per datagram (`crates/dsc-haptics/src/trial.rs`):
+
+```
+dsc-try 1 throttle 140      the motor's strength, 0 to 255, every 20 ms
+dsc-try 1 throttle stop     back to whatever the flight plays
+dsc-try 1 ok                the answer, or no-grip
+```
+
+- **Strengths, not an effect's name.** The editor works the curve out, so one
+  not saved yet can be tried, and the converter needs to know nothing about it.
+- **The motor always stops.** At the editor's stop, after 250 ms without an
+  ask (an editor closed or crashed), after 10 seconds whatever is asked, and at
+  the converter's exit. Only a killed converter can leave one running, as in
+  flight.
+- **It plays in place of the flight,** on that kind of grip only, and the
+  flight carries on after.
+- **What is played** (`Preview` in `player.rs`): a triggered effect as it
+  fires, the cannon as a one second burst, since one round is over too soon to
+  judge. A continuous effect runs its input from one end of its range to the
+  other in 4 seconds, in the row that holds its strongest point.
+
+Dropped: a control message on the instance lock's port, 16539. The main loop
+reads it, which waits up to 40 ms at a time, and a motor needs the haptics
+thread's beat.
 
 ## Logs
 
@@ -361,9 +556,9 @@ Haptics keeps its own logs, out of `dcs-signal.log`, by that log's rules:
 this session's file and the one before it as `.bak`, and a cap past which
 the session rolls over into the same pair, so nothing grows without end.
 
-| File | Written by | Cap |
-|---|---|---|
-| `Saved Games\DCS\Logs\dsc-haptics.log` | the script: start, stop, each distinct error once; in debug mode, every field's changes too | 10 MB |
+| File                                              | Written by                                                                                                                                                                                                                                            | Cap   |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `Saved Games\DCS\Logs\dsc-haptics.log`            | the script: start, stop, each distinct error once; in debug mode, every field's changes too                                                                                                                                                           | 10 MB |
 | `dcs-signal-haptics.log`, beside `dcs-signal.log` | the converter: grips found and the throttle they are on, the profile and the effects it plays, lines starting and stopping, effects firing and the motor's value with the effect giving it (one line a second each, as the main log throttles gauges) | 10 MB |
 
 **Debug mode** is an empty file named `debug` in the script's folder,

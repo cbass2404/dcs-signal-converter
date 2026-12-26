@@ -134,7 +134,7 @@
       "led": "INST_PNL_Backlight",
       "conditions": [
         {
-          "source": "INSTR_LGHT_CTRL",
+          "source": "UVLAMP_LL_L",
           "on_when": {
             "scale": {
               "dimmest": 0,

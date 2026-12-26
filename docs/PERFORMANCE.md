@@ -1,31 +1,32 @@
 # Performance and install size
 
-The daemon was measured 2026-10-26, at 1.0.0-beta.016 in development, on an
+The daemon was measured 2026-12-26, on the 1.0.0-beta.021 release build, on an
 i9-12900KF with 64 GB, Windows 11, release builds from rustc 1.98.1, with
 nothing else open: no browser, no chat. Every figure is from the panels
 driven for real; the benchmark has no dry run, since writing to the panels
 costs more than deciding what to send and a dry run cannot see it. The editor
-figures are from 2026-09-18 and the install sizes from the 1.0.0-beta.002
-release.
+figures are from 2026-09-18 and the install sizes from the 1.0.0-beta.021
+preview build of 2026-12-15.
 
 ## Summary
 
-- The daemon uses about 62 MB of private memory and about 1.0 to 1.25% of
-  one core in flight, 0.4% deciding what to send and the rest writing to
-  the panels and reading their keys. Waiting for DCS it uses about 0.15%.
+- The daemon uses about 70 MB of private memory and about 1.3% of one core
+  in flight, 0.4% deciding what to send and the rest mostly writing to the
+  panels and reading their keys. Waiting for DCS it uses about 0.2%.
   Under a stream far heavier than DCS produces, every lamp and screen
-  changing every frame, it uses 4.1%. On an i5-12400F, the most common
+  changing every frame, it uses 4.5%. On an i5-12400F, the most common
   gaming CPU, expect about 1.2 times these figures (estimated, see
   [Other CPUs](#other-cpus)).
 - The editor uses about 165 MB, almost all of it WebView2. It uses no CPU while
   idle.
-- The installer is 3.5 MB. Installed, the program comes to 16 MB, and the
-  catalogue it builds on first run adds about 11 MB.
+- The installer is 5.4 MB. Installed, the program comes to 27 MB, and the
+  catalogue it builds on first run adds about 10 MB.
 
 ## The daemon
 
 `dcs-signal run` with the A-10C II profile, against a synthetic DCS-BIOS
-stream, with every panel connected and driven. Each scenario was measured
+stream, with every panel connected and driven but the Total Controls MPDs
+(see the beta.017 row of [Release runs](#release-runs)). Each scenario was measured
 for 60 seconds, after 3 seconds of warmup that absorb the startup and
 module-load flood, in one pass. Peaks are the busiest 1-second sample.
 
@@ -36,29 +37,30 @@ for the average user, and every release is measured with it.
 
 | Scenario | Frames/s | CPU avg | CPU peak | Working set | Private |
 |---|---|---|---|---|---|
-| idle | 0 | 0.14% | 0.17% | 69.3 MB | 61.9 MB |
-| typical | 30 | 1.02% | 2.53% | 69.8 MB | 62.4 MB |
-| stress | 60 | 4.11% | 4.72% | 70.0 MB | 62.4 MB |
+| idle | 0 | 0.23% | 0.30% | 83.3 MB | 70.2 MB |
+| typical | 30 | 1.26% | 3.36% | 84.2 MB | 71.0 MB |
+| stress | 60 | 4.48% | 5.16% | 84.1 MB | 70.6 MB |
 
 Where the CPU goes, by thread, same pass:
 
 | Scenario | Main loop | Panel writers | Page key readers | Windows' threads |
 |---|---|---|---|---|
-| idle | 0.14% | 0% | 0% | 0% |
-| typical | 0.38% | 0.38% | 0.26% | 0% |
-| stress | 1.17% | 2.04% | 0.90% | 0% |
+| idle | 0.14% | 0% | 0% | 0.09% |
+| typical | 0.37% | 0.53% | 0.27% | 0.09% |
+| stress | 1.19% | 2.60% | 0.61% | 0.09% |
 
-Typical moves more between passes than the others: a second pass the same
-day read 1.25%, with the main loop at 0.47%, the writers at 0.42% and the
-key readers at 0.36%. Take typical as 1.0 to 1.25%.
+Typical moves more between passes than the others: on beta.016 two passes
+the same day read 1.02% and 1.25%, and that same build read 1.67% on another
+day. A difference of a few tenths between releases is not a change unless
+both were run back to back.
 
 ### The most data-intensive profile
 
 The Mosquito FB Mk VI reads the most: four MCDU pages and a UFC and DED
 page, all built from its readings, so nearly every gauge it has is on a
-screen. Measured once, 2026-10-26, on the same build and machine as the
-A-10C II above, to show that more pages and more readings do not cost
-noticeably more. Not repeated each release.
+screen. Measured once, 2026-10-26, on beta.016 back to back with the
+A-10C II, to show that more pages and more readings do not cost
+noticeably more. Not repeated each release, so both columns are beta.016's.
 
 | Scenario | A-10C II | Mosquito | Mosquito main loop | Mosquito private |
 |---|---|---|---|---|
@@ -196,38 +198,47 @@ profiles and nothing that runs per frame.
   from 0.4 reports a second to 37 and the PTO2 from 95 to 149. The main
   loop and the key readers are unchanged. In flight the knob sits still.
 
-What each panel was sent, per second, on beta.016. Busy is the share of
+What each panel was sent, per second, on beta.021. Busy is the share of
 each second its writer spent blocked on USB, which holds up nothing else:
 
 | Panel | Typical | Busy | Stress | Busy |
 |---|---|---|---|---|
-| MCDU Captain | 192 reports | 19% | 428 reports | 43% |
-| ViperAce ICP | 19 reports | 1.9% | 245 reports | 25% |
-| PTO2 | 7.4 reports | 0.8% | 149 reports | 15% |
-| Orion Rudder Pedals | 2.8 reports | 0.3% | 55 reports | 6% |
-| CarrierAce UFC | 2.3 reports | 0.2% | 37 reports | 4% |
-| Orion Throttle | 1.9 reports | 0.2% | 35 reports | 4% |
+| MCDU Captain | 99 reports | 10% | 281 reports | 28% |
+| ViperAce ICP | 17 reports | 1.7% | 239 reports | 24% |
+| PTO2 | 6.6 reports | 0.7% | 146 reports | 15% |
+| Orion Rudder Pedals | 2.5 reports | 0.3% | 54 reports | 6% |
+| CarrierAce UFC | 2.1 reports | 0.2% | 37 reports | 4% |
+| VIRPIL Rotor TCS Plus | 0.6 reports | 0.1% | 12 reports | 2% |
+| HSS sketch board | 1.8 reports | 0% | 19 reports | 0.2% |
+| Orion Throttle | 1.4 reports | 0.2% | 34 reports | 4% |
 
 - **The MCDU costs most because a text screen is always sent whole**, 16
-  reports. Under stress it paints about 24 screens a second against a cap
-  of 25.
+  reports for plain characters.
+- **It was sent about twice that until beta.021.** Every paint declared the
+  screen's layout again before the text (#204). Now the layout goes only when
+  it changes: on beta.016 the MCDU took 192 reports a second at typical and
+  428 under stress.
 - **A panel that falls behind skips to the latest.** Its mailbox keeps only
-  the newest of each lamp and screen, and about 7 MCDU screens a second
+  the newest of each lamp and screen, and about 4 MCDU screens a second
   under stress were replaced by a newer one before they went. The MCDU is
   ready again 40 ms after its last screen finished; a paint that comes
   sooner waits in the mailbox, and the panel's lamps do not wait for it.
 
 **Real flight matches typical.** Two minutes in the Mosquito on beta.004,
 from the log's status lines: the MCDU took 185 to 207 reports a second,
-about 12 screens, against typical's 185, with its writer busy 18 to 21% of
+against typical's 185 then, with its writer busy 18 to 21% of
 each second. The longest main loop pass was 2 ms, aircraft load included,
 so the 94 ms pass under stress belongs to that scenario and not to flying.
 
-**Memory is up about 7 MB since beta.011**, 54.9 MB private at idle
-then and 61.9 MB on beta.016, over five releases that added profiles and
+**Memory is up about 8 MB since beta.016**, 61.9 MB private at idle then
+and 70.2 MB on beta.021. Most of it came in beta.019, with the airliner
+devices and their rows in every profile (see its row below).
+
+**Memory went up about 7 MB from beta.011 to beta.016**, 54.9 MB private at idle
+then and 61.9 MB, over five releases that added profiles and
 the DSC board support. Not profiled.
 
-**Memory is up about 11 MB since beta.005, almost all of it in
+**Memory went up about 16 MB from beta.005 to beta.008, most of it in
 beta.006.** Idle passes of each release, back to back on 2026-10-04, read
 29.1 MB private for beta.005, 40.0 MB for beta.006, 42.2 MB for beta.007
 and 44.8 MB for beta.008. beta.006 added switch pieces, stored signals and
@@ -279,6 +290,7 @@ other.
 | beta.018 | not run | not run | not run | not run | not run | not measured | Skipped: the panels were packed for a move, and only the HSS sketch board, which arrived that day, was to hand. beta.019 is compared with beta.017; a spike there would rerun beta.017 for a fresh baseline, then beta.018 to place it |
 | beta.019 | 2026-12-08 | 0.13% | 1.77% | 5.87% | 68.4 MB | not measured | No notable change. beta.017 rebuilt and run back to back the same day read 0.11%, 1.78% and 5.35%, with 62.5 MB, its own row's memory to 0.3 MB. Stress up about 0.5%, in the panel writers (3.49% against 3.12%): this run also drives the VIRPIL grip and the HSS sketch board, which beta.017 does not know. Memory up 6 MB, 5.6 MB of it before any device is opened: a dry run of each build read 60.7 and 66.3 MB, so it is the airliner devices, their rows in every profile and the new code, not driving the two new devices. The longest pass was 165 ms in stress, and beta.017's same-day run 157 and 158 ms, so it predates this release (#190) |
 | beta.020 | 2026-12-09 | 0.23% | 1.97% | 5.91% | 71.3 MB | not measured | No notable change in flight. Idle up 0.1%: the haptics thread, which runs whenever a throttle grip with a motor is fitted, even with no flight data or Grip vibration off, and wakes every 20 ms to check for data (0.07% at idle). beta.019 rebuilt and run back to back the same day read 0.14%, 1.92% and 5.48%, with 68.0 MB; its stress is lower because, run from its own worktree, it drove neither the VIRPIL grip nor the HSS sketch board (writers 3.11% against 3.54%). Both builds read about 1% fewer datagrams than were sent (beta.020 1,872 of 1,892 at typical, beta.019 1,880), so that predates this release. Memory up 3 MB |
+| beta.021 | 2026-12-26 | 0.23% | 1.26% | 4.48% | 70.2 MB | not measured | No regression. The MCDU is sent about half of what it was, 99 reports a second at typical against beta.016's 192, since its layout goes only when it changes (#204). Typical and stress read lower than beta.020's 1.97% and 5.91%, which that fits, but beta.020 was not rebuilt and run the same day, so how much is the machine is not known. The haptics thread now checks its profile file for changes every half second, with no change at idle. Longest pass 25 ms at typical and 6 ms in stress, so the 160 ms pass (#190) did not show. 1,864 of 1,892 datagrams read at typical, about as beta.020. No joystick with a grip motor was connected |
 
 - **beta.005's two memory figures differ** because the first is a
   development build before release, and the second is the release build.
@@ -321,9 +333,9 @@ Estimated, not measured: the only machine measured is the i9-12900KF above.
 
 | Scenario | i9-12900KF, measured | i5-12400F, estimated |
 |---|---|---|
-| idle | 0.14% | about 0.2% |
-| typical | 1.02 to 1.25% | about 1.2 to 1.5% |
-| stress | 4.11% | about 4.9% |
+| idle | 0.23% | about 0.3% |
+| typical | 1.26% | about 1.5% |
+| stress | 4.48% | about 5.4% |
 
 - **How.** The daemon's threads each do a little, on whichever core is
   free, and none comes near filling one, so what it costs follows how fast a
@@ -361,16 +373,18 @@ does not depend on what the editor does.
 
 ## Install size
 
-From the 1.0.0-beta.002 release, installed per user.
+From the 1.0.0-beta.021 preview build of 2026-12-15 (1cce8af), installed per
+user.
 
 | Part | Size |
 |---|---|
-| The installer, `DCS-Signal-Converter-1.0.0-beta.002-setup.exe` | 3.5 MB |
-| `DCS Signal Converter.exe`, the editor with its frontend embedded | 12.6 MB |
-| `dcs-signal.exe`, the daemon | 3.4 MB |
-| `data`: devices, displays, MCDU fonts, defaults and their snapshot | 2.0 MB |
-| **Installed, `%LOCALAPPDATA%\DCS Signal Converter`** | **about 16 MB** |
-| The catalogue, built on first run in `Saved Games\DCS Signal Converter` | about 11 MB |
+| The installer | 5.4 MB |
+| `DCS Signal Converter.exe`, the editor with its frontend embedded | 14.9 MB |
+| `dcs-signal.exe`, the daemon | 7.0 MB |
+| `data`: devices, displays, MCDU fonts, haptics, default profiles and pages | 4.1 MB |
+| The optional DCS scripts, the hook and the uninstaller | 0.5 MB |
+| **Installed, `%LOCALAPPDATA%\DCS Signal Converter`** | **about 27 MB** |
+| The catalogue, built on first run in `Saved Games\DCS Signal Converter` | about 10 MB |
 
 - **The catalogue is not shipped.** It is generated from the DCS-BIOS
   installed on each machine, so it holds exactly the outputs that release has

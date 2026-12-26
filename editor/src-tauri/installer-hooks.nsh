@@ -489,6 +489,7 @@ FunctionEnd
       RMDir /r "$DscDataDir\profiles"
       RMDir /r "$DscDataDir\pages"
       RMDir /r "$DscDataDir\user-devices"
+      RMDir /r "$DscDataDir\user-haptics"
       Delete "$DscDataDir\settings.json"
       DeleteRegKey HKCU "${DSC_KEY}"
     ${EndIf}

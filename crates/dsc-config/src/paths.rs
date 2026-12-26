@@ -39,6 +39,9 @@ pub const DEVICES: &str = "devices";
 /// files are written to. Never shipped, so an update leaves it alone.
 pub const USER_DEVICES: &str = "user-devices";
 
+/// The folder of haptic profiles the user has saved, beside the profiles.
+pub const USER_HAPTICS: &str = "user-haptics";
+
 /// The file a checkout uses to say it is being developed in, beside `data`.
 /// Untracked, so it is one developer's choice and never something that ships.
 pub const DEV_FILE: &str = ".env";
@@ -69,6 +72,9 @@ pub struct Paths {
     pub displays: PathBuf,
     /// Shipped haptic profiles for the throttle grips' motors. Read-only.
     pub haptics: PathBuf,
+    /// Haptic profiles the user has saved. Written by the editor; absent until
+    /// the first is.
+    pub user_haptics: PathBuf,
     /// What the shipped defaults read that only the DCS-BIOS nightly has.
     /// Built at release; absent in a checkout that has not generated one.
     pub nightly_only: PathBuf,
@@ -179,6 +185,7 @@ impl Paths {
             user_devices: root.join(USER_DEVICES),
             displays: root.join("displays"),
             haptics: root.join("haptics"),
+            user_haptics: root.join(USER_HAPTICS),
             nightly_only: root.join("nightly-only.json"),
             catalogue: root.join("catalogue"),
             profiles: Profiles::new(root.join("defaults"), root.join("defaults")),
@@ -187,13 +194,15 @@ impl Paths {
         }
     }
 
-    fn in_one(layout: Layout, root: PathBuf) -> Self {
+    /// Everything in one folder, for [`resolve`](Self::resolve) and for tests.
+    pub fn in_one(layout: Layout, root: PathBuf) -> Self {
         Paths {
             layout,
             devices: root.join(DEVICES),
             user_devices: root.join(USER_DEVICES),
             displays: root.join("displays"),
             haptics: root.join("haptics"),
+            user_haptics: root.join(USER_HAPTICS),
             nightly_only: root.join("nightly-only.json"),
             catalogue: root.join("catalogue"),
             profiles: Profiles::new(root.join("defaults"), root.join("profiles")),
@@ -210,6 +219,7 @@ impl Paths {
             user_devices: writable.join(USER_DEVICES),
             displays: shipped.join("displays"),
             haptics: shipped.join("haptics"),
+            user_haptics: writable.join(USER_HAPTICS),
             nightly_only: shipped.join("nightly-only.json"),
             catalogue: writable.join("catalogue"),
             profiles: Profiles::new(shipped.join("defaults"), writable.join("profiles")),
@@ -466,6 +476,11 @@ mod tests {
         assert_eq!(
             p.user_devices,
             Path::new("D:/sg/DCS Signal Converter/user-devices")
+        );
+        assert_eq!(p.haptics, Path::new("C:/app/data/haptics"));
+        assert_eq!(
+            p.user_haptics,
+            Path::new("D:/sg/DCS Signal Converter/user-haptics")
         );
         assert_eq!(p.profiles.defaults, Path::new("C:/app/data/defaults"));
         assert_eq!(

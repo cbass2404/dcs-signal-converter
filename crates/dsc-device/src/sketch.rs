@@ -298,6 +298,7 @@ pub fn spec(name: &str, place: SerialPlace, outputs: &[Output]) -> Result<Device
             leds,
             display: None,
             motor: None,
+            grip: Default::default(),
         }],
         buttons: Vec::new(),
         page_keys: Vec::new(),

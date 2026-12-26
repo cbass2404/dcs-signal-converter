@@ -17,6 +17,18 @@ import type {
   ExportPage,
   Findings,
   FontGlyphs,
+  GripKind,
+  HapticChoice,
+  HapticEdit,
+  HapticEdits,
+  HapticEffect,
+  HapticFamily,
+  HapticImport,
+  HapticKind,
+  HapticOpened,
+  HapticSaved,
+  HapticTake,
+  HapticUser,
   ImportPreview,
   LearnReport,
   MergeParts,
@@ -25,8 +37,8 @@ import type {
   MergeSource,
   ModuleChoice,
   Page,
-  PageTake,
   PagesView,
+  PageTake,
   Profile,
   ProfileSummary,
   RuleCell,
@@ -229,10 +241,69 @@ export const exportProfile = (file: string, also: string[]) =>
   invoke<string | null>("export_profile", { file, also });
 /** Every page on a profile's module, for choosing which go with an export. */
 export const exportPages = (file: string) => invoke<ExportPage[]>("export_pages", { file });
-/** Asks for a haptic profile and checks it plays. Null if the dialog was cancelled. */
-export const hapticsPick = () => invoke<string | null>("haptics_pick");
-/** Why the haptic profile at `path` will not play, or null if it will. */
-export const hapticsProblem = (path: string) => invoke<string | null>("haptics_problem", { path });
+/**
+ * Checks the haptic profile at `path`, or asks for one, and suggests a name.
+ * Null if the dialog was cancelled.
+ */
+export const hapticsImportPick = (path: string | null) =>
+  invoke<HapticImport | null>("haptics_import_pick", { path });
+/**
+ * Copies it in as a saved profile, with the effects SimAppPro does not have
+ * taken from the shipped one it is for. Returns its id.
+ */
+export const hapticsImport = (path: string, name: string, base: HapticChoice["profile"]) =>
+  invoke<string>("haptics_import", { path, name, base });
+/** Makes the other Rotary the same as this one but for gear buffet. Development only. */
+export const hapticsMatch = (choice: HapticChoice) => invoke<void>("haptics_match", { choice });
+/** Writes a saved one where the user chooses, and returns where. Null if cancelled. */
+export const hapticsExport = (id: string) => invoke<string | null>("haptics_export", { id });
+/** Why a custom haptic profile will not play, or null if it will. */
+export const hapticsProblem = (choice: HapticChoice) =>
+  invoke<string | null>("haptics_problem", { choice });
+/** The haptic profiles saved here, by name. */
+export const hapticsSaved = () => invoke<HapticSaved[]>("haptics_saved");
+/** Open the profile chosen, without gear buffet for an aircraft with fixed gear. */
+export const hapticsOpen = (choice: HapticChoice, fixedGear: boolean) =>
+  invoke<HapticOpened>("haptics_open", { choice, fixedGear });
+/** One effect as `edit` leaves it, not saved, for its card. */
+export const hapticsEffect = (choice: HapticChoice, edit: HapticEdit, key: string) =>
+  invoke<HapticEffect>("haptics_effect", { choice, edit, key });
+/**
+ * Write the changes over the profile chosen, and `name` if it has a new one. A
+ * running converter plays them at once.
+ */
+export const hapticsSave = (choice: HapticChoice, edits: HapticEdits, name: string | null) =>
+  invoke<void>("haptics_save", { choice, edits, name });
+/** Save the profile chosen, with the changes, under a new name. Returns its id. */
+export const hapticsSaveAs = (choice: HapticChoice, edits: HapticEdits, name: string) =>
+  invoke<string>("haptics_save_as", { choice, edits, name });
+/** Whether an aircraft is fixed wing or rotary. Null for one that ships as neither. */
+export const hapticsKind = (grip: GripKind, file: string) =>
+  invoke<HapticKind | null>("haptics_kind", { grip, file });
+/** The other aircraft a profile suits, by the shipped one it was made from. */
+export const hapticsFamily = (choice: HapticChoice, grip: GripKind, file: string) =>
+  invoke<HapticFamily>("haptics_family", { choice, grip, file });
+/** Have those aircraft play it, saved at once. Returns any that could not be, and why. */
+export const hapticsGive = (choice: HapticChoice, grip: GripKind, files: string[]) =>
+  invoke<string[]>("haptics_give", { choice, grip, files });
+/** The aircraft that play a saved profile, on the throttle, the stick or both. */
+export const hapticsUsers = (id: string) => invoke<HapticUser[]>("haptics_users", { id });
+/** Delete a saved profile, once every aircraft playing it plays `replacement`. */
+export const hapticsDelete = (id: string, replacement: HapticChoice) =>
+  invoke<void>("haptics_delete", { id, replacement });
+/**
+ * Play one effect, with changes not saved yet, on the throttle's or the
+ * stick's grips. Resolves when it is over or stopped; anything already playing
+ * stops first. `line` is which of its curves, or null for its strongest.
+ */
+export const hapticsTry = (
+  choice: HapticChoice,
+  edits: HapticEdits,
+  key: string,
+  line: number | null,
+  grip: GripKind,
+) => invoke<void>("haptics_try", { choice, edits, key, line, grip });
+export const hapticsTryStop = () => invoke<void>("haptics_try_stop");
 /** Asks for a file and checks it. Null if the dialog was cancelled; refused if it would not load. */
 export const importPick = () => invoke<ImportPreview | null>("import_pick");
 /**
@@ -246,7 +317,8 @@ export const importProfile = (
   aircraft: string[],
   remove: string[],
   pages: PageTake[],
-) => invoke<string>("import_profile", { path, name, aircraft, delete: remove, pages });
+  haptics: HapticTake[],
+) => invoke<string>("import_profile", { path, name, aircraft, delete: remove, pages, haptics });
 
 /** What the profile in `file` could give another on its module. */
 export const mergeParts = (file: string) => invoke<MergeParts>("merge_parts", { file });

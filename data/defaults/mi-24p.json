@@ -8,6 +8,9 @@
   ],
   "module": "Mi-24P",
   "font": "../mcdu/f14bu-font-21x31.json",
+  "haptics": {
+    "profile": "rotary-gear-buffet"
+  },
   "bindings": [
     {
       "device": "AGP_32",
@@ -174,7 +177,7 @@
           ]
         }
       ],
-      "on": 175
+      "on": 255
     },
     {
       "device": "CarrierAce_MFD_L",

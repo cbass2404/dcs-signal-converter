@@ -45,6 +45,9 @@ unless this says what moved.
 
 ### Fixed
 
+- **Lit line along the bottom of the ICP's DED.** The screen's last row of
+  pixels was never cleared, so it could stay lit as a thin line under the
+  page. It is now cleared with the rest of the screen.
 - **Less traffic to the MCDU screen.** Every repaint of an MCDU page sent
   the screen's layout again before the text, about doubling what went to the
   panel. It is now sent only when the layout changes, such as switching

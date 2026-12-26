@@ -643,30 +643,24 @@ impl Display {
                 g.columns, g.cell_width, g.width
             )));
         }
-        // The last line may hang off the bottom of the buffer. The DED does:
-        // five 13 row lines on a 64 row screen, so line 5 has no bottom row.
-        // That row is margin, so it is dropped rather than refused, as long as
-        // everything a character can light is still on the screen.
+        // Every row of every line, margins included. A row left out is never
+        // cleared, and whatever was lit in it stays on the glass.
         let bits = (self.buffer_bytes * 8).min(usize::from(u16::MAX) + 1);
-        let lowest = (g.rows - 1) * g.cell_height + g.inverse_rows[1].max(g.ink_top);
-        if (lowest + 1) * g.width > bits {
+        let height = g.rows * g.cell_height;
+        if height * g.width > bits {
             return Err(bad(format!(
-                "row {lowest} of the grid is past the end of a {bits} bit buffer"
+                "{height} rows of {} pixels do not fit in a {bits} bit buffer",
+                g.width
             )));
         }
         if self.cells.is_empty() {
             for row in 0..g.rows {
                 for col in 0..g.columns {
-                    // Row by row, so a clipped cell loses only its last slots
-                    // and every slot a glyph names still means the same pixel.
                     let mut segments = Vec::with_capacity(slots);
-                    'rows: for y in 0..g.cell_height {
+                    for y in 0..g.cell_height {
                         for x in 0..g.cell_width {
                             let pixel =
                                 (row * g.cell_height + y) * g.width + col * g.cell_width + x;
-                            if pixel >= bits {
-                                break 'rows;
-                            }
                             segments.push(pixel as u16);
                         }
                     }

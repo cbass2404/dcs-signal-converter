@@ -9,7 +9,9 @@ use dsc_config::{Catalogue, DeviceInventory, DisplayCatalogue, Profile, Screen, 
 use dsc_engine::{Batch, Engine, LcdWrite};
 
 const ICP: u32 = 0xbf06;
-const SCREEN_BYTES: usize = 1600;
+/// 65 rows of 25 bytes. The last is margin, but the glass has it, so a first
+/// paint that stops short leaves whatever was lit there (#218).
+const SCREEN_BYTES: usize = 1625;
 
 fn r(p: &str) -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(p)

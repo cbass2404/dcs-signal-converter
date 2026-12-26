@@ -240,25 +240,29 @@
           "part_id": 48897,
           "name": "F15EX HANDLE L",
           "leds": [],
-          "motor": 0
+          "motor": 0,
+          "grip": "throttle"
         },
         {
           "part_id": 48898,
           "name": "F15EX HANDLE R",
           "leds": [],
-          "motor": 0
+          "motor": 0,
+          "grip": "throttle"
         },
         {
           "part_id": 48899,
           "name": "F15 HANDLE R",
           "leds": [],
-          "motor": 0
+          "motor": 0,
+          "grip": "throttle"
         },
         {
           "part_id": 47461,
           "name": "ViperAce Throttle Grip Metal 2",
           "leds": [],
-          "motor": 17
+          "motor": 17,
+          "grip": "throttle"
         }
       ],
       "_notes": [
@@ -299,7 +303,8 @@
           "part_id": 48647,
           "name": "F16 JGRIP",
           "leds": [],
-          "motor": 0
+          "motor": 0,
+          "grip": "stick"
         }
       ],
       "_notes": [

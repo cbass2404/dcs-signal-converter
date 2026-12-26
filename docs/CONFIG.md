@@ -50,9 +50,7 @@ Aircraft: AH-64D_BLK_II                              Devices: PTO2, Orion II
     {
       "device": "Orion_Throttle_Base_II",
       "led": "A/G",
-      "conditions": [
-        { "source": "PLT_GROUND_OVERRIDE_BTN", "on_when": { "equals": 1 } },
-      ],
+      "conditions": [{ "source": "PLT_GROUND_OVERRIDE_BTN", "on_when": { "equals": 1 } }],
       "on": 255,
       "off": 0,
     },
@@ -221,9 +219,7 @@ resolves a zero source to zero, and a binding that resolves to zero takes its
 {
   "device": "TAKEOFF_PLANEL_2",
   "led": "FLAG",
-  "conditions": [
-    { "source": "LCP_CONSOLE", "on_when": { "scale": [0, 65535] } },
-  ],
+  "conditions": [{ "source": "LCP_CONSOLE", "on_when": { "scale": [0, 65535] } }],
   "off": 255,
 }
 ```
@@ -340,11 +336,13 @@ for every lamp lit by it. A lamp lit by a stored signal flashes as the signal
 says and its own `blink` is set aside.
 
 ```jsonc
-{ "led": "HOOK",
+{
+  "led": "HOOK",
   "any_of": [
-    { "conditions": [ { "source": "LAMP_TEST", "on_when": { "equals": 1 } } ] },
-    { "conditions": [ { "source": "HOOK_WARN", "on_when": { "equals": 1 } } ],
-      "blink": "fast" } ] }
+    { "conditions": [{ "source": "LAMP_TEST", "on_when": { "equals": 1 } }] },
+    { "conditions": [{ "source": "HOOK_WARN", "on_when": { "equals": 1 } }], "blink": "fast" },
+  ],
+}
 ```
 
 `"slow"` is twice a second and `"fast"` three times, each lit for exactly the
@@ -372,12 +370,17 @@ VIRPIL light shows each channel at one of four levels (`00`, `40`, `80`,
 `FF`), and anything between goes to the nearest.
 
 ```jsonc
-{ "device": "Control_Panel", "led": "Gear_Button",
+{
+  "device": "Control_Panel",
+  "led": "Gear_Button",
   "any_of": [
-    { "conditions": [ { "source": "MASTER_CAUTION", "on_when": { "equals": 1 } } ],
-      "colour": "FF0000" },
-    { "conditions": [ { "source": "GEAR_DOWN", "on_when": { "equals": 1 } } ],
-      "colour": "00FF00" } ] }
+    {
+      "conditions": [{ "source": "MASTER_CAUTION", "on_when": { "equals": 1 } }],
+      "colour": "FF0000",
+    },
+    { "conditions": [{ "source": "GEAR_DOWN", "on_when": { "equals": 1 } }], "colour": "00FF00" },
+  ],
+}
 ```
 
 - **Which colour shows.** The block that lights the lamp gives the colour:
@@ -648,13 +651,13 @@ shipped default as it was last seeded or merged into that file, kept in
 correct only while it still matches the base exactly. Five cases, keyed on
 device, display and cells:
 
-| In the profile | Base | Now | What happens |
-| --- | --- | --- | --- |
-| matches what shipped | yes | yes | takes the new one |
-| matches what shipped | yes | no | taken out |
-| changed | yes | either | left alone, it is theirs |
-| missing | no | yes | added, it is new |
-| missing | yes | yes | stays missing, they deleted it |
+| In the profile       | Base | Now    | What happens                   |
+| -------------------- | ---- | ------ | ------------------------------ |
+| matches what shipped | yes  | yes    | takes the new one              |
+| matches what shipped | yes  | no     | taken out                      |
+| changed              | yes  | either | left alone, it is theirs       |
+| missing              | no   | yes    | added, it is new               |
+| missing              | yes  | yes    | stays missing, they deleted it |
 
 The last row is why a snapshot is needed rather than a flag. Deleting a field
 used to be undone on the next start, because "deleted" and "never had it" were
@@ -731,10 +734,10 @@ on the ICP's radio lines), and the answer is a shipped profile each. The
 aircraft list is reconciled against the profile's base once per version,
 like a field:
 
-| The profile's aircraft | What happens |
-| --- | --- |
-| as the base has them | an aircraft moved to another shipped default is dropped; one added is taken on if nothing else flies it |
-| changed | left alone, and the update log names what the release moved |
+| The profile's aircraft | What happens                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| as the base has them   | an aircraft moved to another shipped default is dropped; one added is taken on if nothing else flies it |
+| changed                | left alone, and the update log names what the release moved                                             |
 
 An aircraft the last release listed and no default lists now is kept, since
 dropping it would leave it with no profile. Seeding runs before this, while
@@ -1026,26 +1029,37 @@ section stays closed while it is not driven.
 
 ## Grip vibration
 
-`haptics` says what a throttle grip's vibration motor plays in this aircraft,
-the same on every grip that has one:
+`haptics` says what the grips' vibration motors play in this aircraft. The
+object's own fields are the throttle's choice, for every throttle grip alike,
+and `stick` is the stick's, written only where it differs:
 
 ```jsonc
 "haptics": { "profile": "rotary" }
 "haptics": { "profile": "custom", "file": "C:\\Users\\me\\Desktop\\gentle.json" }
+"haptics": { "profile": "fixed-wing", "stick": { "profile": "off" } }
+"haptics": { "profile": "rotary", "fixed_gear": true }
 ```
 
-| `profile` | Plays |
-|---|---|
-| `fixed-wing` | `data/haptics/fixed-wing.json`. The default: a profile without `haptics` plays this. |
-| `rotary` | `data/haptics/rotary.json`: fixed wing without gear buffet, which a helicopter's fixed wheels would set off all flight. |
-| `custom` | the profile at `file`, in SimAppPro's format, usually one made or downloaded there. One that is gone or will not load plays fixed wing, and the editor says so. |
-| `off` | nothing: the motors are left still. |
+| `profile`            | Plays                                                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fixed-wing`         | `data/haptics/fixed-wing.json`. The default: a profile without `haptics` plays this.                                                                               |
+| `rotary`             | `data/haptics/rotary.json`: fixed wing without gear buffet, which a helicopter's fixed wheels would set off all flight.                                            |
+| `custom`             | the profile at `file`, in SimAppPro's format, usually one made or downloaded there. One that is gone or will not load plays fixed wing, and the editor says so.    |
+| `custom` with `user` | a profile saved in the editor, `user-haptics\<user>.json` in the data folder. `{ "profile": "custom", "user": "gentle" }`. One that is not there plays fixed wing. |
+| `off`                | nothing: the motors are left still.                                                                                                                                |
 
 The shipped helicopter profiles choose `rotary`, except the Mi-24P and Ka-50,
 whose gear retracts, so gear buffet still tells their pilot it is down. An
 update brings a changed choice only to a profile whose choice is still the one
-last shipped, as it does `font`. In the editor it is **Grip vibration**, in
-the throttle's section. Everything else about haptics is in
+last shipped, as it does `font`, the throttle's and the stick's each on their
+own. In the editor it is **Grip vibration**, in the throttle's section and the
+stick's.
+
+`fixed_gear` says the aircraft's gear does not retract, so the converter leaves
+gear buffet out of whatever profile is chosen, on both grips. The shipped
+helicopter profiles that choose `rotary` have it. It is a fact about the
+aircraft rather than a choice, so an update brings it even where the choice was
+changed. Everything else about haptics is in
 [HAPTICS.md](HAPTICS.md).
 
 ## One panel under several names
@@ -1327,7 +1341,13 @@ styling beside the cells, and only a chain of two or more is written as
 `content`:
 
 ```jsonc
-{ "device": "MCDU_Captain", "display": "MCDU", "cells": "96-119", "source": "CDU_LINE0", "colour": "green" }
+{
+  "device": "MCDU_Captain",
+  "display": "MCDU",
+  "cells": "96-119",
+  "source": "CDU_LINE0",
+  "colour": "green",
+}
 ```
 
 That is not cosmetic. Every profile written before chains existed is in the
@@ -1353,11 +1373,7 @@ out:
 ```jsonc
 {
   "cells": "0-23",
-  "content": [
-    { "text": "FUEL" },
-    { "gap": true },
-    { "source": "FUEL_TOTAL", "reads": [0, 11000] },
-  ],
+  "content": [{ "text": "FUEL" }, { "gap": true }, { "source": "FUEL_TOTAL", "reads": [0, 11000] }],
 }
 ```
 
@@ -1434,11 +1450,7 @@ A gap can draw a line of dashes instead of blanks, which is the rule a
 ```jsonc
 {
   "cells": "0-23",
-  "content": [
-    { "text": "NAV" },
-    { "gap": true, "rule": true },
-    { "source": "CDU_LINE1" },
-  ],
+  "content": [{ "text": "NAV" }, { "gap": true, "rule": true }, { "source": "CDU_LINE1" }],
 }
 ```
 
@@ -1487,8 +1499,8 @@ position:
   "content": [
     { "text": "ADF ", "small": true },
     {
-      "switch": "ADF_BAND",  // the selector whose position decides
-      "source": "ADF_FREQ",  // shared by every case
+      "switch": "ADF_BAND", // the selector whose position decides
+      "source": "ADF_FREQ", // shared by every case
       "colour": "green",
       "cases": {
         "0": { "reads": [190, 400] },
@@ -1958,9 +1970,7 @@ stored name for both. Kept in the module's page file beside its pages:
       "id": "k3f9x2",
       "name": "Fuel",
       "display": "MCDU",
-      "fields": [
-        { "cells": "0-5", "signal": "q7m2ra", "colour": "green" },
-      ],
+      "fields": [{ "cells": "0-5", "signal": "q7m2ra", "colour": "green" }],
     },
   ],
   "signals": [
@@ -1969,9 +1979,21 @@ stored name for both. Kept in the module's page file beside its pages:
       "name": "Fuel total", // unique on the module
       "note": "Totalizer drums, hundreds of pounds",
       "terms": [
-        { "source": "FUELTOTALIZER_10K", "reads": [0, 10], "round": "down", "wrap": 10, "width": 1 },
+        {
+          "source": "FUELTOTALIZER_10K",
+          "reads": [0, 10],
+          "round": "down",
+          "wrap": 10,
+          "width": 1,
+        },
         { "source": "FUELTOTALIZER_1K", "reads": [0, 10], "round": "down", "wrap": 10, "width": 1 },
-        { "source": "FUELTOTALIZER_100", "reads": [0, 10], "round": "down", "wrap": 10, "width": 1 },
+        {
+          "source": "FUELTOTALIZER_100",
+          "reads": [0, 10],
+          "round": "down",
+          "wrap": 10,
+          "width": 1,
+        },
       ],
     },
   ],
@@ -2037,6 +2059,7 @@ stored name for both. Kept in the module's page file beside its pages:
   having no number. `add` on the first term adds it to nothing. The widest
   a chain draws starts again at each total, measured from the lowest and
   highest the terms before it draw plus the term's own, wrap and all.
+
 - **A number for each position.** A term reading a switch can give each
   position its own number with a conversion of one count each:
   `[{ "raw": [0, 0], "reads": [1, 1] }, { "raw": [1, 1], "reads": [5, 5] }]`
@@ -2143,9 +2166,19 @@ of `terms`. A lamp row points at it with `signal` and keeps its own `on` and
   throttle A/G lamp lights by "bomb ready" or by master arm with rockets armed:
 
   ```jsonc
-  { "device": "Orion_Throttle_Base_II", "led": "A/G", "signal": "bmb7rd",
-    "any_of": [ { "conditions": [ { "source": "GUN_BOX_MASTER_ARM", "on_when": { "equals": 1 } },
-                                  { "source": "ROCKET_STATION_ARM_SAFE", "on_when": { "equals": 1 } } ] } ] }
+  {
+    "device": "Orion_Throttle_Base_II",
+    "led": "A/G",
+    "signal": "bmb7rd",
+    "any_of": [
+      {
+        "conditions": [
+          { "source": "GUN_BOX_MASTER_ARM", "on_when": { "equals": 1 } },
+          { "source": "ROCKET_STATION_ARM_SAFE", "on_when": { "equals": 1 } },
+        ],
+      },
+    ],
+  }
   ```
 
 - **Nothing else beside `signal`**: always on or a lamp to match is refused. A
@@ -2287,7 +2320,7 @@ the keyboard held at that moment. It only reads.
     reason a key counts only alone.
   - **When the controller is missing**, at start or unplugged in flight, the
     log says `<name> not found. Page swapping is disabled until it's back or
-    another modifier is selected.` and the Settings dialog says the same. The
+another modifier is selected.` and the Settings dialog says the same. The
     converter looks for it every two seconds on a thread of its own, since
     listing controllers can take longer than a pass of the main loop should,
     and says when it is back. An open controller is asked as often whether it
@@ -2327,6 +2360,7 @@ the keyboard held at that moment. It only reads.
     "button": 12, // as DCS numbers it
   }
   ```
+
 - **Every input belongs to the device it comes from**, as every lamp does.
   The keyboard is one source and owns Ctrl, Shift and Alt, and the modifier
   setting names one of those, or a controller's button. The MCDU's line select keys are the MCDU's, and
@@ -2350,6 +2384,7 @@ the keyboard held at that moment. It only reads.
   The keyboard is not a panel and has no entry in `data/devices`. Its three
   inputs are fixed by Windows, one virtual key for both sides of each, and
   live with the keyboard reader.
+
 - **The page keys are some of the device's buttons**, by name:
 
   ```jsonc
@@ -2364,12 +2399,12 @@ the keyboard held at that moment. It only reads.
   which nothing swaps. A page key naming no button of its device is refused
   when `data/devices` loads, and `validate` refuses a profile whose slots do
   not number the device's keys. `key` in a slot stays reserved and null.
+
 - **The MCDU's page keys are buttons 1 to 6**, LSK 1L to 6L, the numbers
   SimAppPro lights. The same list goes in all three MCDU entries. Captured
   on the Captain 2026-09-23: one game controller
   collection (usage page 0x01, usage 0x04), report id 1, 64 bytes, 128
-  buttons. LSK 1L to 6L are bits 0 to 5 of byte 1 and LSK 1R is bit 6, button
-  7. Bytes 17 to 24 hold two 16 bit values, each sent twice, that change with
+  buttons. LSK 1L to 6L are bits 0 to 5 of byte 1 and LSK 1R is bit 6, button 7. Bytes 17 to 24 hold two 16 bit values, each sent twice, that change with
   no key pressed, so the reader acts on buttons going down, never on the
   report changing. The Co-Pilot and Observer are the same panel under another
   PID and list the same keys.
@@ -2425,7 +2460,7 @@ the keyboard held at that moment. It only reads.
   taken, so the new slot's fields take the place of the page's on that
   device, and the paint that follows sends only the screen that changed.
 - **The log says each swap**, as `page     MCDU_Captain LSK_2L  ->  slot 2,
-  "Radios"`, and at startup which panels' keys are read and which modifier
+"Radios"`, and at startup which panels' keys are read and which modifier
   counts. A press that changes nothing goes in the log only.
 
 ## Open questions

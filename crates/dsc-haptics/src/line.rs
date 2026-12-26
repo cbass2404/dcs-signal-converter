@@ -5,6 +5,10 @@
 //! sim time first. At mission end the script sends `dsc-haptics 1 stop`.
 //! See docs/HAPTICS.md, "Flight data".
 
+/// Where the script sends its lines on this machine, and the editor what it
+/// tries: the next port up from the DCS-BIOS sources'.
+pub const PORT: u16 = 16541;
+
 /// The first word of every line.
 pub const HEADER: &str = "dsc-haptics";
 

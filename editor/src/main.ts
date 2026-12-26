@@ -28,6 +28,7 @@ import {
   exportProfile,
   hapticsPick,
   hapticsProblem,
+  hapticsSaved,
   importPick,
   importProfile,
   connectedDevices,
@@ -42,6 +43,7 @@ import { bindingEditor, iconButton } from "./binding";
 import { confirmAction } from "./confirm";
 import { chooseHelp } from "./help";
 import { manageConverter } from "./converter";
+import { editHaptics } from "./haptics";
 import { showUserDevices } from "./user-devices";
 import { loadTheme, showSettings } from "./settings";
 import { showFieldCautions, showFlags } from "./flags";
@@ -62,7 +64,10 @@ import type {
   Binding,
   Device,
   ExportPage,
+  GripKind,
+  HapticChoice,
   Haptics,
+  HapticSaved,
   ImportPreview,
   Led,
   MergeParts,
@@ -2440,7 +2445,10 @@ function deviceSection(
 
   section.append(summary);
   if (device.web_file || device.web_file_problem) section.append(webPage(device));
-  if (device.motors?.length) section.append(gripVibration(device, session));
+  const grips = [...new Set(device.motors?.map((m) => m.grip))];
+  for (const grip of grips) {
+    section.append(gripVibration(device, session, grip, grips.length > 1));
+  }
   section.append(table);
   // Every screen takes its fields from pages rather than from the profile.
   for (const display of device.displays) {
@@ -2507,29 +2515,88 @@ function webPage(device: Device): HTMLElement {
 }
 
 /**
- * What the throttle grips' motors play in this aircraft: one choice for every
- * grip. Rotary is fixed wing without gear buffet, for helicopters whose fixed
- * wheels would set it off all flight. A custom file is checked when picked
- * and again when shown, and one that will not play says so here; the
- * converter plays fixed wing in its place.
+ * What the throttle's or the stick's motors play in this aircraft: one choice
+ * for every grip of that kind. Rotary is fixed wing without gear buffet, for
+ * helicopters whose fixed wheels would set it off all flight. A custom file is
+ * checked when picked and again when shown, and one that will not play says so
+ * here; the converter plays fixed wing in its place.
+ *
+ * `named` puts the kind in the label, for a device with grips of both.
  */
-function gripVibration(device: Device, session: Session): HTMLElement {
+function gripVibration(
+  device: Device,
+  session: Session,
+  grip: GripKind,
+  named: boolean,
+): HTMLElement {
   const box = el("div", { class: "haptics" });
-  const choices: [Haptics["profile"], string][] = [
+  const choices: [HapticChoice["profile"], string][] = [
     ["fixed-wing", "Fixed wing"],
     ["rotary", "Rotary (no gear buffet)"],
     ["custom", "Custom file"],
     ["off", "Off"],
   ];
   const select = el("select", {}) as HTMLSelectElement;
-  for (const [value, label] of choices) select.append(el("option", { value }, label));
+  let saved: HapticSaved[] = [];
+  /** The dropdown's value for a choice: a saved profile's is its id. */
+  const valueOf = (h: HapticChoice): string => (h.user ? `user:${h.user}` : h.profile);
+  const drawChoices = (): void => {
+    const own = saved.map(({ id, name }): [string, string] => [`user:${id}`, name]);
+    const missing = current().user;
+    // One that is not here, in a profile from someone else, still shows.
+    if (missing && !saved.some((s) => s.id === missing)) own.push([`user:${missing}`, missing]);
+    // After the shipped two, before Custom file and Off.
+    select.replaceChildren(
+      ...[...choices.slice(0, 2), ...own, ...choices.slice(2)].map(([value, label]) =>
+        el("option", { value }, label),
+      ),
+    );
+  };
+  const edit = el("button", { class: "small", type: "button" }, "Edit") as HTMLButtonElement;
+  edit.title = "Adjust and try each effect in this profile";
+  edit.addEventListener("click", () => {
+    const h = current();
+    editHaptics({
+      choice: h,
+      name:
+        h.user || h.profile !== "custom"
+          ? (select.selectedOptions[0]?.textContent ?? "").replace(/ \(.*\)$/, "")
+          : (h.file?.split(/[\\/]/).pop() ?? "Custom file"),
+      grip,
+      fixedGear: session.profile.haptics?.fixed_gear ?? false,
+      chosen: (choice) => {
+        store(choice);
+        void loadSaved();
+      },
+    });
+  });
   const file = el("div", {});
   const problem = el("div", { class: "meta" });
 
-  const current = (): Haptics => session.profile.haptics ?? { profile: "fixed-wing" };
-  const store = (h: Haptics): void => {
-    if (h.profile === "fixed-wing") delete session.profile.haptics;
-    else session.profile.haptics = h;
+  const choice = (of: GripKind): HapticChoice => {
+    const h: Haptics = session.profile.haptics ?? { profile: "fixed-wing" };
+    const { stick, fixed_gear: _, ...throttle } = h;
+    return of === "stick" ? (stick ?? throttle) : throttle;
+  };
+  const current = (): HapticChoice => choice(grip);
+  // The other kind keeps what it plays, so a stick that was written as the
+  // same as the throttle is written out once the throttle moves away from it.
+  const store = (h: HapticChoice): void => {
+    const throttle = grip === "throttle" ? h : choice("throttle");
+    const stick = grip === "stick" ? h : choice("stick");
+    const same =
+      stick.profile === throttle.profile &&
+      stick.file === throttle.file &&
+      stick.user === throttle.user;
+    const fixed = session.profile.haptics?.fixed_gear;
+    if (same && throttle.profile === "fixed-wing" && !fixed) delete session.profile.haptics;
+    else {
+      session.profile.haptics = {
+        ...throttle,
+        ...(same ? {} : { stick }),
+        ...(fixed ? { fixed_gear: true } : {}),
+      };
+    }
     session.refreshDirty();
     draw();
   };
@@ -2545,40 +2612,66 @@ function gripVibration(device: Device, session: Session): HTMLElement {
   };
   const draw = (): void => {
     const h = current();
-    select.value = h.profile;
+    drawChoices();
+    select.value = valueOf(h);
+    edit.disabled = h.profile === "off";
     file.replaceChildren();
     problem.replaceChildren();
     file.hidden = problem.hidden = true;
-    if (h.profile !== "custom" || !h.file) return;
-    file.hidden = false;
-    const change = el("button", { class: "small", type: "button" }, "Change");
-    change.addEventListener("click", () => void pick());
-    file.append(el("code", {}, h.file), change);
-    void hapticsProblem(h.file).then((why) => {
-      if (!why || current().file !== h.file) return;
+    if (h.profile !== "custom") return;
+    if (h.file && !h.user) {
+      file.hidden = false;
+      const change = el("button", { class: "small", type: "button" }, "Change");
+      change.addEventListener("click", () => void pick());
+      file.append(el("code", {}, h.file), change);
+    }
+    void hapticsProblem(h).then((why) => {
+      if (!why || valueOf(current()) !== valueOf(h) || current().file !== h.file) return;
       problem.textContent = why;
       problem.hidden = false;
     });
   };
+  const loadSaved = async (): Promise<void> => {
+    try {
+      saved = await hapticsSaved();
+      draw();
+    } catch (e) {
+      showError("Listing your haptic profiles", e);
+    }
+  };
   select.addEventListener("change", () => {
-    const chosen = select.value as Haptics["profile"];
+    const chosen = select.value;
     // A custom choice is a file: none picked leaves the choice as it was.
     if (chosen === "custom") void pick();
-    else store({ profile: chosen });
+    else if (chosen.startsWith("user:")) store({ profile: "custom", user: chosen.slice(5) });
+    else store({ profile: chosen as HapticChoice["profile"] });
   });
 
   box.append(
     el(
       "div",
       {},
-      el("span", {}, "Grip vibration"),
+      el(
+        "span",
+        {},
+        named ? `${grip === "stick" ? "Stick" : "Throttle"} grip vibration` : "Grip vibration",
+      ),
       select,
-      el("span", { class: "meta" }, `${device.motors?.join(", ")}, every grip alike`),
+      edit,
+      el(
+        "span",
+        { class: "meta" },
+        (device.motors ?? [])
+          .filter((m) => m.grip === grip)
+          .map((m) => m.name)
+          .join(", "),
+      ),
     ),
     file,
     problem,
   );
   draw();
+  void loadSaved();
   return box;
 }
 

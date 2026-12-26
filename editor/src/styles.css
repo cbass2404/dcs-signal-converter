@@ -536,7 +536,8 @@ details.device > summary .name {
 /* A chevron before the name, so a closed panel reads as one that opens. The
    flex summary drops the browser's own marker, so it is drawn here. Points
    right while closed and down while open. */
-details.device > summary::before {
+details.device > summary::before,
+details.effect > summary::before {
   content: "";
   flex: none;
   align-self: center;
@@ -549,11 +550,13 @@ details.device > summary::before {
   transition: transform 0.15s;
 }
 
-details.device[open] > summary::before {
+details.device[open] > summary::before,
+details.effect[open] > summary::before {
   transform: rotate(45deg);
 }
 
-details.device > summary:hover::before {
+details.device > summary:hover::before,
+details.effect > summary:hover::before {
   border-color: var(--text);
 }
 
@@ -1792,7 +1795,80 @@ dialog.user-devices button + p.bad {
   margin: 6px 0 0;
 }
 
-dialog.user-devices .actions.bar {
+/* A haptic profile's effects, a card each. Closed it is a name and a Try
+   button; open, what can be adjusted sits under them. */
+details.effect {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  background: var(--panel);
+}
+
+details.effect > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  user-select: none;
+}
+
+details.effect > summary .grow {
+  flex: 1;
+}
+
+details.effect.off .name {
+  color: var(--muted);
+}
+
+details.effect .controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+details.effect .controls p {
+  margin: 0;
+}
+
+details.effect .check {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+details.effect .line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  width: 100%;
+}
+
+details.effect input[type="range"] {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+details.effect .amount {
+  width: 80px;
+  text-align: right;
+}
+
+details.effect input[type="number"] {
+  width: 76px;
+  font: inherit;
+  padding: 4px 6px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+dialog.user-devices .actions.bar,
+dialog.haptic-effects .actions.bar {
   position: sticky;
   bottom: -18px;
   margin: 12px -18px -18px;

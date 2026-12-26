@@ -679,6 +679,7 @@ fn main() {
         .manage(learn::State::default())
         .manage(check::Cache::default())
         .manage(update::Found::default())
+        .manage(haptics::Trying::default())
         .invoke_handler(tauri::generate_handler![
             catalogue_status,
             devices,
@@ -730,6 +731,13 @@ fn main() {
             share::import_pick,
             haptics::haptics_pick,
             haptics::haptics_problem,
+            haptics::haptics_saved,
+            haptics::haptics_open,
+            haptics::haptics_effect,
+            haptics::haptics_save,
+            haptics::haptics_save_as,
+            haptics::haptics_try,
+            haptics::haptics_try_stop,
             share::import_profile,
             share::merge_parts,
             share::merge_profile,

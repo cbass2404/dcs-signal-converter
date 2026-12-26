@@ -27,6 +27,27 @@ unless this says what moved.
   Shaker Kit looks the same to the converter; set it to off. Tested on the
   Orion Joystick Base 2; if yours is on a Joystick Base 1 or 2, please report
   how it behaves.
+- **The throttle and the stick vibrate on their own choice.** **Grip
+  vibration** in the stick's section of the editor no longer changes the
+  throttle's: play a different profile on each, or turn one off. Nothing
+  changes until you choose.
+- **No gear buffet on helicopters with fixed gear, whatever they play.** The
+  eight that ship on Rotary leave it out even if you pick Fixed wing or a
+  custom file for them, because gear that is always down would set it off all
+  flight.
+- **Adjust the grip vibration in the editor.** **Edit**, beside **Grip
+  vibration**, opens the chosen profile with a card for each effect, such as
+  cannon, touchdown and gear buffet. Turn it on or off, set how strong it gets,
+  and for effects that grow with speed, the speeds where it starts and where it
+  is strongest. Save it as a profile of your own, by name, and pick it for any
+  aircraft. The shipped profiles are never changed, and each card can be reset
+  to them.
+- **Try each vibration effect without flying.** Every card has a **Try** button
+  that plays it on that grip as you have it set, saved or not. The converter
+  has to be running; DCS does not.
+- **A changed haptic profile is felt while you fly.** Save a custom file, in
+  SimAppPro or by hand, and the grips play it within half a second instead of
+  after the next pause. If the file is broken, what was playing carries on.
 - **Stop in Manage Converter.** Stops the converter the proper way: it turns
   off every lamp it lit and every grip motor, then exits, and nothing is
   started again until the next mission. Kill is now offered only after a

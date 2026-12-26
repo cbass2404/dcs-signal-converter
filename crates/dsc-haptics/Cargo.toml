@@ -9,5 +9,6 @@ description = "Throttle grip haptics: profiles in SimAppPro's format and their c
 
 [dependencies]
 serde.workspace = true
-serde_json.workspace = true
+# Exact, so a number in a profile nobody changed is saved as it was read.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 thiserror.workspace = true

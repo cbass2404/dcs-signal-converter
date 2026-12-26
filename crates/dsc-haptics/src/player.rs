@@ -24,6 +24,11 @@
 use crate::curve::Curve;
 use crate::line::Frame;
 use crate::profile::{Effect, Profile};
+use crate::shape::Axis;
+
+/// Gear buffet's key. Named because an aircraft with fixed gear leaves it out:
+/// gear that is always down would play it all flight.
+pub const GEAR_BUFFET: &str = "Leaf_dscGearBuffet";
 
 /// Every enabled effect of one profile, and what it needs to remember from
 /// the last line.
@@ -55,6 +60,9 @@ const TURBULENCE_TREND: f64 = 0.4;
 /// rather than jumping on each line.
 const TURBULENCE_SMOOTH: f64 = 0.2;
 
+/// Where texture's random numbers start.
+const SEED: u64 = 0x9E37_79B9_7F4A_7C15;
+
 /// How often a textured effect draws a new strength, in seconds of sim
 /// time: about 16 a second, buffet rather than a hum, and few enough writes
 /// that the throttle is not kept busy.
@@ -82,6 +90,8 @@ struct Live {
     c_max: f64,
     /// Sim time a triggered effect last fired, while it is still playing.
     since: Option<f64>,
+    /// What the curve is multiplied by.
+    strength: f64,
     /// How much of its strength texture may take away, 0..=1.
     texture: f64,
     /// The share of its strength it has now, and when that is drawn again.
@@ -155,6 +165,26 @@ impl Input {
         })
     }
 
+    /// As the editor shows it, in the units a pilot reads.
+    fn axis(self) -> Axis {
+        let (label, unit, scale) = match self {
+            Input::Gear => ("Gear position", "%", 1.0),
+            Input::Speedbrakes => ("Speedbrake position", "%", 1.0),
+            Input::Elevator => ("Elevator position", "%", 1.0),
+            Input::Elevon => ("Aileron position", "%", 1.0),
+            Input::Rudder => ("Rudder position", "%", 1.0),
+            Input::Tas => ("Airspeed", "kt", 1.0 / KNOT),
+            Input::Aoa => ("Angle of attack", "\u{b0}", 1.0),
+            Input::AoaRate => ("Angle of attack change", "\u{b0}/s", 1.0),
+            Input::Vy => ("Vertical speed", "ft/min", 60.0 / 0.3048),
+            Input::Ax => ("Forward G", "G", 1.0),
+            Input::Ay => ("Vertical G", "G", 1.0),
+            Input::Az => ("Side G", "G", 1.0),
+            Input::Turbulence => ("Bumpiness", "G", 1.0),
+        };
+        Axis { label, unit, scale }
+    }
+
     /// Its value on this line. SimAppPro's `scale: 100` inputs are 0..1 or
     /// -1..1 from DCS and 0..100 or -100..100 on the curve.
     fn read(self, f: &Frame, aoa_rate: Option<f64>, turbulence: Option<f64>) -> Option<f64> {
@@ -173,6 +203,30 @@ impl Input {
             Input::Ay => f.ay,
             Input::Az => f.az,
             Input::Turbulence => turbulence,
+        }
+    }
+}
+
+/// What an effect's curve is drawn against, and what picks between its rows.
+/// `None` for an effect that is not known, or an input that is not.
+pub(crate) fn axes(key: &str, e: &Effect) -> Option<(Axis, Option<Axis>)> {
+    match leaf(key.strip_prefix("Leaf_").unwrap_or(key))? {
+        // Seconds since it fired, in its first row.
+        Err(_) => {
+            let time = Axis {
+                label: "Time",
+                unit: "s",
+                scale: 1.0,
+            };
+            Some((time, None))
+        }
+        Ok(_) => {
+            let x = Input::named(e.x_axis.as_deref()?)?.axis();
+            let at = match e.c_condition.as_deref() {
+                None | Some("") => None,
+                Some(c) => Some(Input::named(c)?.axis()),
+            };
+            Some((x, at))
         }
     }
 }
@@ -225,7 +279,7 @@ impl Player {
             aoa_rate: None,
             ay_trend: None,
             turbulence: None,
-            rng: 0x9E37_79B9_7F4A_7C15,
+            rng: SEED,
         };
         (player, notes)
     }
@@ -399,6 +453,7 @@ impl Live {
             c_min: e.c_min,
             c_max: e.c_max,
             since: None,
+            strength: e.strength.max(0.0),
             texture: e.texture.clamp(0.0, 1.0),
             factor: 1.0,
             next_draw: f64::NEG_INFINITY,
@@ -422,7 +477,17 @@ impl Live {
     fn at(&self, x: f64, c: f64) -> f64 {
         let x = x.clamp(self.x_min.min(self.x_max), self.x_max.max(self.x_min));
         let c = c.clamp(self.c_min.min(self.c_max), self.c_max.max(self.c_min));
-        self.curve.eval(x, c)
+        (self.curve.eval(x, c) * self.strength).clamp(0.0, STRENGTH_MAX)
+    }
+
+    /// The strongest it gets under condition `c`: at any of its points `xs`,
+    /// or between them.
+    fn peak(&self, xs: &[f64], c: f64) -> f64 {
+        (0..=200)
+            .map(|i| self.x_min + (self.x_max - self.x_min) * f64::from(i) / 200.0)
+            .chain(xs.iter().copied())
+            .map(|x| self.at(x, c))
+            .fold(0.0, f64::max)
     }
 
     /// A triggered effect at sim time `t`: its curve from `x_min` to `x_max`
@@ -437,6 +502,100 @@ impl Live {
             return 0.0;
         }
         self.at(x, self.c_min)
+    }
+}
+
+/// Metres a second in a knot.
+pub(crate) const KNOT: f64 = 1852.0 / 3600.0;
+
+/// The strongest a motor goes, as profiles count it.
+pub const STRENGTH_MAX: f64 = 100.0;
+
+/// The strongest `effect` gets as its curve is drawn, before its own strength
+/// scales it. `None` if it will not play.
+pub(crate) fn raw_peak(key: &str, effect: &Effect) -> Option<f64> {
+    let live = Live {
+        strength: 1.0,
+        ..Live::new(key, effect).ok()?
+    };
+    let points = effect.points.as_ref()?;
+    let rows = &points.cv;
+    Some(
+        rows.iter()
+            .map(|r| live.peak(&points.x, r.c))
+            .fold(0.0, f64::max),
+    )
+}
+
+/// How long a preview takes to run a continuous effect through its range,
+/// seconds.
+const PREVIEW_SWEEP: f64 = 4.0;
+
+/// How long a preview holds the trigger, and how often a round leaves while it
+/// does, seconds. One round's curve is over before it can be judged.
+const PREVIEW_BURST: f64 = 1.0;
+const PREVIEW_ROUND: f64 = 0.04;
+
+/// One effect played with no flight, for feeling it from the editor. Whether
+/// it is turned on in the profile does not matter.
+///
+/// A triggered effect plays as it would fire, the cannon as a burst. A
+/// continuous one runs its input from one end of its range to the other, in
+/// the row its strongest point is in, texture included.
+#[derive(Debug, Clone)]
+pub struct Preview {
+    live: Live,
+    c: f64,
+    rng: u64,
+}
+
+impl Preview {
+    /// `line` is which of its curves to play, counted as [`Shape`] draws them;
+    /// `None` is the strongest.
+    ///
+    /// [`Shape`]: crate::Shape
+    pub fn new(key: &str, effect: &Effect, line: Option<usize>) -> Result<Preview, String> {
+        let live = Live::new(key, effect)?;
+        let points = effect.points.as_ref().ok_or("no points")?;
+        let mut rows: Vec<f64> = points.cv.iter().map(|r| r.c).collect();
+        rows.sort_by(f64::total_cmp);
+        rows.dedup();
+        let strongest = || {
+            let peak = |c: f64| live.peak(&points.x, c);
+            rows.iter()
+                .copied()
+                .max_by(|a, b| peak(*a).total_cmp(&peak(*b)))
+        };
+        let c = line
+            .and_then(|i| rows.get(i).copied())
+            .or_else(strongest)
+            .unwrap_or(live.c_min);
+        Ok(Preview { live, c, rng: SEED })
+    }
+
+    /// How long it plays, seconds.
+    pub fn length(&self) -> f64 {
+        let once = (self.live.x_max - self.live.x_min).max(0.0);
+        match self.live.kind {
+            Kind::Triggered(Trigger::Cannon) => PREVIEW_BURST + once,
+            Kind::Triggered(_) => once,
+            Kind::Continuous { .. } => PREVIEW_SWEEP,
+        }
+    }
+
+    /// Its strength `t` seconds in, 0..=100; 0 once it is over.
+    pub fn at(&mut self, t: f64) -> f64 {
+        if !(0.0..=self.length()).contains(&t) {
+            return 0.0;
+        }
+        let along = match self.live.kind {
+            Kind::Triggered(Trigger::Cannon) if t < PREVIEW_BURST => t % PREVIEW_ROUND,
+            Kind::Triggered(Trigger::Cannon) => t - PREVIEW_BURST,
+            Kind::Triggered(_) => t,
+            Kind::Continuous { .. } => (self.live.x_max - self.live.x_min) * t / PREVIEW_SWEEP,
+        };
+        let v = self.live.at(self.live.x_min + along, self.c);
+        v * self.live.textured(t, &mut self.rng)
     }
 }
 
@@ -486,6 +645,37 @@ mod tests {
 
     fn close(a: f64, b: f64) -> bool {
         (a - b).abs() < 1e-6
+    }
+
+    #[test]
+    fn a_preview_plays_an_effect_through_and_ends() {
+        let p = profile();
+        let preview = |key: &str| Preview::new(key, &p.effects[key], None).unwrap();
+
+        // Off in the profile, and still tried.
+        let mut brakes = preview("Leaf_speedbrakes");
+        assert_eq!(brakes.length(), PREVIEW_SWEEP);
+        assert!(close(brakes.at(1.0), 100.0));
+        assert_eq!(brakes.at(PREVIEW_SWEEP + 0.01), 0.0, "over");
+
+        // The strongest of its rows: 80 at the end, not 40.
+        let mut gear = preview("Leaf_gearInFlight");
+        assert!(close(gear.at(PREVIEW_SWEEP / 2.0), 40.0));
+        assert!(close(gear.at(PREVIEW_SWEEP), 80.0));
+
+        // Or the one asked for.
+        let key = "Leaf_gearInFlight";
+        let mut gear = Preview::new(key, &p.effects[key], Some(0)).unwrap();
+        assert!(close(gear.at(PREVIEW_SWEEP), 40.0));
+
+        // Rounds for a second, then the last one's curve to its end.
+        let mut cannon = preview("Leaf_fireCannonShells");
+        assert!(close(cannon.length(), 1.2));
+        assert!(cannon.at(0.99) > 75.0);
+        assert!(close(cannon.at(1.1), 50.0));
+
+        assert!(close(preview("Leaf_gearTouchGorund").length(), 1.0));
+        assert!(Preview::new("Leaf_somethingNew", &p.effects["Leaf_somethingNew"], None).is_err());
     }
 
     #[test]

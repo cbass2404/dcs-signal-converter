@@ -1036,7 +1036,10 @@ fn main() -> Result<()> {
                 &pages.unwrap_or(paths.pages.active),
                 &default_pages.unwrap_or(paths.pages.defaults),
                 &displays.unwrap_or(paths.displays),
-                &paths.haptics,
+                &haptics::Dirs {
+                    shipped: paths.haptics,
+                    user: paths.user_haptics,
+                },
                 &nightly_only.unwrap_or(paths.nightly_only),
                 &paths.settings,
                 &web_page,
@@ -3406,7 +3409,7 @@ fn run(
     pages_dir: &PathBuf,
     default_pages_dir: &PathBuf,
     displays_dir: &PathBuf,
-    haptics_dir: &Path,
+    haptics_dirs: &haptics::Dirs,
     nightly_path: &Path,
     settings_path: &Path,
     web_page: &Path,
@@ -3434,7 +3437,8 @@ fn run(
         ("pages    ", pages_dir.as_path()),
         ("shipped pages", default_pages_dir.as_path()),
         ("displays ", displays_dir.as_path()),
-        ("haptics  ", haptics_dir),
+        ("haptics  ", &haptics_dirs.shipped),
+        ("your haptics", &haptics_dirs.user),
         ("nightly  ", nightly_path),
         ("settings ", settings_path),
     ] {
@@ -3674,7 +3678,7 @@ fn run(
     engine.set_connected(connected);
     // The grips' motors, from the haptics script's lines, on their own
     // thread. Started only once a grip with a motor is plugged in.
-    let mut motors = haptics::Motors::new(haptics_dir);
+    let mut motors = haptics::Motors::new(haptics_dirs.clone());
     motors.set(panels.grips(engine.devices()));
 
     // A panel unplugged in flight is dropped rather than stopping the run, and
@@ -4295,6 +4299,7 @@ impl Panels {
                     name: part.name.clone(),
                     part_id: part.part_id,
                     index,
+                    kind: part.grip,
                     poster: writer.poster(),
                 });
             }

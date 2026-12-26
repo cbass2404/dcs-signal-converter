@@ -74,3 +74,6 @@ desktop.ini
 
 # Boards added in a dev checkout; once installed they live in the user's own folder.
 /data/user-devices/
+
+# Haptic profiles saved in a dev checkout, for the same reason.
+/data/user-haptics/

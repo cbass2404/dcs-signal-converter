@@ -39,12 +39,15 @@ impl Profile {
     }
 
     pub fn load(path: &Path) -> Result<Self, ProfileError> {
-        let text = std::fs::read_to_string(path).map_err(|source| ProfileError::Read {
-            path: path.display().to_string(),
-            source,
-        })?;
-        Self::parse(&text)
+        Self::parse(&read(path)?)
     }
+}
+
+pub(crate) fn read(path: &Path) -> Result<String, ProfileError> {
+    std::fs::read_to_string(path).map_err(|source| ProfileError::Read {
+        path: path.display().to_string(),
+        source,
+    })
 }
 
 /// One effect: whether it is on, which inputs it reads, the ranges they are
@@ -80,6 +83,14 @@ pub struct Effect {
     /// it.
     #[serde(default, rename = "dscTexture", deserialize_with = "num")]
     pub texture: f64,
+    /// Ours too: what the whole curve is multiplied by, 1 as drawn. Kept apart
+    /// from the points so turning an effect up and down again loses nothing.
+    #[serde(default = "one", rename = "dscStrength", deserialize_with = "num")]
+    pub strength: f64,
+}
+
+fn one() -> f64 {
+    1.0
 }
 
 fn hundred() -> f64 {

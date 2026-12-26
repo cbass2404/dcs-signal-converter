@@ -17,6 +17,11 @@ import type {
   ExportPage,
   Findings,
   FontGlyphs,
+  GripKind,
+  HapticChoice,
+  HapticEdits,
+  HapticOpened,
+  HapticSaved,
   ImportPreview,
   LearnReport,
   MergeParts,
@@ -25,8 +30,8 @@ import type {
   MergeSource,
   ModuleChoice,
   Page,
-  PageTake,
   PagesView,
+  PageTake,
   Profile,
   ProfileSummary,
   RuleCell,
@@ -231,8 +236,28 @@ export const exportProfile = (file: string, also: string[]) =>
 export const exportPages = (file: string) => invoke<ExportPage[]>("export_pages", { file });
 /** Asks for a haptic profile and checks it plays. Null if the dialog was cancelled. */
 export const hapticsPick = () => invoke<string | null>("haptics_pick");
-/** Why the haptic profile at `path` will not play, or null if it will. */
-export const hapticsProblem = (path: string) => invoke<string | null>("haptics_problem", { path });
+/** Why a custom haptic profile will not play, or null if it will. */
+export const hapticsProblem = (choice: HapticChoice) =>
+  invoke<string | null>("haptics_problem", { choice });
+/** The haptic profiles saved here, by name. */
+export const hapticsSaved = () => invoke<HapticSaved[]>("haptics_saved");
+/** Open the profile chosen, without gear buffet for an aircraft with fixed gear. */
+export const hapticsOpen = (choice: HapticChoice, fixedGear: boolean) =>
+  invoke<HapticOpened>("haptics_open", { choice, fixedGear });
+/** Write the changes over the profile chosen. A running converter plays them at once. */
+export const hapticsSave = (choice: HapticChoice, edits: HapticEdits) =>
+  invoke<void>("haptics_save", { choice, edits });
+/** Save the profile chosen, with the changes, under a new name. Returns its id. */
+export const hapticsSaveAs = (choice: HapticChoice, edits: HapticEdits, name: string) =>
+  invoke<string>("haptics_save_as", { choice, edits, name });
+/**
+ * Play one effect, with changes not saved yet, on the throttle's or the
+ * stick's grips. Resolves when it is over or stopped; anything already playing
+ * stops first.
+ */
+export const hapticsTry = (choice: HapticChoice, edits: HapticEdits, key: string, grip: GripKind) =>
+  invoke<void>("haptics_try", { choice, edits, key, grip });
+export const hapticsTryStop = () => invoke<void>("haptics_try_stop");
 /** Asks for a file and checks it. Null if the dialog was cancelled; refused if it would not load. */
 export const importPick = () => invoke<ImportPreview | null>("import_pick");
 /**
